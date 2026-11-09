@@ -1,0 +1,17 @@
+# 這個 repo 只追蹤霍格華茲遊戲檔（doc/ 底下的 md 與 py）
+# 預設全部忽略，再逐項放行
+
+/*
+!/.gitignore
+!/doc/
+
+doc/*
+!doc/*.md
+!doc/*.py
+!doc/old3_y1_backup/
+
+# doc 內仍排除的雜項
+.DS_Store
+~$*
+.ipynb_checkpoints/
+__pycache__/

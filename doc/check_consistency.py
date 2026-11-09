@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""一致性檢查（★2026/11/4 建立）。每次存檔前跑一次：
+
+    python3 -I doc/check_consistency.py
+
+ERROR 會讓程式以非零狀態結束；WARN 需要人工看過再決定。
+檢查項目：
+  1. 日期＋星期是否相符（文字裡的「1992/11/2（禮拜一）」「10/23（週五）」等）
+  2. 帳本 09_ledger.md：狀態合法、作廢列有指向、指向存在、週幾正確、
+     「未演」不能早於最後已演的日期、「已演」不能晚於最後已演的日期
+  3. 禁用說法（已作廢的舊寫法又冒出來）
+  4. 種子（04 五）編號不重複
+  5. 帳本 ID 引用（L 三位數）是否存在
+  6. 04 一〈現在〉的「最後存檔」回合號是否等於 log 最大回合號
+  7. 回合引用 #N 超過最大回合號（可能是未來計畫，要人工確認）
+"""
+import datetime as dt
+import glob
+import os
+import re
+import sys
+
+DOC = os.path.dirname(os.path.abspath(__file__))
+WEEK = "一二三四五六日"
+ERR, WARN = [], []
+
+
+def err(msg):
+    ERR.append(msg)
+
+
+def warn(msg):
+    WARN.append(msg)
+
+
+def read(name):
+    with open(os.path.join(DOC, name), encoding="utf-8") as f:
+        return f.read().splitlines()
+
+
+# ---------- 0. 最後已演的回合與日期 ----------
+def last_log():
+    nums, dates = [], {}
+    for name in ["05_log_y2.md"]:  # 日期標題只取 ### #N ｜ 開頭那一段
+        for line in read(name):
+            m = re.match(r"^### #(\d+) ｜ (\d{1,2})/(\d{1,2})", line)
+            if m:
+                n = int(m.group(1))
+                nums.append(n)
+                # 標題裡所有 M/D 都算，取最晚（#328 跨到 11/2 早上）
+                ds = []
+                for mm in re.finditer(r"(\d{1,2})/(\d{1,2})（", line):  # 只取「M/D（週X）」形式
+                    mo, da = int(mm.group(1)), int(mm.group(2))
+                    ds.append(dt.date(1992 if mo >= 9 else 1993, mo, da))
+                if not ds:  # 沒有括號的標題（如「10/28 晚」）退回用第一個日期
+                    mo, da = int(m.group(2)), int(m.group(3))
+                    ds.append(dt.date(1992 if mo >= 9 else 1993, mo, da))
+                dates[n] = max(ds)
+    return max(nums), dates
+
+
+LAST_TURN, TURN_DATES = last_log()
+LAST_PLAYED = max(TURN_DATES.values())  # 最後已演的遊戲日期（#328 → 1992/11/2）
+
+
+# ---------- 1. 文字裡的日期＋星期 ----------
+DATE_WD = re.compile(
+    r"(?:(\d{4})/)?(\d{1,2})/(\d{1,2})\s*[（(]?\s*(?:禮拜|週)([一二三四五六日天])\s*[）)]?"
+)
+
+
+def check_weekdays(name, lines):
+    for i, line in enumerate(lines, 1):
+        for m in DATE_WD.finditer(line):
+            y, mo, da, w = m.groups()
+            mo, da = int(mo), int(da)
+            if y is None:
+                y = 1992 if mo >= 9 else 1993
+            try:
+                t = dt.date(int(y), mo, da)
+            except ValueError:
+                err(f"{name}:{i} 日期不存在 {m.group(0)}")
+                continue
+            real = WEEK[t.weekday()]
+            if real != w.replace("天", "日"):
+                err(f"{name}:{i} 星期不符 {m.group(0)}（實際週{real}）")
+
+
+# ---------- 2. 帳本 ----------
+STATUS_OK = {"定案", "定案（未演）", "定案（日期待查）", "已演", "待定", "待選", "提案（未寫入 03）", "作廢"}
+
+
+def check_ledger():
+    rows = {}
+    for line in read("09_ledger.md"):
+        if not re.match(r"^\| L\d{3} \|", line):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 7:
+            err(f"09_ledger 欄位不足：{line[:60]}")
+            continue
+        lid, fact, date, wk, st, src, note = cells[:7]
+        rows[lid] = dict(date=date, wk=wk, st=st, note=note, fact=fact)
+    for lid, r in rows.items():
+        base = re.sub(r"[（(].*", "", r["st"]).strip()
+        if r["st"] not in STATUS_OK and base not in {s.split("（")[0] for s in STATUS_OK}:
+            err(f"{lid} 狀態不合法：{r['st']}")
+        if r["date"] != "—":
+            try:
+                t = dt.date.fromisoformat(r["date"])
+            except ValueError:
+                err(f"{lid} 日期格式錯：{r['date']}")
+                continue
+            real = "週" + WEEK[t.weekday()]
+            if r["wk"] != real:
+                err(f"{lid} 週幾填錯：寫 {r['wk']}，實際 {real}")
+            if r["st"].startswith("已演") and t > LAST_PLAYED:
+                err(f"{lid} 標已演，但日期 {r['date']} 晚於最後已演 {LAST_PLAYED}")
+            # 同一天的「未演」允許（回合停在當天清晨，當天稍晚的事還沒演）
+            if r["st"].startswith("定案（未演）") and t < LAST_PLAYED:
+                err(f"{lid} 標未演，但日期 {r['date']} 早於最後已演 {LAST_PLAYED}")
+        if r["st"] == "作廢":
+            m = re.search(r"L\d{3}", r["note"])
+            if not m:
+                err(f"{lid} 作廢卻沒有「指向」")
+            elif m.group(0) not in rows:
+                err(f"{lid} 指向的 {m.group(0)} 不存在")
+            elif rows[m.group(0)]["st"] == "作廢":
+                err(f"{lid} 指向的 {m.group(0)} 也是作廢（要指向有效的）")
+    return set(rows)
+
+
+# ---------- 3. 禁用說法（舊寫法）----------
+BANNED = [
+    (r"Pucey[^。\n]{0,12}不記仇", "Pucey 不記仇是舊寫法（已改記仇，種子 89）"),
+    (r"Hector[^。\n]{0,12}活米村", "Hector 活米村推派是舊寫法（三年級起才能去）"),
+    (r"赫敏", "赫＝赫夫帕夫，Hermione 不要寫成赫敏"),
+    (r"1/29[（(]?\s*週三", "1/29 週三是舊寫法（1993/1/29 是週五）"),
+    (r"透過 Ellery 遞紙條", "Terry 透過 Ellery 遞紙條是舊寫法（L008）"),
+    (r"Hermione[^。\n]{0,10}同班", "Hermione 與 Ellery 無同一堂必修課（L009）"),
+    (r"Terry[^。\n]{0,8}說耶誕前(?:你|我)[^。\n]{0,6}超過(?:你|我)", "Terry 的賭方向是 Ellery 超過 Michael（種子 66、L041）"),
+]
+
+
+def check_banned(name, lines):
+    for i, line in enumerate(lines, 1):
+        for pat, msg in BANNED:
+            if re.search(pat, line):
+                err(f"{name}:{i} {msg}")
+
+
+# ---------- 4. 種子編號 ----------
+def check_seeds():
+    lines = read("04_state.md")
+    seen = {}
+    in_five = False
+    for i, line in enumerate(lines, 1):
+        if line.startswith("## 五"):
+            in_five = True
+        elif line.startswith("## ") and in_five:
+            in_five = False
+        if in_five:
+            m = re.match(r"^(\d+)\. ", line)
+            if m:
+                n = int(m.group(1))
+                if n in seen:
+                    err(f"04_state:{i} 種子 {n} 重複（第一次在 {seen[n]} 行）")
+                seen[n] = i
+
+
+# ---------- 5. 帳本 ID 引用 ----------
+def check_ledger_refs(valid):
+    for name in ["00_rules.md", "01_world.md", "02_registry.md", "03_design.md", "04_state.md", "07_pools.md"]:
+        for i, line in enumerate(read(name), 1):
+            for m in re.finditer(r"\bL(\d{3})\b", line):
+                lid = "L" + m.group(1)
+                if lid not in valid:
+                    err(f"{name}:{i} 引用了不存在的帳本 ID {lid}")
+
+
+# ---------- 6. 最後存檔一致 ----------
+def check_saved_turn():
+    text = "\n".join(read("04_state.md"))
+    m = re.search(r"最後存檔：#(\d+)", text)
+    if not m:
+        err("04_state 找不到「最後存檔：#N」")
+        return
+    if int(m.group(1)) != LAST_TURN:
+        err(f"04_state 最後存檔 #{m.group(1)}，但 log 最大回合是 #{LAST_TURN}")
+
+
+# ---------- 7. 回合引用超界 ----------
+def check_turn_refs():
+    for name in ["03_design.md", "04_state.md", "09_ledger.md"]:
+        for i, line in enumerate(read(name), 1):
+            for m in re.finditer(r"#(\d{2,3})\b", line):
+                n = int(m.group(1))
+                if n > LAST_TURN and "沒有寫 #" not in line:  # 「沒有寫 #329」是刻意的註記
+                    warn(f"{name}:{i} 引用 #{n}，超過最大回合 #{LAST_TURN}（計畫用？請確認）")
+
+
+def check_log_structure():
+    """log 的標題不得重複；#N 的待選必須與 04 的「#N 結尾待選」一致（同一個 N、同一組選項開頭）。"""
+    lines = read("05_log_y2.md")
+    seen = {}
+    for i, line in enumerate(lines, 1):
+        m = re.match(r"^### #(\d+) ", line)
+        if m:
+            n = int(m.group(1))
+            if n in seen:
+                err(f"05_log_y2:{i} 回合 #{n} 標題重複（第一次在 {seen[n]} 行）")
+            seen[n] = i
+    last_choice = None
+    for i, line in enumerate(lines):
+        m = re.match(r"^▶待選（#(\d+) 結尾）：(.*)", line)
+        if m:
+            text = m.group(2)
+            # 待選也可能寫成多行列表（1. 2. 3. …），一起收進來比對
+            for nxt in lines[i + 1:i + 8]:
+                if re.match(r"^\s*\d+\.\s", nxt):
+                    text += " " + nxt.strip()
+                elif nxt.strip():
+                    break
+            last_choice = (int(m.group(1)), text)
+    st = "\n".join(read("04_state.md"))
+    m = re.search(r"\| ★★★\*\*#(\d+) 結尾待選\*\* \| (.*?) \|", st)
+    if not m or last_choice is None:
+        warn("無法比對 04 結尾待選與 log 待選")
+        return
+    if int(m.group(1)) != last_choice[0]:
+        err(f"04 結尾待選是 #{m.group(1)}，但 log 最後一個待選是 #{last_choice[0]}")
+        return
+    first = re.split(r"[①②③④]", m.group(2))[1].strip()[:6] if "①" in m.group(2) else ""
+    if first and first not in last_choice[1]:
+        err(f"04 結尾待選的選項與 log #{last_choice[0]} 不一致（首項「{first}」在 log 中找不到）")
+
+
+def main():
+    files = sorted(glob.glob(os.path.join(DOC, "*.md")))
+    skip = {"05_log_y1.md", "08_recap_y1.md"}  # 凍結的一年級檔不檢查日期
+    for path in files:
+        name = os.path.basename(path)
+        if name in skip or name.startswith("06_archive"):
+            continue
+        lines = read(name)
+        if name != "09_ledger.md":  # 帳本的星期由 check_ledger 逐列比對
+            check_weekdays(name, lines)
+        if name not in ("09_ledger.md", "05_log_y2.md"):  # 帳本與 log 會引用舊寫法來說明作廢
+            check_banned(name, lines)
+    valid = check_ledger()
+    check_seeds()
+    check_ledger_refs(valid)
+    check_saved_turn()
+    check_turn_refs()
+    check_log_structure()
+    for w in WARN:
+        print("WARN ", w)
+    for e in ERR:
+        print("ERROR", e)
+    print(f"\n最大回合 #{LAST_TURN}｜最後已演日期 {LAST_PLAYED}｜ERROR {len(ERR)}｜WARN {len(WARN)}")
+    return 1 if ERR else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

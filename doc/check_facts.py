@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""check_facts.py：寫完草稿後的事實查核（只報告，不改任何檔案）。
+
+用法：
+    python3 -I doc/check_facts.py <草稿路徑> [--log doc/05_log_y2.md]
+
+檢查四項：
+    1. 人名：草稿裡的英文人名，在 02_registry／01_world 找不到 → 列出（可能是筆誤或新路人）
+    2. 課程—老師：同一行出現課名又出現老師，老師對不上 01 八 的課表 → WARN
+    3. 梗：草稿用到的梗關鍵字，若近 GAG_WINDOW 回合已出現，或上一回就出現 → WARN
+    4. 回合號：草稿標題的 #N 與 log 最大回合 +1 對不上 → INFO（草稿可能還沒接上）
+
+判定為提醒，不是違規；每一條要逐條判斷。
+"""
+import argparse
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REG = os.path.join(HERE, '02_registry.md')
+WORLD = os.path.join(HERE, '01_world.md')
+LOG = os.path.join(HERE, '05_log_y2.md')
+
+# 01_world 八：二年級課表（黑魔法防禦術二年級是 Lockhart，不是一年級的 Quirrell）
+SUBJECT_TEACHER = {
+    '變形': 'McGonagall',
+    '符咒': 'Flitwick',
+    '魔藥': 'Snape',
+    '藥草': 'Sprout',
+    '天文': 'Sinistra',
+    '魔法史': 'Binns',
+    '防禦術': 'Lockhart',
+    '飛行': 'Hooch',
+}
+KNOWN_TEACHERS = set(SUBJECT_TEACHER.values()) | {'Quirrell', 'Pomfrey', 'Pince', 'Filch', 'Dumbledore'}
+
+# 00_rules 梗限量：重複出現的梗。要增減就改這裡。
+GAG_KEYWORDS = ['奶奶', '肉桂', '岩餅', '耳罩', '耳屎', '布丁', '薯條', '紅筆', '副歌']
+GAG_WINDOW = 8
+
+# 英文大寫開頭、但不是人名的常見字
+NOT_NAMES = {'The', 'And', 'But', 'Not', 'Yes', 'What', 'That', 'This', 'When', 'Then',
+             'You', 'She', 'His', 'Her', 'Ellery', 'Idalie', 'Daphne', 'Tracey',
+             'Terry', 'Michael', 'Anthony', 'Stephen', 'Roz', 'Roger', 'Cassandra',
+             'Idalie', 'Hogwarts', 'Mrs', 'Filch', 'Pomfrey', 'Flitwick', 'Snape',
+             'McGonagall', 'Dumbledore', 'Sprout', 'Binns', 'Hooch', 'Sinistra',
+             'Lockhart', 'Quirrell', 'Pince', 'Norris', 'Ravenclaw', 'Slytherin',
+             'Gryffindor', 'Hufflepuff', 'OK', 'AM', 'PM'}
+
+
+def read(path):
+    with open(path, encoding='utf-8') as f:
+        return f.read()
+
+
+def split_log(text):
+    """回傳 {回合號: 全文}，依 '### #N' 標題切開。"""
+    parts = re.split(r'(?m)^### #(\d+)', text)
+    turns = {}
+    for i in range(1, len(parts) - 1, 2):
+        turns[int(parts[i])] = parts[i + 1]
+    return turns
+
+
+def check_names(draft, registry_text):
+    tokens = set(re.findall(r"\b[A-Z][a-zA-Z'\-]{2,}\b", draft))
+    unknown = []
+    for t in sorted(tokens):
+        if t in NOT_NAMES:
+            continue
+        if t not in registry_text:
+            unknown.append(t)
+    return unknown
+
+
+def check_subjects(draft):
+    warns = []
+    for lineno, line in enumerate(draft.splitlines(), 1):
+        for subj, expected in SUBJECT_TEACHER.items():
+            if subj not in line:
+                continue
+            mentioned = [t for t in KNOWN_TEACHERS if re.search(r'\b' + t + r'\b', line)]
+            wrong = [t for t in mentioned if t != expected and t in SUBJECT_TEACHER.values()]
+            if wrong:
+                warns.append(f'第 {lineno} 行：「{subj}」應由 {expected} 教，這行出現 {", ".join(wrong)}')
+    return warns
+
+
+def check_gags(draft, turns):
+    warns = []
+    if not turns:
+        return warns
+    last_n = max(turns)
+    recent = [n for n in turns if n > last_n - GAG_WINDOW]
+    for kw in GAG_KEYWORDS:
+        if kw not in draft:
+            continue
+        hits = [n for n in sorted(recent) if kw in turns[n]]
+        if hits:
+            warns.append(f'梗「{kw}」近 {GAG_WINDOW} 回已出現在 #{", #".join(map(str, hits))}')
+        if last_n in hits or (last_n - 1) in hits:
+            warns.append(f'梗「{kw}」與上一回連續（不可連續兩回）')
+    return warns
+
+
+def check_turn_number(draft, turns):
+    m = re.search(r'### #(\d+)', draft)
+    if not m or not turns:
+        return None
+    n = int(m.group(1))
+    expected = max(turns) + 1
+    if n != expected:
+        return f'草稿標題是 #{n}，log 最大回合是 #{max(turns)}，預期 #{expected}（草稿可能跳號或還沒接上）'
+    return None
+
+
+def main():
+    ap = argparse.ArgumentParser(description='寫完草稿後的事實查核（只報告）')
+    ap.add_argument('draft', help='草稿檔路徑')
+    ap.add_argument('--log', default=LOG, help='log 檔路徑（預設 doc/05_log_y2.md）')
+    args = ap.parse_args()
+
+    draft = read(args.draft)
+    registry_text = read(REG) + read(WORLD)
+    turns = split_log(read(args.log))
+
+    print('== 1. 人名（英文，名冊與課表找不到）==')
+    unknown = check_names(draft, registry_text)
+    print('  無' if not unknown else '  ' + '、'.join(unknown) + '（逐一確認是筆誤、暱稱，或新路人）')
+
+    print('== 2. 課程—老師 ==')
+    subj = check_subjects(draft)
+    print('  無 WARN' if not subj else '\n'.join('  WARN ' + w for w in subj))
+
+    print(f'== 3. 梗（近 {GAG_WINDOW} 回與連續）==')
+    gags = check_gags(draft, turns)
+    print('  無 WARN' if not gags else '\n'.join('  WARN ' + g for g in gags))
+
+    print('== 4. 回合號 ==')
+    tn = check_turn_number(draft, turns)
+    print('  ' + (f'INFO {tn}' if tn else '對得上'))
+
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
