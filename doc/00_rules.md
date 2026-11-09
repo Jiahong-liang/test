@@ -42,7 +42,8 @@
 3. `03_design`：月表進度行加「存檔 #N」；已演打 ☑。
 4. `09_ledger`：新定案加一列；被推翻的舊列改「作廢」並指向新 ID。
 5. 時事池：用過標 ☑、過期搬 `06_archive_y2`、跨月檢查、快用完列下一批給玩家討論（`07_pools` 十之二）。
-6. 跑 `check_consistency.py`，ERROR 清零才回「存檔完成」。
+6. 跑 `check_consistency.py`，ERROR 清零。
+7. 推上 GitHub（在 `data-analyze/` 根目錄跑）：`git add -A && git commit -m "存檔 #N（M/D）" && git push`。commit 前先看 `git status`，只該出現 `doc/` 的遊戲檔；push 成功才回「存檔完成」，失敗就照實回報錯誤，檔案已落地不用重寫。
 
 **梗限量**：重複出現的梗（奶奶寄東西、食物當話題、Michael 副歌鬥嘴、Terry 的紅筆）每 8 回合最多一次、不連續兩回合；要用就帶出新東西。食物不是任何人的預設話題。
 
