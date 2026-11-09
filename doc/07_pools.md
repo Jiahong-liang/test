@@ -179,8 +179,8 @@
 - 1992/9｜Suede〈Metal Mickey〉；Radiohead〈Creep〉第一次發行、英國沒紅——Sam 的信：「這兩個以後會紅，你們等著看。」｜☑ #280（Tracey×Justin 吵 Suede；Radiohead、Sam 的信未用）
 - 1992/11｜Charles & Eddie〈Would I Lie to You?〉英國冠軍——Tracey 寢室唱，Idalie：「會。」
 - ★1992/12–1993/1｜**Whitney Houston〈I Will Always Love You〉英國冠軍十週**（《終極保鑣》）——Tracey 整個冬天唱、高音每次破、Daphne 丟枕頭｜★Idalie 石化住院時 Tracey 坐床邊小聲唱，這次沒走調，Idalie 用沒石化的手打拍子｜☑ #382 排練（被 Peeves 打斷）、#385 音樂會（「If I should stay……」，最後高音往下唱）｜之後的「高音每次破、Daphne 丟枕頭」留給寒假／一月
-- 1992/12｜耶誕假期 The Half Note：Sam 放 Suede → Idalie 偷偷迷上（不承認）｜（#385 Tracey 在寢室對著不響的隨身聽小聲唱 Suede＝她自己的歌，不算這條；這條仍留給 12/23）
-- 1992/12–1993/1｜Take That〈Could It Be Magic〉——Daphne 的海報被抓到
+- 1992/12｜耶誕假期 The Half Note：Sam 放 Suede → Idalie 偷偷迷上（不承認）｜（#385 Tracey 在寢室對著不響的隨身聽小聲唱 Suede＝她自己的歌，不算這條；這條仍留給 12/23）｜☑ #399（Sam 放、腳在點、「你的唱片跳針了」、車上哼）
+- 1992/12–1993/1｜Take That〈Could It Be Magic〉——Daphne 的海報被抓到｜（#395 Berwick Street 店門口男團海報，Daphne 耳朵紅＝先露一角；「被抓到」仍留著）
 - ★1993/2/14｜**Chet Baker〈My Funny Valentine〉**（Graham 的爵士標準曲，非時事）——Tracey 從爸爸那學來、情人節一直哼；可以是 Idalie 那天腦子裡轉的旋律
 - 1993/2–3｜Suede〈Animal Nitrate〉、首張專輯拿下專輯榜冠軍——Sam 寄剪報「我說過了吧」｜Daphne 翻到 Idalie 的剪報 → 互不揭穿協定
 - 1993/5｜Ace of Base〈All That She Wants〉英國冠軍；Blur《Modern Life Is Rubbish》——期末考前背景一句
@@ -197,7 +197,7 @@
 49. 〔一季｜到 1993/1〕**Sonic 2**（11/24 全球同步發售）——Justin、麻瓜出身的學生在講，城堡裡不能玩，只能比手畫腳
 50. 〔時效｜到 12/10〕☑ #364 **Cantona 轉會曼聯**（11/26）——Sam 的信，Tracey 照念；Ron 不懂足球為什麼只有一顆球
 51. 〔時效｜到 12/23〕**查爾斯跟黛安娜宣布分居**（12/9）——Tracey 寢室八卦｜★只當八卦，點到為止 ☑ #376（Sam 的信，史院長桌；Pansy「麻瓜的王室關我們什麼事？」）
-52. 〔一季｜到 1993/1〕**《小鬼當家 2》**（英國 12 月上映）——耶誕假期 Ellery 跟爸去看，或 Tracey 跟 Sam 去看｜一句
+52. 〔一季｜到 1993/1〕**《小鬼當家 2》**（英國 12 月上映）——耶誕假期 Ellery 跟爸去看，或 Tracey 跟 Sam 去看｜一句｜☑ #392（Ellery、爸、Roz 去看）
 
 **巫師**
 53. 〔一季｜到 1993/2〕**蜂蜜公爵冬季新品「暖爐糖」**（編）——含著從肚子暖到指尖；★Idalie 怕冷，偷偷囤（不承認） ☑ #380（Hélène 寄給 Daphne、分一半給 Idalie；她帶兩顆去圖書館，一顆給 Ellery）
@@ -388,3 +388,4 @@
 ## ★ 抽用紀錄
 > ★（2026/10/30）一年級的抽用紀錄 → `06_archive_y1` C｜二年級從這裡重新記
 - 2026/11/6 存檔 #385（#381–#385）：音樂池 Whitney ☑（#382、#385）｜時事池（麻瓜 49、52、巫師 54）本段沒用到；51 已用、48 過期——12 月剩 52《小鬼當家 2》、49 Sonic 2 留給寒假
+- 2026/11/9 存檔 #401（#386–#401）：時事 52《小鬼當家 2》☑（#392）｜音樂池 Suede（12/23）☑（#399）｜Take That 先露一角（#395）｜外面的世界另用：國王學院平安夜頌歌轉播（#401，劍橋在地，不在池內）｜49 Sonic 2 未用、1 月前過期就搬 06_archive_y2｜下一次補貨照 04〈一、現在〉：遊戲時間 2 月中列 1993 年 3–4 月
