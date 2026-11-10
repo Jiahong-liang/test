@@ -40,7 +40,7 @@
 ### 一、Ellery × 寢室三人
 | 叫 → | Ellery | Idalie | Daphne | Tracey |
 |---|---|---|---|---|
-| **Ellery** | — | Idalie（人前人後；★除了她兩個室友，全校只有他叫她名字）；★交往一陣子後，沒有人時叫 **Ida** | Greengrass | 私下 Tracey｜★有外人時叫 **Davis**（2026/11/9 玩家定） |
+| **Ellery** | — | Idalie（當面、私下；★除了她兩個室友，全校只有他叫她名字）；★★在外人面前講到她（雙胞胎、Roz 那群）不叫名字，用「有人」「她」帶過（2026/11/10 玩家定）；★交往一陣子後，沒有人時叫 **Ida** | Greengrass | 私下 Tracey｜★有外人時叫 **Davis**（2026/11/9 玩家定） |
 | **Idalie** | 有外人＝Marlowe｜私下＝Ellery（★Daphne、Tracey 在場也算私下）｜★交往後先叫 Ellery，一陣子後完全沒人時叫 **Eli** | — | Daphne | Tracey |
 | **Daphne** | Marlowe（最快四年級後才改 Ellery） | Ida／Idalie | — | Tracey |
 | **Tracey** | Marlowe（同上） | Ida | Daphne | — |
