@@ -219,6 +219,8 @@ def check_log_structure():
             for nxt in lines[i + 1:i + 8]:
                 if re.match(r"^\s*\d+\.\s", nxt):
                     text += " " + nxt.strip()
+                elif nxt.strip().startswith("（"):
+                    continue  # 選項前的情境說明行（Ellery；日期）
                 elif nxt.strip():
                     break
             last_choice = (int(m.group(1)), text)
