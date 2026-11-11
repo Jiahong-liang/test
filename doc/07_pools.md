@@ -184,7 +184,7 @@
 - ★1993/1/19｜Suede 漏餡——練完琴手指自己彈出 Sam 放的那首，Ellery 聽出來，「手指熱身」｜☑ #417（L181）
 - ☑#447 ★1993/2/14｜**Chet Baker〈My Funny Valentine〉**（Graham 的爵士標準曲，非時事）——Tracey 從爸爸那學來、情人節一直哼；可以是 Idalie 那天腦子裡轉的旋律
 - 1993/2–4｜Suede〈Animal Nitrate〉（2/16 全英音樂獎上台、2/22 單曲第 7 名）、首張專輯 3/29 發行、**4/4 拿下專輯榜冠軍**（2026/11/11 校正：不是三月）——2/19 Sam 的全英音樂獎剪報（時事 63）→ 3/2–3 單曲卡帶放不出、Daphne 沒收歌詞封套 → 4/7–8 Sam 剪報「我說過了吧」，Ida 假裝看書、嘴角往上｜★專輯等暑假 The Half Note（Sam 留一張「公主的」）｜☑ #443 Daphne 翻到剪報 → 互不揭穿協定
-- ★1993/2/16｜**Getz/Gilberto〈Desafinado〉**（耶誕他送的帶子，非時事）——琴房她自己改成鋼琴版彈給他聽；他覺得熟、叫不出名字；意思（走音）只在 Idalie 段（L215）
+- ★1993/2/16｜**Getz/Gilberto〈Desafinado〉**（耶誕他送的帶子，非時事）——琴房她自己改成鋼琴版彈給他聽；他覺得熟、叫不出名字；意思（走音）只在 Idalie 段（L215）｜☑#450 Idalie 段已揭：走音、歌詞大意「走音的人也有一顆心」、她選它的理由（#443「很難聽」的「啊」，L230）
 - ★1993/3–6｜**Graham 的手寫和弦譜**（非時事，偶爾）——3/10 前後 Bill Evans〈Waltz for Debby〉→ Nina Simone〈My Baby Just Cares for Me〉→ Brubeck〈Take Five〉→ Monk〈'Round Midnight〉（L215）
 - 1993/3–4｜**David Bowie〈Jump They Say〉（3 月）、《Black Tie White Noise》4 月專輯榜冠軍**——Sam：「Suede 根本在抄 Bowie」；Ida 想知道被抄的是什麼（〈Life on Mars?〉）
 - 1993/5｜Ace of Base〈All That She Wants〉英國冠軍；Blur《Modern Life Is Rubbish》——期末考前背景一句
