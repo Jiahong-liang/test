@@ -9,6 +9,7 @@ doc/*
 !doc/*.md
 !doc/*.py
 !doc/old3_y1_backup/
+!doc/memory_backup/
 
 # doc 內仍排除的雜項
 .DS_Store
