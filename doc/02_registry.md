@@ -366,7 +366,7 @@
 **高年級（1991–92）**
 - **葛**：Percy Weasley（五・級長）／Oliver Wood（五・隊長）／**Rosalind Marlowe**（五）／Nicola Frayne（五・★Roz 的朋友）／Angelina Johnson（三）／Fred & George Weasley（三）／Lee Jordan（三）／Katie Bell（二）
 - **赫**：Cedric Diggory（三）／Hector Pryce（五・追求者，#356 那封信）
-- **雷**：Penelope Clearwater（五・級長）／★Agnes Fairweather（★1992–93 六年級・合唱團練習室固定練琴，03 六-60）／Roger Davies（三）／Eddie Carmichael（四）／Cho Chang（二）
+- **雷**：Penelope Clearwater（五・級長）／★Robert Hilliard（五・級長；1992–93 六年級，#480 起）／★Agnes Fairweather（★1992–93 六年級・合唱團練習室固定練琴，03 六-60）／Roger Davies（三）／Eddie Carmichael（四）／Cho Chang（二）
 - **史**：Marcus Flint（五・隊長）／Adrian Pucey／Terence Higgs（找球手）／Stretton（六・備用伴奏，#357）
 
 **非學生**：Filch（＋Mrs Norris）／Peeves／差點沒頭的尼克（葛）／血腥男爵（史）／胖修士（赫）／★灰女士（雷・不講話）
@@ -546,6 +546,7 @@
 **雷文克勞**
 - ★★**Penelope Clearwater**：雷五・級長・捲頭髮｜「跟緊！樓梯會動！」｜★★假階梯「斜著拔」是她教的（Anthony 轉述）｜★（L375）**1992–93 六年級**：不考 O.W.L.（跟 Percy 同屆、去年考完）；5/8 跟 Hermione 一起石化（L374）
 - ★★**Penelope**：★跟 Percy 在一起（#109 被撞見牽手，鎮定地拿出嘴裡的糖羽毛筆）｜慌的時候會找事做（主動幫他找 Flamel、喊太大聲）｜「我只是級長」
+- ★**Robert Hilliard**：雷院男級長（1992–93 六年級，跟 Penelope 同屆）｜平常在長桌上幾乎不講話；做事不停下來（#480 抽走 Roger 的報紙、對摺再對摺「二年級在吃早餐」「那你吃」）｜叫二年級用姓｜★L374②：5/8 Penelope 石化後天亮前帶 Ellery 的人（偶爾 Percy 代）｜跟 Penelope 輪替帶隊（00_rules 九-5）
 - ★**Stephen Cornfoot**：雷一｜★**有一個哥哥**（「我哥說過他」——皮皮鬼）｜「它問的是洞耶，下次搞不好問更難的。」
 - ★**Mandy Brocklehurst**：雷一・捲髮｜★★**愛八卦、不肯讓步**：月台看到他們一起下車、記得他扣子扣錯、叉子停兩分鐘｜★她媽媽是消息來源（「巴黎歌劇院中場整個大廳都在看他們包廂」）
 - ★**Padma Patil**：雷一・長辮子｜知道《預言家日報》社交版（「她爸媽不讓登照片」）｜★是她把 Idalie 的名字講出來的

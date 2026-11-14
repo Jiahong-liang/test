@@ -11,6 +11,7 @@ pats = {
  '很X副詞': r'很(直|小|輕|慢|平|短|快|用力)',
  '時長': r'(秒鐘|分鐘|大概.{0,2}秒)',
  '招牌句(提示)': r'(不准|我跟你講|才不是|真的假的|沒有回頭|什麼都沒說|你在看什麼)',
+ '熄燈收尾(提示｜00_rules 九-5)': r'(燈熄|熄燈|拉上床簾|床簾拉上)',
 }
 for name, p in pats.items():
     for m in re.finditer(p, text):
@@ -29,3 +30,7 @@ for pos,q in quotes:
     else:
         flush(run); run=[]
 flush(run)
+
+# ★2026/11/14（00_rules 九-5）：法文行數提示——每 3 回合最多一場、不當最後一句
+fr=[l for l in text.split('\n') if re.search(r'[A-Za-z]{2,}.*[éèêàçôûù]|^「?(Je|Tu|Il|Elle|Non|Oui|Pas|Et|Vas)\b', l)]
+if fr: print(f'[法文] {len(fr)} 行：' + ' / '.join(x.strip()[:20] for x in fr))
