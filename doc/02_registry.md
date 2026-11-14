@@ -50,7 +50,7 @@
 ### 二、雷院
 - Terry、Michael、Anthony、Stephen → Ellery：平常 **Ellery**；Michael 大叫、起鬨時喊「Marlowe！」；Terry 吐槽時偶爾「Marlowe」。同寢彼此叫名字。
 - 同寢 → 寢室三人：de Valombre、Greengrass、Davis（Terry 叫 Greengrass 叫得特別小心——演出來）。Michael 會用「你家 de Valombre」之類的虧 Ellery。
-- Penelope、Padma、Lisa、Eddie Carmichael → Ellery：Marlowe（Eddie 不算 Roz 朋友圈的叫法；Ellery 還不知道他們交往）。
+- Penelope、Padma、Lisa → Ellery：Marlowe｜★Eddie Carmichael → Ellery：本來叫 Marlowe，**1/3 月台起叫 Ellery**（#408 log 28200「他第一次叫我的名字」；Ellery 叫他「學長」｜★#478 存檔校正）。
 
 ### 三、Harry、Ron、Hermione｜Roz 的朋友圈
 - Harry → Ellery：**Ellery**｜Ron → Ellery：Marlowe、Ellery 混用（熟了以後 Ellery 越來越多）｜Hermione → Ellery：Marlowe（很後面才可能改）｜Ellery → 三人：叫名字。
