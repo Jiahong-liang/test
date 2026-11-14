@@ -6,7 +6,8 @@
 import os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BANNED = ['臉紅', '耳朵紅', '那個表情', '肩膀在抖', '嘴角', '門框']
+BANNED = ['那個表情', '肩膀在抖', '嘴角', '門框']
+HINT = ['臉紅', '耳朵紅']  # 2026/11/15 玩家：偶爾可用（一陣子一次）
 
 def run(script, path):
     r = subprocess.run([sys.executable, '-X', 'utf8', '-I', os.path.join(HERE, script), path],
@@ -50,6 +51,14 @@ def main():
             s = max(0, m.start() - 12); e = min(len(text), m.end() + 12)
             hits.append(f'[{w}] … {text[s:e].replace(chr(10), " ")}')
     report.append('\n'.join(hits) if hits else '無命中')
+
+    report.append('==== 提示（偶爾可用，一陣子一次）====')
+    hh = []
+    for w in HINT:
+        for m in re.finditer(w, text):
+            s = max(0, m.start() - 12); e = min(len(text), m.end() + 12)
+            hh.append(f'[{w}] … {text[s:e].replace(chr(10), " ")}')
+    report.append('\n'.join(hh) if hh else '無命中')
 
     full = '\n'.join(report) + '\n'
     sys.stdout.reconfigure(encoding='utf-8')
