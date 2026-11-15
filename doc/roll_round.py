@@ -1,0 +1,149 @@
+# -*- coding: utf-8 -*-
+"""每回合寫之前跑一次（00_rules〈最優先②〉、L424）。
+
+用法：
+  python -X utf8 -I doc/roll_round.py            # 抽意外＋骨架建議
+  python -X utf8 -I doc/roll_round.py --ida      # Ida 在場：順便抽一招 07〈九〉
+  python -X utf8 -I doc/roll_round.py --seed 5   # 固定亂數（重現用）
+
+抽到不合就再跑一次。結果只是建議，不是作業：意外不用大，骨架只要跟前三回合至少兩項不同。
+"""
+import os
+import random
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def read(name):
+    with open(os.path.join(HERE, name), encoding="utf-8") as f:
+        return f.read()
+
+
+def section(text, start_pat, end_pat):
+    m = re.search(start_pat, text, re.M)
+    if not m:
+        return ""
+    rest = text[m.end():]
+    e = re.search(end_pat, rest, re.M)
+    return rest[: e.start()] if e else rest
+
+
+def roulette(pools):
+    sec = section(pools, r"^## 八、意外輪盤", r"^## ")
+    types = {}
+    for m in re.finditer(r"^\|\s*(\d)\s*\|\s*\*\*(.+?)\*\*\s*\|\s*(.+?)\s*\|", sec, re.M):
+        types[int(m.group(1))] = (m.group(2), m.group(3))
+    used = re.findall(r"#(\d{3,})\s+(\d)\s", sec)
+    last = int(used[-1][1]) if used else None
+    last_round = used[-1][0] if used else None
+    ex = ""
+    m = re.search(r"二年級的樣子（舉例，不限）：(.+)", sec)
+    if m:
+        ex = m.group(1)
+    return types, last, last_round, ex
+
+
+def ida_moves(pools):
+    sec = section(pools, r"^## 九、Idalie 的主動出手池", r"^## ")
+    body = sec.split("★**已用打勾**")[0]
+    moves = []
+    for line in body.splitlines():
+        line = line.strip()
+        if line.startswith("★") and not line.startswith("★（") and not line.startswith("★**已用"):
+            mv = re.sub(r"[★*]", "", line).strip()
+            mv = re.sub(r"（.*?）", "", mv).strip()
+            if mv:
+                moves.append(mv)
+    used_line = sec.split("★**已用打勾**")[1] if "★**已用打勾**" in sec else ""
+    used_line = used_line.strip().split("\n")[0]
+    recent = re.findall(r"｜#(\d{3,})\s+([^｜]+)", used_line)[-3:]
+    return moves, recent
+
+
+def last_rounds(log, n=3):
+    heads = re.findall(r"^### (#\d+) ｜ (.+)$", log, re.M)
+    return heads[-n:]
+
+
+OPENINGS = [
+    "從對話中間開始（前面發生的事用一句帶過）",
+    "從一個東西開始（信、作業、掉在地上的什麼）",
+    "從別人的事開始（室友、Roz、雙胞胎、Penelope 自己的事）",
+    "從課堂進行到一半開始",
+    "從 Ida 那邊開始（Idalie 段先）",
+    "從一個聲音或一句聽到的話開始",
+    "直接跳到地點，不寫怎麼去的",
+]
+POV = [
+    "整回合一場，不切視角",
+    "Ellery 為主＋短的 Idalie 段（不放夜裡）",
+    "Ida 為主（Idalie 段長），Ellery 只有開頭或結尾",
+    "兩場不同地點，中間跳時間，不切視角",
+    "Ellery 跟別人的戲為主（室友、Roz、老師），Ida 只出現一下",
+    "〔同時・別處〕放中間，不放最後",
+]
+ENDINGS = [
+    "停在一句很普通的話上",
+    "停在一個動作上（不是熄燈、不是拉床簾）",
+    "停在被打斷的地方",
+    "停在別人身上（室友、路人的一句）",
+    "停在一個還沒決定的小事（明天要不要去）",
+    "停在一件好笑的事",
+]
+PLACES = [
+    "大廳", "圖書館", "溫室", "天文塔", "琴房", "那個房間", "交誼廳",
+    "走廊／樓梯", "教室（上課中）", "球場邊", "貓頭鷹棚", "廚房", "醫療廂房",
+    "黑湖邊（天氣好的話）", "Flitwick 辦公室", "寢室（白天）",
+]
+
+
+def main():
+    args = sys.argv[1:]
+    seed = None
+    if "--seed" in args:
+        seed = int(args[args.index("--seed") + 1])
+    rng = random.Random(seed)
+    pools = read("07_pools.md")
+    log = read("05_log_y2.md")
+
+    print("== 前三回合（骨架要至少兩項不同）==")
+    for num, head in last_rounds(log):
+        print(f"{num}: {head[:160]}")
+    print()
+
+    types, last, last_round, ex = roulette(pools)
+    choices = [k for k in types if k != last] or list(types)
+    pick = rng.choice(choices)
+    print("== 意外（07 八）==")
+    if last:
+        print(f"上一回合（#{last_round}）是 {last} {types.get(last, ('?',))[0]} → 這回合排除")
+    print(f"抽到：{pick} {types[pick][0]}（{types[pick][1]}）")
+    if ex:
+        for part in ex.split("｜"):
+            if part.startswith(str(pick)):
+                print(f"二年級的樣子：{part}")
+    print("不合就再跑一次；不用大。每三件至少一件有籽（記進 04 種子區）。")
+    print()
+
+    print("== 骨架建議 ==")
+    print("開場：" + rng.choice(OPENINGS))
+    print("視角：" + rng.choice(POV))
+    print("收尾：" + rng.choice(ENDINGS))
+    print("地點：" + "＋".join(rng.sample(PLACES, 2)))
+    print()
+
+    if "--ida" in args:
+        moves, recent = ida_moves(pools)
+        recent_txt = "｜".join(f"#{r[0]} {r[1].strip()}" for r in recent)
+        cand = [m for m in moves if not any(m[:6] in r[1] for r in recent)] or moves
+        print("== Ida 暗中出手（07 九）==")
+        if recent_txt:
+            print("最近用過：" + recent_txt[:300])
+        print("抽到：" + rng.choice(cand))
+        print("她不承認；旁邊的人有時看到，看懂多少看他知道多少。")
+
+
+if __name__ == "__main__":
+    main()
