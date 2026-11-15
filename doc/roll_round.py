@@ -36,8 +36,9 @@ def roulette(pools):
     for m in re.finditer(r"^\|\s*(\d)\s*\|\s*\*\*(.+?)\*\*\s*\|\s*(.+?)\s*\|", sec, re.M):
         types[int(m.group(1))] = (m.group(2), m.group(3))
     used = re.findall(r"#(\d{3,})\s+(\d)\s", sec)
-    last = int(used[-1][1]) if used else None
-    last_round = used[-1][0] if used else None
+    latest = max(used, key=lambda u: int(u[0])) if used else None
+    last = int(latest[1]) if latest else None
+    last_round = latest[0] if latest else None
     ex = ""
     m = re.search(r"二年級的樣子（舉例，不限）：(.+)", sec)
     if m:
