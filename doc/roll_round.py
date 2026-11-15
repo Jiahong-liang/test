@@ -124,7 +124,7 @@ def main():
         for part in ex.split("｜"):
             if part.startswith(str(pick)):
                 print(f"二年級的樣子：{part}")
-    print("不合就再跑一次；不用大。每三件至少一件有籽（記進 04 種子區）。")
+    print("不合就再跑一次；不用大。每三件至少一件有籽（存檔時寫進 delta 的 seeds）。")
     print()
 
     print("== 骨架建議 ==")

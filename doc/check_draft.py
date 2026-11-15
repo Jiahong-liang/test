@@ -25,6 +25,53 @@ def prose_only(text):
         out.append(line)
     return '\n'.join(out)
 
+CN_WORDS = ['挺', '瞧', '咱們', '玩意兒', '嘟囔', '慢悠悠', '方才', '敢情', '利索', '嗤笑', '沒有回頭', '簡直']
+
+
+def guard(text):
+    """機械守門：星期、課表、石頭手、稱呼、中國用語。只提示，不擋。"""
+    import datetime as dt
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = []
+    body = prose_only(text)
+
+    def ctx(m, src):
+        return src[max(0, m.start() - 14):min(len(src), m.end() + 14)].replace('\n', ' ')
+
+    m = re.search(r'^### #(\d+) ｜ (\d{1,2})/(\d{1,2})（(.)）', text, re.M)
+    day = None
+    if m:
+        mo, da = int(m.group(2)), int(m.group(3))
+        day = dt.date(1992 if mo >= 9 else 1993, mo, da)
+        real = '一二三四五六日'[day.weekday()]
+        if m.group(4) in '一二三四五六日' and m.group(4) != real:
+            out.append(f'[星期] 標題 {mo}/{da} 寫（{m.group(4)}），實際是禮拜{real}')
+        try:
+            cal = open(os.path.join(here, '10_calendar.md'), encoding='utf-8').read()
+            tt = dict(re.findall(r'^@課表 (.): (.*)$', cal, re.M))
+            mine = tt.get(real, '').split('｜')[0]
+            for subj in ['變形學', '魔法史', '符咒學', '藥草學', '天文學', '魔藥學', '黑魔法防禦術']:
+                if subj in body and subj not in tt.get(real, ''):
+                    k = re.search(subj, body)
+                    out.append(f'[課表] 禮拜{real}沒有{subj}（那天：{mine or "沒課"}）；只是提到就略過 … {ctx(k, body)}')
+        except OSError:
+            pass
+    else:
+        out.append('[標題] 第一行不是「### #N ｜ M/D（週）…」（存檔前要補）')
+    if day and day < dt.date(1993, 5, 29):
+        for k in re.finditer(r'兩隻手|雙手|右手', body):
+            out.append(f'[石頭手] 5/29 前她的右手是石頭、吊著（L357）；是別人的手就略過 … {ctx(k, body)}')
+    narr = re.sub(r'「[^」]*」', '', body)
+    for k in re.finditer(r'(?<![A-Za-z])Ida(?!lie)', narr):
+        out.append(f'[稱呼] 旁白用了 Ida（旁白用「她」或 Idalie） … {ctx(k, narr)}')
+    for k in re.finditer(r'「[^」]*(?<![A-Za-z])Daphne[^」]*」', body):
+        out.append(f'[稱呼] 對白裡叫 Daphne：Ellery 叫她 Greengrass；是 Ida／Tracey 講的就略過 … {ctx(k, body)[:60]}')
+    for w in CN_WORDS:
+        for k in re.finditer(w, body):
+            out.append(f'[用語] {w} … {ctx(k, body)}')
+    return out[:40]
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__ or '用法：check_draft.py 草稿.md [輸出檔]'); sys.exit(2)
@@ -59,6 +106,11 @@ def main():
             s = max(0, m.start() - 12); e = min(len(text), m.end() + 12)
             hh.append(f'[{w}] … {text[s:e].replace(chr(10), " ")}')
     report.append('\n'.join(hh) if hh else '無命中')
+
+    # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
+    gg = guard(text)
+    report.append('==== 設定守門（要逐條判斷；誤判就略過）====')
+    report.append('\n'.join(gg) if gg else '無命中')
 
     full = '\n'.join(report) + '\n'
     sys.stdout.reconfigure(encoding='utf-8')

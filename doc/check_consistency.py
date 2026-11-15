@@ -92,7 +92,10 @@ STATUS_OK = {"定案", "定案（未演）", "定案（日期待查）", "已演
 
 def check_ledger():
     rows = {}
-    for line in read("09_ledger.md"):
+    led = read("09_ledger.md")
+    if os.path.exists(os.path.join(DOC, "cold", "09_ledger_done.md")):
+        led = led + read("cold/09_ledger_done.md")
+    for line in led:
         if not re.match(r"^\| L\d{3} \|", line):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -151,26 +154,20 @@ def check_banned(name, lines):
 
 # ---------- 4. 種子編號 ----------
 def check_seeds():
-    lines = read("04_state.md")
     seen = {}
-    in_five = False
-    for i, line in enumerate(lines, 1):
-        if line.startswith("## 五"):
-            in_five = True
-        elif line.startswith("## ") and in_five:
-            in_five = False
-        if in_five:
-            m = re.match(r"^(\d+)\. ", line)
-            if m:
-                n = int(m.group(1))
-                if n in seen:
-                    err(f"04_state:{i} 種子 {n} 重複（第一次在 {seen[n]} 行）")
-                seen[n] = i
+    for i, line in enumerate(read("12_seeds.md"), 1):
+        m = re.match(r"^(\d+)\. ", line)
+        if m:
+            n = int(m.group(1))
+            if n in seen:
+                err(f"12_seeds:{i} 種子 {n} 重複（第一次在 {seen[n]} 行）")
+            seen[n] = i
+    return set(seen)
 
 
 # ---------- 5. 帳本 ID 引用 ----------
 def check_ledger_refs(valid):
-    for name in ["00_rules.md", "01_world.md", "02_registry.md", "03_design.md", "04_state.md", "07_pools.md"]:
+    for name in ["00_rules.md", "01_world.md", "02_registry.md", "03_design.md", "04_state.md", "07_pools.md", "10_calendar.md", "11_now.md", "12_seeds.md", "style.md"]:
         for i, line in enumerate(read(name), 1):
             for m in re.finditer(r"\bL(\d{3})\b", line):
                 lid = "L" + m.group(1)
@@ -191,7 +188,7 @@ def check_saved_turn():
 
 # ---------- 7. 回合引用超界 ----------
 def check_turn_refs():
-    for name in ["03_design.md", "04_state.md", "09_ledger.md"]:
+    for name in ["03_design.md", "04_state.md", "09_ledger.md", "10_calendar.md", "11_now.md", "12_seeds.md"]:
         for i, line in enumerate(read(name), 1):
             for m in re.finditer(r"#(\d{2,3})\b", line):
                 n = int(m.group(1))
@@ -216,25 +213,76 @@ def check_log_structure():
         if m:
             text = m.group(2)
             # 待選也可能寫成多行列表（1. 2. 3. …），一起收進來比對
-            for nxt in lines[i + 1:i + 8]:
+            for nxt in lines[i + 1:i + 40]:
+                if nxt.startswith("已查") or nxt.startswith("### "):
+                    break
                 if re.match(r"^\s*\d+\.\s", nxt):
                     text += " " + nxt.strip()
-                elif nxt.strip().startswith("（"):
-                    continue  # 選項前的情境說明行（Ellery；日期）
-                elif nxt.strip():
-                    break
             last_choice = (int(m.group(1)), text)
     st = "\n".join(read("04_state.md"))
-    m = re.search(r"\| ★★★\*\*#(\d+) 結尾待選\*\* \| (.*?) \|", st)
+    m = re.search(r"^## 待選（唯一有效｜#(\d+) 結尾）\n(.*?)(?=^## )", st, re.M | re.S)
     if not m or last_choice is None:
-        warn("無法比對 04 結尾待選與 log 待選")
+        warn("無法比對 04〈待選〉與 log 待選")
         return
     if int(m.group(1)) != last_choice[0]:
-        err(f"04 結尾待選是 #{m.group(1)}，但 log 最後一個待選是 #{last_choice[0]}")
+        err(f"04〈待選〉是 #{m.group(1)}，但 log 最後一個待選是 #{last_choice[0]}")
         return
-    first = re.split(r"[①②③④]", m.group(2))[1].strip()[:6] if "①" in m.group(2) else ""
-    if first and first not in last_choice[1]:
-        err(f"04 結尾待選的選項與 log #{last_choice[0]} 不一致（首項「{first}」在 log 中找不到）")
+    first = re.search(r"^1\.\s*(.{4,8})", m.group(2), re.M)
+    if first and first.group(1)[:6] not in last_choice[1]:
+        err(f"04〈待選〉的選項與 log #{last_choice[0]} 不一致（首項「{first.group(1)[:6]}」在 log 中找不到）")
+
+
+# ---------- 8. 排程（10_calendar）與現在（04）----------
+def check_calendar(valid, seeds):
+    sys.path.insert(0, DOC)
+    import gm
+    ids = {}
+    n = 0
+    for i, line in enumerate(read("10_calendar.md"), 1):
+        if not line.startswith("- ["):
+            continue
+        m = gm.CAL_RE.match(line)
+        if not m:
+            err(f"10_calendar:{i} 格式不對（- [C###] 日期 | 硬／軟 | 內容 | 出處）：{line[:50]}")
+            continue
+        n += 1
+        cid, when, kind, text, refs = [x.strip() for x in m.groups()]
+        if cid in ids:
+            err(f"10_calendar:{i} 編號 {cid} 重複（第一次在 {ids[cid]} 行）")
+        ids[cid] = i
+        if kind not in ("硬", "軟"):
+            err(f"10_calendar:{i} {cid} 第二欄要寫「硬」或「軟」")
+        span = gm.parse_when(when)
+        if int(cid[1:]) < 900:
+            if not span:
+                err(f"10_calendar:{i} {cid} 日期看不懂：{when}")
+            elif span[1] < LAST_PLAYED:
+                (err if kind == "硬" else warn)(
+                    f"10_calendar:{i} {cid}（{kind}）日期 {when} 已經過了還在排程裡：演了就 done，不演就 drop 或 move")
+        for mm in re.finditer(r"(\d{1,2})/(\d{1,2})（([一二三四五六日])）", text):
+            d = gm.mkdate(int(mm.group(1)), int(mm.group(2)))
+            if gm.wd(d) != mm.group(3):
+                err(f"10_calendar:{i} {cid} 內文 {mm.group(0)} 星期錯（實際禮拜{gm.wd(d)}）")
+    if n == 0:
+        warn("10_calendar 沒有任何排程")
+    st = "\n".join(read("04_state.md"))
+    gd = gm.game_date(st)
+    if not gd:
+        err("04_state〈現在〉找不到「遊戲時間：YYYY/M/D」")
+    elif gd < LAST_PLAYED:
+        err(f"04_state 遊戲時間 {gd} 早於 log 最後已演 {LAST_PLAYED}")
+    # 預算：熱檔長回去就提醒（省成本靠的是這些檔一直很小）
+    for name, cap in (("04_state.md", 6000), ("00_rules.md", 14000), ("style.md", 16000), ("10_calendar.md", 30000)):
+        size = sum(len(x) + 1 for x in read(name))
+        if size > cap:
+            warn(f"{name} 有 {size} 字，超過預算 {cap}：把過期的、歷史的搬到 cold/")
+    for name, cap in (("11_now.md", 700), ("10_calendar.md", 900), ("04_state.md", 500)):
+        for i, line in enumerate(read(name), 1):
+            if len(line) > cap and not line.startswith("|"):
+                warn(f"{name}:{i} 這一行 {len(line)} 字，超過 {cap}：只留現在要用的，其餘靠 log／q.py")
+    for dup in ("gm_notes.md", "voice_samples.md"):
+        if os.path.exists(os.path.join(DOC, dup)):
+            warn(f"{dup} 已經併進 style.md，不該再出現")
 
 
 def main():
@@ -250,8 +298,9 @@ def main():
         if name not in ("09_ledger.md", "05_log_y2.md"):  # 帳本與 log 會引用舊寫法來說明作廢
             check_banned(name, lines)
     valid = check_ledger()
-    check_seeds()
+    seeds = check_seeds()
     check_ledger_refs(valid)
+    check_calendar(valid, seeds)
     check_saved_turn()
     check_turn_refs()
     check_log_structure()

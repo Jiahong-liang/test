@@ -1,0 +1,218 @@
+# 回合簡報：把「這一回合要看的東西」一次印出來，取代整檔讀 04／03／09。
+#
+#   python -X utf8 -I doc/brief.py                      現在＋接下來十天的排程＋節奏提醒＋抽意外
+#   python -X utf8 -I doc/brief.py --cast Idalie,Daphne,Pansy   再加：在場的人的近況、知情、人物卡、玩家回饋
+#   python -X utf8 -I doc/brief.py --last               再加：最後一回合全文（重開時用）
+#   選項：--days N（排程往後看幾天，預設 10）  --date M/D（從哪天看起，預設＝04 的遊戲時間）
+#         --ida（抽一招 Ida 暗中出手）  --no-roll（不抽）  --refs（把三天內條目的出處原文也印出來）
+import argparse
+import datetime as dt
+import os
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gm  # noqa: E402
+
+ALIAS = {
+    "Ida": "Idalie", "她": "Idalie", "Fred": "Fred、George", "George": "Fred、George", "雙胞胎": "Fred、George",
+    "Hilliard": "Robert Hilliard", "Eddie": "Eddie Carmichael", "Greengrass": "Daphne", "Davis": "Tracey",
+    "媽": "爸／媽", "爸": "爸／媽", "Cordelia": "爸／媽", "Julian": "爸／媽",
+}
+# 節奏門檻：隔幾回合算到期（00_rules）
+DUE = {"時事": 4, "同時別處": 2, "配角整場": 3, "Idalie段": 3}
+WATCH = ["Lisa", "Roz", "Fred", "Anthony", "Michael", "Terry", "Ernie", "Harry", "Ron", "Hermione", "Luna",
+         "Padma", "Penelope", "Hilliard", "Pansy", "Millicent", "Cassandra", "Warrington", "Draco", "Neville",
+         "Hagrid|海格", "Flitwick", "麥教授", "Snape", "Lockhart", "Sprout", "Brioche", "Justin", "Cedric", "Ginny"]
+
+
+def sec(title):
+    print("\n" + "=" * 8 + " " + title + " " + "=" * 8)
+
+
+def section_of(text, head):
+    """取 '## head' 到下一個 '## ' 之間。"""
+    m = re.search(r"^## %s.*?$" % re.escape(head), text, re.M)
+    if not m:
+        return ""
+    rest = text[m.end():]
+    n = re.search(r"^## ", rest, re.M)
+    return rest[:n.start()] if n else rest
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cast", default="")
+    ap.add_argument("--days", type=int, default=10)
+    ap.add_argument("--date", default="")
+    ap.add_argument("--last", action="store_true")
+    ap.add_argument("--ida", action="store_true")
+    ap.add_argument("--no-roll", action="store_true")
+    ap.add_argument("--refs", action="store_true")
+    a = ap.parse_args()
+
+    state = gm.read("04_state.md")
+    today = gm.game_date(state)
+    if a.date:
+        mo, da = a.date.split("/")
+        today = gm.mkdate(int(mo), int(da))
+    last = gm.last_saved(state)
+
+    sec("現在（04_state）")
+    body = state.split("## 存檔點", 1)[1] if "## 存檔點" in state else state
+    print("## 存檔點" + body.rstrip())
+
+    # ---------- 接下來幾天 ----------
+    cal_text = gm.read("10_calendar.md")
+    tt = dict(re.findall(r"^@課表 (.): (.*)$", cal_text, re.M))
+    prog = dict(re.findall(r"^@進度 (\d+): (.*)$", cal_text, re.M))
+    sec("接下來幾天的課（下一回合從 %s 之後接）" % gm.fmt(today))
+    for k in range(0, 5):
+        d = today + dt.timedelta(days=k)
+        print("%s  %s" % (gm.fmt(d), tt.get(gm.wd(d), "")))
+    for mo in sorted({today.month, (today + dt.timedelta(days=a.days)).month}):
+        if str(mo) in prog:
+            print("【%d 月進度】%s" % (mo, prog[str(mo)]))
+
+    # ---------- 排程 ----------
+    end = today + dt.timedelta(days=a.days)
+    cal = gm.calendar()
+    near, month_wide, hard, overdue = [], [], [], []
+    for c in cal:
+        if not c["span"]:
+            continue
+        s, e, whole = c["span"]
+        if e < today:
+            overdue.append(c)
+        elif whole and s.month in {today.month, end.month} and s.year == today.year:
+            month_wide.append(c)
+        elif s <= end:
+            near.append(c)
+        elif c["kind"] == "硬" and s <= today + dt.timedelta(days=45):
+            hard.append(c)
+    sec("排程：%s～%s（10_calendar｜硬＝日期不動，軟＝方向）" % (gm.fmt(today), gm.fmt(end)))
+    for c in sorted(near, key=lambda c: c["span"][0]):
+        s = c["span"][0]
+        w = "（%s）" % gm.wd(s) if re.match(r"^\d+/\d+", c["when"]) else ""
+        print("- [%s] %s%s | %s | %s | %s" % (c["id"], c["when"], w, c["kind"], c["text"], c["refs"]))
+    if month_wide:
+        print("— 這個月哪天都可以 —")
+        for c in month_wide:
+            print("- [%s] %s | %s | %s | %s" % (c["id"], c["when"], c["kind"], c["text"], c["refs"]))
+    if overdue:
+        print("— ★過了日期還沒演（軟的可以漂、可以不演；存檔時處理掉：done 或改日期或刪）—")
+        for c in overdue:
+            print("- [%s] %s | %s | %s" % (c["id"], c["when"], c["kind"], gm.clip(c["text"], 90)))
+    if hard:
+        print("— 之後 45 天內的硬節點 —")
+        for c in sorted(hard, key=lambda c: c["span"][0]):
+            print("- [%s] %s（%s）%s" % (c["id"], c["when"], gm.wd(c["span"][0]), gm.clip(c["text"], 70)))
+
+    if a.refs:
+        rows, sd = gm.ledger_rows(), gm.seeds()
+        seen = set()
+        sec("三天內條目的出處原文")
+        for c in near:
+            if c["span"][0] > today + dt.timedelta(days=3):
+                continue
+            for r in re.findall(r"L\d{3}", c["refs"]):
+                if r in rows and r not in seen:
+                    seen.add(r)
+                    print(gm.clip(rows[r][1], 900))
+            for r in re.findall(r"種(\d+)", c["refs"]):
+                if r in sd and "s" + r not in seen:
+                    seen.add("s" + r)
+                    print("種" + gm.clip(sd[r][1], 600))
+
+    # ---------- 節奏 ----------
+    lines, rs = gm.rounds()
+    sec("節奏提醒（最後回合 #%d）" % last)
+    for key, val in re.findall(r"^@上次 (.+?): (.*)$", state, re.M):
+        m = re.search(r"#(\d+)", val)
+        gap = last - int(m.group(1)) if m else None
+        flag = ""
+        if key in DUE and gap is not None and gap + 1 >= DUE[key]:
+            flag = "  ← ★這回合該有了（門檻 %d 回合）" % DUE[key]
+        print("%s：%s（隔 %s 回合）%s" % (key, val, gap, flag))
+    recent = rs[-25:]
+    seen = {}
+    for n, head, i, j in recent:
+        text = "\n".join(lines[i + 1:j])
+        cut = text.find("▶待選")
+        prose = text[:cut] if cut > 0 else text
+        for w in WATCH:
+            if re.search(w, prose):
+                seen[w] = n
+    gone = sorted(((last - seen.get(w, last - 25), w) for w in WATCH), reverse=True)
+    print("最久沒出場（最近 25 回合正文）：" + "、".join("%s %s" % (w.split("|")[0], ("#%d" % seen[w]) if w in seen else "25+ 回合沒有") for g, w in gone[:12]))
+    for k, v in re.findall(r"^@暫停 (.+?): (.*)$", state, re.M):
+        print("暫停的梗：%s → %s" % (k, v))
+
+    sec("前三回合的骨架（開場、視角、收尾、地點至少兩項不同）")
+    for n, head, i, j in rs[-3:]:
+        print(gm.clip(head, 260))
+
+    if not a.no_roll:
+        sec("抽（roll_round.py）")
+        cmd = [sys.executable, "-X", "utf8", "-I", gm.path("roll_round.py")] + (["--ida"] if a.ida else [])
+        out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8").stdout
+        k = out.find("== 意外")
+        print(out[k:].rstrip() if k >= 0 else out.rstrip())
+
+    # ---------- 在場的人 ----------
+    cast = [ALIAS.get(x.strip(), x.strip()) for x in a.cast.split(",") if x.strip()]
+    if cast:
+        now = gm.read("11_now.md")
+        reg = gm.read("02_registry.md")
+        sec("在場的人：近況（11_now）")
+        m = re.search(r"^## 一、.*?\n(.*?)^## 二", now, re.M | re.S)
+        if m and ("Idalie" in cast):
+            print(m.group(1).strip())
+        for line in section_of(now, "二、這陣子").split("\n"):
+            hm = re.match(r"^- \*\*(.+?)\*\*", line)
+            if hm and any(c in hm.group(1) for c in cast):
+                print(line)
+        sec("在場的人：最近知情（提到他們的片段）")
+        for line in section_of(now, "三、最近知情").split("\n"):
+            if not line.startswith("- **#"):
+                continue
+            tag = line.split("：", 1)[0]
+            frs = [f for f in line.split("｜") if any(c in f or (c == "Idalie" and "Ida" in f) for c in cast) or "Ellery" in f]
+            if frs:
+                print(tag + "：" + "｜".join(f.split("：", 1)[-1] if f.startswith("- **#") else f for f in frs))
+        sec("在場的人：長期知情表（有他們名字的列）")
+        for line in section_of(now, "四、長期知情表").split("\n"):
+            if not line.startswith("|") or line.startswith("|---") or line.startswith("| 事實"):
+                continue
+            cells = line.split("|")
+            others = [c for c in cast if c not in ("Ellery", "Idalie")]
+            if any(c in line for c in others) or ("Idalie" in cast and len(cells) > 3 and "Ellery" in cells[3]):
+                print(gm.clip(line, 300))
+        sec("在場的人：人物卡與稱呼（02_registry）")
+        for line in reg.split("\n"):
+            hm = re.match(r"^\| \*\*(.+?)\*\*", line)
+            if hm and any(c == hm.group(1).strip() or hm.group(1).strip() in c for c in cast + ["Ellery"]):
+                print(gm.clip(line, 700))
+        sec("玩家回饋裡提到他們的話（cold/feedback_log，最新在前，最多 14 句）")
+        fb = gm.read("cold/feedback_log.md").split("\n")
+        hits = []
+        for line in reversed(fb):
+            if not line.startswith("- "):
+                continue
+            tag = line[2:].split("：", 1)[0]
+            for f in line.split("｜"):
+                if any(c in f or (c == "Idalie" and "Ida" in f) for c in cast if c != "Ellery"):
+                    hits.append("%s｜%s" % (gm.clip(tag, 22), gm.clip(f.split("：", 1)[-1] if f.startswith("- ") else f, 200)))
+        for h in hits[:14]:
+            print("- " + h)
+
+    if a.last:
+        n, head, i, j = rs[-1]
+        sec("最後一回合全文 #%d" % n)
+        print("\n".join(lines[i:j]).rstrip())
+    print("\n（查證：python -X utf8 -I doc/q.py 關鍵字 ／ L428 ／ 種433 ／ C045 ／ #498）")
+
+
+if __name__ == "__main__":
+    main()
