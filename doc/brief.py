@@ -194,6 +194,35 @@ def main():
             hm = re.match(r"^\| \*\*(.+?)\*\*", line)
             if hm and any(c == hm.group(1).strip() or hm.group(1).strip() in c for c in cast + ["Ellery"]):
                 print(gm.clip(line, 700))
+        # 2026/11/16：配角的卡在 02 是條列格式（- ★**Lisa Turpin**：…），以前漏印 → Lisa 只會畫畫
+        minor = [c for c in cast if c not in ("Ellery", "Idalie")]
+        got = {}
+        for line in reg.split("\n"):
+            hm = re.match(r"^- ★*\*\*(.+?)\*\*", line)
+            if not hm:
+                continue
+            for c in minor:
+                key = c.split("、")[0].split(" ")[-1] if c.startswith("Robert") else c.split("、")[0]
+                if key in hm.group(1) and got.get(c, 0) < 3:
+                    got[c] = got.get(c, 0) + 1
+                    print(gm.clip(line, 700))
+                    break
+        # 2026/11/16：最近三次出場做了什麼（避免同一個人每次都做同一件事）
+        sec("在場的人：最近三次出場（同樣的動作／說法／互動類型別再用）")
+        lines_l, rs_l = gm.rounds()
+        for c in minor:
+            keys = [k for k in re.split(r"[、／]", c) if k] + [k for k, v in ALIAS.items() if v == c and re.match(r"[A-Za-z]", k)]
+            keys = [k.split(" ")[-1] if k.startswith("Robert") else k for k in keys]
+            hits = []
+            for n, head, i, j in reversed(rs_l):
+                body = lines_l[i + 1:j]
+                cut = next((x for x, l in enumerate(body) if l.startswith("▶待選")), len(body))
+                found = [l.strip() for l in body[:cut] if any(k in l for k in keys) and l.strip()]
+                if found:
+                    hits.append("#%d：%s" % (n, " ／ ".join(gm.clip(f, 70) for f in found[:2])))
+                if len(hits) >= 3:
+                    break
+            print("- %s｜%s" % (c, "｜".join(hits) if hits else "（最近沒出場）"))
         sec("玩家回饋裡提到他們的話（cold/feedback_log，最新在前，最多 14 句）")
         fb = gm.read("cold/feedback_log.md").split("\n")
         hits = []

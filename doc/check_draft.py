@@ -72,6 +72,59 @@ def guard(text):
     return out[:40]
 
 
+# 2026/11/16 玩家：「Lisa 不要只會畫圖」→ 招牌動作檢查。
+# 同一段裡「人名＋招牌動作」同時出現，又在那個人最近三次出場用過 → 提示換一種。
+# 名單是機械用的，不是規則；人物多了自己加。
+LABELS = {
+    'Lisa': r'畫|素描|綠墨水|筆記本',
+    'Daphne|Greengrass': r'畫冊|炭筆|翻(了)?一頁|沒有抬頭|頭沒抬',
+    'Anthony': r'下兩邊',
+    'Terry': r'紅筆|衛星|星圖',
+    'Michael': r'掃帚|騎枕頭',
+    'Ernie': r'數|表格|念(信|公告)',
+    'Tracey': r'尖叫|走音|唱',
+    'Penelope': r'頭沒抬|闔書',
+    'Hilliard': r'長長的|臉很長',
+    'Luna': r'倒著看|謬論家',
+    'Padma': r'社交版',
+}
+
+
+def label_check(text):
+    sys.path.insert(0, HERE)
+    import gm
+    body = prose_only(text)
+    paras = [p for p in re.split(r'\n\s*\n', body) if p.strip()]
+    lines, rs = gm.rounds()
+    m = re.search(r'^### #(\d+)', text, re.M)
+    cur = int(m.group(1)) if m else 10 ** 9
+    out = []
+    for names, lab in LABELS.items():
+        used = set()
+        for p in paras:
+            if re.search(names, p):
+                used.update(k.group(0) for k in re.finditer(lab, p))
+        if not used:
+            continue
+        seen = []
+        for n, head, i, j in reversed(rs):
+            if n >= cur:
+                continue
+            seg = '\n'.join(lines[i + 1:j]).split('▶待選')[0]
+            ps = [p for p in re.split(r'\n\s*\n', seg) if re.search(names, p)]
+            if not ps:
+                continue
+            hit = sorted({k.group(0) for p in ps for k in re.finditer(lab, p)} & used)
+            seen.append((n, hit))
+            if len(seen) >= 3:
+                break
+        rep = [f'#{n}「{"、".join(h)}」' for n, h in seen if h]
+        if rep:
+            who = names.split('|')[0]
+            out.append(f'[招牌動作] {who}：這回合用了「{"、".join(sorted(used))}」，最近三次出場也用過 → {"；".join(rep)}（換一種他今天會做的事）')
+    return out
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__ or '用法：check_draft.py 草稿.md [輸出檔]'); sys.exit(2)
@@ -108,7 +161,7 @@ def main():
     report.append('\n'.join(hh) if hh else '無命中')
 
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
-    gg = guard(text)
+    gg = guard(text) + label_check(text)
     report.append('==== 設定守門（要逐條判斷；誤判就略過）====')
     report.append('\n'.join(gg) if gg else '無命中')
 
