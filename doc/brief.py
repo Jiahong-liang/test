@@ -171,7 +171,7 @@ def main():
             print(m.group(1).strip())
         for line in section_of(now, "二、這陣子").split("\n"):
             hm = re.match(r"^- \*\*(.+?)\*\*", line)
-            if hm and any(c in hm.group(1) for c in cast):
+            if hm and (any(c in hm.group(1) for c in cast) or "想做的" in hm.group(1)):
                 print(line)
         sec("在場的人：最近知情（提到他們的片段）")
         for line in section_of(now, "三、最近知情").split("\n"):
