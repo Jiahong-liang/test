@@ -10,3 +10,4 @@
 - **#500–#502**：Ellery 不知道：她 3/29 早餐在等 Suede（只看到她看窗戶、「等信很煩」「……沒有」）；〔同時・別處〕Ginny 看到 Harry 的日記；她那句「是因為——」本來要講什麼｜Ellery 新知道：Hilliard 聽過他們的傳聞、不管；她畫木星（線少很準）｜Ida 新知道：Michael 的 P.S.；他拿 Hilliard 的話堵 Hilliard｜Hilliard：看到她遞書，解讀成「她魔藥很好」｜Terry：只看到兩個人看衛星｜Daphne：看到筆記上的木星、知道她為什麼上塔｜Pansy：都不在場
 - **#503–#507**：Ellery 不知道：廚房和好經過、她叫 Daphne 去問雙胞胎、寢室吃醋、Roz／雙胞胎看懂、Ernie 背面那行、父親單子沒有奇獸｜Ellery 新知道：Tracey 跟她們和好了（看到的）；Eddie 知道 Roz 被 Trelawney 說要死兩次｜Ida 新知道：他交了 Terry 點的衛星、他頭髮被 Katie／Angelina 揉過｜雷院：以為吵完了＋「氣到復活節」誤會、Terry 以為紙片是他畫的、Michael 看到木星（Anthony 擋「他最近在練」）｜Pansy：還信吵架｜Roz、雙胞胎：看懂 Daphne 替 Ida 問｜Michael：注意到 Eddie 跟 Roz
 - **#508**：Ellery 不知道：〔同時・別處〕Cho「妳唱了」、Marietta 黃外套特地寄來｜Ida 不知道：交誼廳的事（只看到他耳朵紅、「想出來」）→ 4/4 Tracey 講｜Anthony：看到全程，覺得他吃炸藥｜雷院：Marietta 講破「女朋友」、大家不接；對她唱矮人歌不爽（Terry 擋）｜Tracey、Daphne：看到她換座位、手套推回去
+- **#509**：Ellery 不知道：Michael 只聽到後半句；地窖樓梯「不見了」「現在不冷」｜Ida 新知道：他把手套收了；Penelope 跟他之間有一件互相不講的事（看到「很好」）｜Michael：以為 Penelope 也知道他們在一起（誤會）｜Penelope：看到她坐他旁邊；知道扣五分是他｜Tracey、Daphne：手套「不見了」、明天的約
