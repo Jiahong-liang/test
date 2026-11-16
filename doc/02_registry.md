@@ -46,6 +46,7 @@
 | **Tracey** | Marlowe（同上） | Ida | Daphne | — |
 - 為什麼他叫 Tracey、卻叫 Daphne 姓：Tracey 跟他接觸多、熱情，他被帶著叫名字；Daphne 對外短句正式，她先叫 Marlowe，他就回 Greengrass。Tracey 嘴上叫 Marlowe：在史院當眾叫雷院男生名字會被拿來講閒話（Daphne 教的）。
 - ★戲（未演）：交往後 Idalie 有一次在 Daphne、Tracey 面前叫溜嘴「Eli」，有點尷尬。
+- ★（2026/11/16，L466）時程：二年級兩個都不叫｜她叫 Eli＝三年級上學期（完全沒人、自然）→ 叫溜嘴＝三年級寒假後 → 他叫 Ida＝三年級下學期情急脫口｜「彗」＝她自己在天文塔講（Subaru 是外公外婆教的），三年級末～四年級、在 Eli 之後
 
 ### 二、雷院
 - Terry、Michael、Anthony、Stephen → Ellery：平常 **Ellery**；Michael 大叫、起鬨時喊「Marlowe！」；Terry 吐槽時偶爾「Marlowe」。同寢彼此叫名字。
