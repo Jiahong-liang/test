@@ -213,7 +213,7 @@ def check_log_structure():
         if m:
             text = m.group(2)
             # 待選也可能寫成多行列表（1. 2. 3. …），一起收進來比對
-            for nxt in lines[i + 1:i + 40]:
+            for nxt in lines[i + 1:i + 80]:
                 if nxt.startswith("已查") or nxt.startswith("### "):
                     break
                 if re.match(r"^\s*\d+\.\s", nxt):
