@@ -262,7 +262,7 @@ def main():
         st = re.sub(r"^## 待選.*$", "## 待選（唯一有效｜#%d 結尾）" % N, st, flags=re.M)
     else:
         print("WARN delta 沒有 options:，04〈待選〉沒更新")
-    st = re.sub(r"最後存檔：#\d+（[^）]*）", "最後存檔：#%d（%s｜%s｜%s）" % (N, dt.date.today().strftime("%Y/%m/%d"), gtime or "見〈現在〉", span), st)
+    st = re.sub(r"^最後存檔：#\d+（.*）$", lambda _m: "最後存檔：#%d（%s｜%s｜%s）" % (N, dt.date.today().strftime("%Y/%m/%d"), gtime or "見〈現在〉", span), st, flags=re.M)
 
     def set_last(text, key, val):
         if re.search(r"^@上次 %s: .*$" % re.escape(key), text, re.M):
