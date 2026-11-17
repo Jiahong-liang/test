@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && (python3 -X utf8 -I doc/rules_inject.py || python -X utf8 -I doc/rules_inject.py)",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

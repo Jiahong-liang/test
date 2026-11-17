@@ -241,6 +241,38 @@ def main():
         sec("最後一回合全文 #%d" % n)
         print("\n".join(lines[i:j]).rstrip())
     print("\n（查證：python -X utf8 -I doc/q.py 關鍵字 ／ L428 ／ 種433 ／ C045 ／ #498）")
+    print_core_rules()
+
+
+def core_rules_text():
+    """2026/11/17 玩家：壓縮／換電腦後漏讀規則 → 每回合 brief 都把最常犯的判斷型規則印出來（不靠自己記得去讀）。
+    來源是 style.md 原文，改規則只改 style.md。rules_inject.py（SessionStart hook）也用這個。"""
+    st = gm.read("style.md")
+    parts = []
+    for head in ("一、最優先", "三、對白"):
+        body = section_of(st, head).strip()
+        if body:
+            parts.append("## " + head + "\n" + body)
+    # 2026/11/17 玩家：「劇情架構、人物不要死板」也要每次都在 → 加 00_rules〈最優先②〉＋style〈四〉立體、不當鸚鵡、兩人不制式
+    rules = gm.read("00_rules.md")
+    body = section_of(rules, "最優先②").strip()
+    if body:
+        parts.append("## 00_rules〈最優先②〉不死板、會有意外\n" + body)
+    keep = []
+    # 2026/11/17 玩家：「人物不能都一直願意或有時間服務我們」→ 加 場景要換／找人可能撲空、不要什麼都太順
+    for pat in (r"立體", r"NPC 不是話題鸚鵡", r"場景要換、找人可能撲空", r"不要什麼都太順",
+                r"\*\*Ellery × Idalie\*\*", r"記性強弱看四件事"):
+        m = re.search(r"^- .*%s.*$" % pat, st, re.M)
+        if m:
+            keep.append(m.group(0))
+    if keep:
+        parts.append("## style〈四〉角色（立體、不當鸚鵡、會撲空、不太順、兩人不制式、記性 L444）\n" + "\n".join(keep))
+    return "\n\n".join(parts)
+
+
+def print_core_rules():
+    sec("每回合必看：style.md 判斷型規則摘錄（全文仍要在重開時整檔讀 00_rules、style）")
+    print(core_rules_text())
 
 
 if __name__ == "__main__":

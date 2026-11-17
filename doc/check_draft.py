@@ -125,6 +125,71 @@ def label_check(text):
     return out
 
 
+
+# 2026/11/17 玩家：#536–#537 記性太好（一年級原話一字不差）、對白鸚鵡學舌、旁白「不是X，是Y」
+# → check_check 抓不到判斷型的錯，補三個偵測器（style〈一〉8、〈三〉、〈四〉L444）。只提示，逐條判斷。
+def _norm(q):
+    q = re.sub(r'[……。，、？！?!～—\s「」『』]', '', q)
+    return re.sub(r'[你妳我]', 'X', q)
+
+def judgment_check(text):
+    out = []
+    body = prose_only(text)
+    narr = re.sub(r'「[^」]*」', '', body)
+    for k in re.finditer(r'不是[^。！？\n]{1,25}[，。]\s*(?:是|而是)[^。」\n]{0,15}', narr):
+        out.append(f'[不是X是Y] 旁白禁對比句（style〈一〉8）… {k.group(0)}')
+    quotes = [m.group(1) for m in re.finditer(r'「([^」]+)」', body)]
+    for a, b in zip(quotes, quotes[1:]):
+        na, nb = _norm(a), _norm(b)
+        if not na or not nb:
+            continue
+        hit = na == nb or (min(len(na), len(nb)) >= 3 and (na in nb or nb in na))
+        if not hit:
+            for n in range(5, min(len(na), len(nb)) + 1):
+                if any(na[i:i + n] in nb for i in range(len(na) - n + 1)):
+                    hit = True
+                else:
+                    break
+        if hit:
+            out.append(f'[回聲] 相鄰兩句對白重複對方的話（字幕病）…「{a}」「{b}」')
+    logs = ''
+    for name in ('05_log_y1.md', '05_log_y2.md'):
+        try:
+            logs += open(os.path.join(HERE, name), encoding='utf-8').read()
+        except OSError:
+            pass
+    seen = set()
+    for q in quotes:
+        for i, core in enumerate([q] + re.split(r'[，。？！]', q)):
+            core = re.sub(r'^[……\s]+|[……\s]+$', '', core)
+            if len(re.findall(r'[\u4e00-\u9fff]', core)) >= (6 if i == 0 else 7) and core not in seen and core in logs:
+                seen.add(core)
+                out.append(f'[舊原話] log 裡出現過「{core}」（在「{q[:30]}」裡）：誰記得這句原話？憑什麼（L444：好不好記／隔多久／影響多大／細不細心）')
+                break
+    # 2026/11/17 玩家：人物不要死板 → 有開口的人列出來，「已查」每人寫〈今天〉手上在做什麼（style〈四〉立體三題）
+    names = ['Tracey', 'Daphne', 'Greengrass', 'Pansy', 'Parkinson', 'Millicent', 'Draco', 'Malfoy', 'Blaise', 'Nott',
+             'Penelope', 'Percy', 'Roz', 'Fred', 'George', 'Lee', 'Angelina', 'Anthony', 'Michael', 'Terry', 'Padma',
+             'Lisa', 'Mandy', 'Ernie', 'Hannah', 'Susan', 'Justin', 'Harry', 'Ron', 'Hermione', 'Ginny', 'Neville',
+             'Luna', 'Hilliard', 'Eddie', 'Cedric', 'Warrington', 'Pucey', 'Snape', 'Flitwick', 'McGonagall', '麥教授',
+             'Sprout', 'Binns', 'Lockhart', 'Pince', 'Pomfrey', 'Hagrid', '海格', 'Filch', 'Peeves', 'Megan']
+    cast = []
+    for para in body.split('\n'):
+        if '「' in para:
+            for n in names:
+                if n in para and n not in cast:
+                    cast.append(n)
+    if cast:
+        out.append('[人物清單] 這回合有台詞段落提到的人：' + '、'.join(cast) +
+                   '（「已查」每個真的開口的人寫一句：今天手上在做什麼／跟誰有關係／這次跟 Ellery 是哪一種；跟最近三回合同一種反應就換。★他今天有沒有空、願不願意？是不是剛好在、剛好幫忙、剛好替他擋——最近幾回合也這樣就讓他撲空、拒絕、在忙自己的事（style〈四〉撲空、不太順）')
+    mem = []
+    for sent in re.split(r'(?<=[。？！」])', body):
+        if re.search(r'記得|想起|記不得|那天|那時候|一年級|以前', sent) and len(mem) < 12:
+            mem.append(sent.strip()[:70])
+    if mem:
+        out.append('[回想清單] 有回想／回扣的句子（「已查」要逐條寫：誰回想、記性強或弱、理由）：')
+        out += ['   · ' + m for m in mem if m]
+    return out
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__ or '用法：check_draft.py 草稿.md [輸出檔]'); sys.exit(2)
@@ -167,6 +232,9 @@ def main():
     report.append(run('rhythm_check.py', draft) or '無命中')
     report.append('==== 設定守門（要逐條判斷；誤判就略過）====')
     report.append('\n'.join(gg) if gg else '無命中')
+    jj = judgment_check(text)
+    report.append('==== 判斷型（記性、回聲、不是X是Y｜逐條判斷，「已查」要交代）====')
+    report.append('\n'.join(jj) if jj else '無命中')
 
     full = '\n'.join(report) + '\n'
     sys.stdout.reconfigure(encoding='utf-8')
@@ -178,6 +246,8 @@ def main():
             if m: counts[m.group(1)] = counts.get(m.group(1), 0) + 1
         print('tic_scan：' + ('、'.join(f'{k} {v}' for k, v in counts.items()) or '無'))
         print(f'禁用詞：{len(hits)}')
+        jn = sum(1 for x in jj if not x.startswith('   ·') and not x.startswith('[回想清單]'))
+        print(f'判斷型：{jn} 條待判斷' + ('（含回想清單）' if any(x.startswith('[回想清單]') for x in jj) else ''))
         print(f'全文：{sys.argv[2]}')
     else:
         print(full)

@@ -4,6 +4,10 @@
 /*
 !/.gitignore
 !/doc/
+# 2026/11/17：只放行 SessionStart hook 設定（規則注入，換電腦也要有）；settings.local.json 不進 git
+!/.claude/
+/.claude/*
+!/.claude/settings.json
 
 doc/*
 !doc/*.md
