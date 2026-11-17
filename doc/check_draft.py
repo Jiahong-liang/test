@@ -162,6 +162,9 @@ def main():
 
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
     gg = guard(text) + label_check(text)
+    # 2026/11/17（L478）：輪替／限量規則從正文自動偵測（rhythm_check.py），不靠 delta 手填
+    report.append('==== 節奏與輪替（rhythm_check；〔提示〕以外的要處理，或在「已查」寫為什麼略過）====')
+    report.append(run('rhythm_check.py', draft) or '無命中')
     report.append('==== 設定守門（要逐條判斷；誤判就略過）====')
     report.append('\n'.join(gg) if gg else '無命中')
 
