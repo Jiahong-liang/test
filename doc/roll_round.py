@@ -114,19 +114,32 @@ def main():
         print(f"{num}: {head[:160]}")
     print()
 
+    # 地點輪替（玩家 2026/11/18 #574 後：「最近劇情都是一直在課堂上…怕你又死板化」）
+    recent = last_rounds(log, 4)
+    cls = sum(1 for _, h in recent if re.search(r"教室|溫室|課", h.split("（")[0]))
+    if cls >= 3:
+        print(f"★地點：最近 {len(recent)} 回合有 {cls} 回合主場景在上課 → 這回合主場景換到課堂以外（交誼廳、大廳、寢室、圖書館、走廊；戒嚴期間也有）")
+        print()
+
     types, last, last_round, ex = roulette(pools)
     choices = [k for k in types if k != last] or list(types)
     pick = rng.choice(choices)
     print("== 意外（07 八）==")
-    if last:
+    # 玩家 2026/11/18（#570 後）：意外還是優先，但大約一半的回合抽到「沒意外」
+    if rng.random() < 0.5:
+        print("抽到：0 沒意外（這回合照選項演，不加沒排的事；「已查」寫「無意外」）")
+        print()
+        pick = None
+    if pick is not None and last:
         print(f"上一回合（#{last_round}）是 {last} {types.get(last, ('?',))[0]} → 這回合排除")
-    print(f"抽到：{pick} {types[pick][0]}（{types[pick][1]}）")
-    if ex:
-        for part in ex.split("｜"):
-            if part.startswith(str(pick)):
-                print(f"二年級的樣子：{part}")
-    print("不合就再跑一次；不用大。每三件至少一件有籽（存檔時寫進 delta 的 seeds）。")
-    print()
+    if pick is not None:
+        print(f"抽到：{pick} {types[pick][0]}（{types[pick][1]}）")
+        if ex:
+            for part in ex.split("｜"):
+                if part.startswith(str(pick)):
+                    print(f"二年級的樣子：{part}")
+        print("不合就再跑一次；不用大。每三件至少一件有籽（存檔時寫進 delta 的 seeds）。")
+        print()
 
     print("== 骨架建議 ==")
     print("開場：" + rng.choice(OPENINGS))
