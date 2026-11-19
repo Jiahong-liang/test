@@ -190,6 +190,61 @@ def judgment_check(text):
         out += ['   · ' + m for m in mem if m]
     return out
 
+# 2026/11/19 玩家：「為什麼 idalie 又都是用第三人稱她來稱呼了 一直有這個老毛病」（style〈〇之二〉L524）
+# Ellery 段旁白的「她」＝Ida：往前找最近的女生名字（同一場、不含對白），不是 Idalie 就標出來。
+# 〔同時・別處〕、Idalie 段、Daphne 段是第三人稱，不查；對白裡的「她」不查。
+IDA_NAMES = ['Idalie', 'Ida', 'de Valombre']
+GIRL_NAMES = ['Tracey', 'Davis', 'Daphne', 'Greengrass', 'Astoria', 'Pansy', 'Parkinson', 'Millicent', 'Bulstrode',
+              'Penelope', 'Clearwater', 'Roz', 'Angelina', 'Alicia', 'Katie', 'Padma', 'Parvati', 'Lavender', 'Lisa',
+              'Mandy', 'Hannah', 'Susan', 'Megan', 'Hermione', 'Granger', 'Ginny', 'Luna', 'Cho', 'Marietta', 'Agnes',
+              'Fairweather', 'Gemma', 'Farley', 'Cassandra', 'Imogen', 'Honoria', 'Myrtle', 'McGonagall', '麥教授',
+              'Sprout', 'Pomfrey', 'Pince', 'Hooch', 'Sinistra', 'Trelawney', 'Mrs. Norris', 'Cordelia', 'Celia',
+              '真澄', 'Odile', 'Solène', '媽', '奶奶', '外婆', '姊', '姐']
+
+def pronoun_check(text):
+    out = []
+    mode = 'E'
+    scene = ''
+    def scan(chunk):
+        # 只抓兩種：①這一場還沒寫過 Idalie 就先用「她」（每場一次）②剛提到別的女生（約 150 字內）就用「她」（每提到一次只標一次）
+        narr = re.sub(r'「[^」]*」', '', chunk)
+        pat = '|'.join(re.escape(n) for n in sorted(IDA_NAMES + GIRL_NAMES, key=len, reverse=True))
+        ida_pos, other, other_pos, flagged_other = None, None, -1, True
+        for m in re.finditer(pat + '|她', narr):
+            w, pos = m.group(0), m.start()
+            snip = narr[max(0, pos - 18):min(len(narr), m.end() + 10)].replace(chr(10), ' ')
+            if w in IDA_NAMES:
+                ida_pos = pos
+            elif w != '她':
+                other, other_pos, flagged_other = w, pos, False
+            elif ida_pos is None:
+                out.append(f'[她] 這一場還沒寫過 Idalie 就先用「她」（一場第一次出現寫名字，style〈〇之二〉L524）… {snip}')
+                ida_pos = pos
+            elif other_pos > ida_pos and pos - other_pos <= 150 and not flagged_other:
+                out.append(f'[她] 前面剛提到 {other}，這個「她」看起來像在講 {other}（Ellery 段旁白的「她」只能是 Ida；是 Ida 就寫 Idalie，是 {other} 就寫名字）… {snip}')
+                flagged_other = True
+    for line in text.split('\n'):
+        st = line.strip()
+        if st.startswith('▶待選') or st.startswith('**▶待選') or st.startswith('待選（'):
+            break
+        if st.startswith('#') or st.startswith('▶'):
+            continue
+        if st.startswith('──'):
+            scan(scene) if mode == 'E' else None; scene = ''
+            mode = 'X' if re.search(r'Idalie|Daphne|同時', st) else 'E'
+            continue
+        if st.startswith('〔') and st.endswith('〕'):
+            scan(scene) if mode == 'E' else None; scene = ''
+            mode = 'X' if re.search(r'同時|Idalie|Daphne', st) else 'E'
+            continue
+        if st == '---':
+            scan(scene) if mode == 'E' else None; scene = ''
+            continue
+        scene += line + '\n'
+    if mode == 'E':
+        scan(scene)
+    return out
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__ or '用法：check_draft.py 草稿.md [輸出檔]'); sys.exit(2)
@@ -232,7 +287,7 @@ def main():
     report.append(run('rhythm_check.py', draft) or '無命中')
     report.append('==== 設定守門（要逐條判斷；誤判就略過）====')
     report.append('\n'.join(gg) if gg else '無命中')
-    jj = judgment_check(text)
+    jj = pronoun_check(text) + judgment_check(text)
     report.append('==== 判斷型（記性、回聲、不是X是Y｜逐條判斷，「已查」要交代）====')
     report.append('\n'.join(jj) if jj else '無命中')
 

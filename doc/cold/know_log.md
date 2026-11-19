@@ -29,3 +29,4 @@
 - **#542**：Ellery 新知道：Lockhart 在她那班問 E. M.、她回「一個很沒品味的人」（Ron 轉述，全校早知道不是他）；Ginny 切到手去醫療廂房；她說「品味好一點的，就可以」｜Ellery 不知道：Pansy 跟 Millicent「她說『他』耶」（起疑）｜Pansy：她講「他」＝起疑 → C113
 - **#543**：Ellery 新知道：Percy、Penelope 很要好（樓梯站很近，Penelope「你什麼都沒看到」）；爸的螺絲不見了、墊的是她左手畫的獅子座草稿｜Ellery 不知道：螺絲去哪；Ginny 寫「我想回家」、看到 Harry 書包裡黑色的角｜Terry：看到 Percy×Penelope（【謠言】會不會講出去未定）｜Penelope：知道 Terry、Ellery 看到了
 - **#544**：Ellery 新知道：Ernie 寫信給 Justin 爸媽；Megan 的謠言；她的縮小咒照他的念法才縮得下去｜【謠言】赫院 Megan Jones 那邊傳成「Macmillan 說 Justin 一醒來就會講是 Potter」（還有「Macmillan 他表哥說——」）｜Tracey：開掃帚間只看到拖把、看到他手心的鈕扣 → 以為縮小躲水桶；還是不知道有房間
+- **#545**：Ellery 新知道：Flamel 夫婦整理家產、捐書（不知道石頭已毀，不推論）；Millicent 被 Pansy 的書包擠到後面｜Ellery 不知道：他綁鞋帶這件事對她是什麼；Millicent 拒絕 Pansy｜Ida 新知道：Millicent 被擠開（不知道原因，Millicent 不講）｜Tracey：自以為破案「縮小躲在掃帚間的拖把裡面」、「這是我們的祕密」；Ida 沒騙也沒講｜Daphne：不知道有房間，跟著鬧｜Snape：看到他蹲下替她綁鞋帶、那個雙結
