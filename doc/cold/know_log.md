@@ -27,3 +27,4 @@
 - **#539–#540**：Ellery 新知道：Eddie＝Roz 男友已公開、5/8 要坐他旁邊；麥教授希望 Roz 上場；她看到他擋 Roz、怕 Warrington 拿魔杖、「沒想到會那麼緊張」；Anthony 課本只有七境同盟那段｜Ellery 不知道：Tracey 吃了綠糖；她跟 Tracey 也說過「石頭手撞到的」；「我那時候在想——」後面｜Ida 新知道：他背上的瘀青樣子（黃綠一大片）；他沒去拿藥膏｜Tracey：Ida 有一罐 Pomfrey 的瘀傷膏（以為是她自己瘀青，半信半疑）；綠糖是「別人的」｜Daphne：看到瘀傷膏（猜到是給誰的，不講）｜Anthony：他在問北方聯合議會（不追問、不講出去）｜Fred、George、全葛院早餐：Roz×Eddie 公開｜Michael：Eddie 要坐葛院看台
 - **#541**：Ellery 新知道：她說過布斯巴頓沒有學院分數（記得大概，記不得原話）、她「每天都會看」沙漏；Percy 新表＝上貓頭鷹棚每天兩個級長；天文課兩人一組｜Ellery 不知道：Tracey 吃綠糖；Hermione 的攻擊清單｜麥教授：看到兩人從四樓掃帚間那邊出來、掃把倒一排，沒問
 - **#542**：Ellery 新知道：Lockhart 在她那班問 E. M.、她回「一個很沒品味的人」（Ron 轉述，全校早知道不是他）；Ginny 切到手去醫療廂房；她說「品味好一點的，就可以」｜Ellery 不知道：Pansy 跟 Millicent「她說『他』耶」（起疑）｜Pansy：她講「他」＝起疑 → C113
+- **#543**：Ellery 新知道：Percy、Penelope 很要好（樓梯站很近，Penelope「你什麼都沒看到」）；爸的螺絲不見了、墊的是她左手畫的獅子座草稿｜Ellery 不知道：螺絲去哪；Ginny 寫「我想回家」、看到 Harry 書包裡黑色的角｜Terry：看到 Percy×Penelope（【謠言】會不會講出去未定）｜Penelope：知道 Terry、Ellery 看到了
