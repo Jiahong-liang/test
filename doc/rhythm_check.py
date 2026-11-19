@@ -115,6 +115,12 @@ def gags():
     return dict(re.findall(r'^@梗 (.+?): (.*)$', st, re.M))
 
 
+def paused():
+    # 04〈梗暫停〉裡 @暫停 跟 @梗 同名的＝暫停中，出現就提醒（不看 8 回合）
+    st = gm.read('04_state.md')
+    return set(re.findall(r'^@暫停 (.+?): ', st, re.M))
+
+
 def check(cur, hist):
     """cur＝這回合的 features；hist＝之前的回合 features（舊到新）。回傳警告列表。"""
     w = []
@@ -156,8 +162,12 @@ def check(cur, hist):
         if near:
             w.append('[收尾] 熄燈／睡著收尾，#%s 也是（五回合內不重複）' % '、#'.join(map(str, near)))
     # 7 梗（00_rules 最優先②-7：每 8 回合最多一次、不連續兩回合）
+    stop = paused()
     for name, rx in gags().items():
         if re.search(rx, cur['prose']):
+            if name in stop:
+                w.append('[梗] 「%s」暫停中（04〈梗暫停〉），這回合又用了' % name)
+                continue
             used = [h['n'] for h in hist[-7:] if re.search(rx, h['prose'])]
             if used:
                 w.append('[梗] 「%s」最近 8 回合用過：#%s' % (name, '、#'.join(map(str, used))))
