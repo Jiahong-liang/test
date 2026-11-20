@@ -108,6 +108,15 @@ def main():
     rng = random.Random(seed)
     pools = read("07_pools.md")
     log = read("05_log_y2.md")
+    # 2026/11/20：連 _pending 未存回合（前三回合骨架、上一回合的意外）
+    sys.path.insert(0, HERE)
+    import gm
+    log = gm.log_text(pending=True)
+    for n, f, dl in gm.pending_rounds():
+        if n > gm.last_saved() and dl:
+            m = re.search(r"^accident:\s*(\d)", gm.read(dl), re.M)
+            if m:
+                pools = pools.replace("★**已用打勾**", "★**已用打勾**｜#%d %s （未存）" % (n, m.group(1)), 1)
 
     print("== 前三回合（骨架要至少兩項不同）==")
     for num, head in last_rounds(log):

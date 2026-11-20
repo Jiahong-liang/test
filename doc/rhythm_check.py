@@ -203,7 +203,7 @@ def check(cur, hist):
 
 
 def log_features(upto=None):
-    lines, rs = gm.rounds()
+    lines, rs = gm.rounds(pending=True)  # 2026/11/20：連 _pending 未存回合
     out = []
     for n, head, i, j in rs:
         if upto is not None and n >= upto:

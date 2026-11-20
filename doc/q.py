@@ -13,9 +13,12 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gm  # noqa: E402
 
+# 2026/11/20：_pending 的未存回合也查得到（標「未存」）
+PEND = [f for n, f, _ in gm.pending_rounds() if n > gm.last_saved()]
+
 
 def show_round(n, full):
-    for name in gm.LOGS:
+    for name in gm.LOGS + PEND:
         lines, rs = gm.rounds(name)
         for num, head, i, j in rs:
             if num == n:
@@ -103,7 +106,7 @@ def main():
             n += search(a.terms, gm.COLD, max(5, a.max - n), a.ctx)
         if n < a.max or a.log:
             print("—— log（演過的原文）——")
-            search(a.terms, gm.LOGS, a.max if a.log else max(5, a.max - n), a.ctx, is_log=True)
+            search(a.terms, gm.LOGS + PEND, a.max if a.log else max(5, a.max - n), a.ctx, is_log=True)
 
 
 if __name__ == "__main__":

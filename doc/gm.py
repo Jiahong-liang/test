@@ -121,9 +121,48 @@ def calendar():
 HEAD_RE = re.compile(r"^### #(\d+) ｜ (\d{1,2})/(\d{1,2})")
 
 
-def rounds(name="05_log_y2.md"):
-    """[(回合號, 標題行, 起始行index, 結束行index)]，行 index 以 \\n 切。"""
-    lines = read(name).split("\n")
+# ---------- 未存回合（doc/_pending/，2026/11/20 玩家定：自動存檔機制）----------
+# 每回合交稿時寫 _pending/<N>.md（回合全文，定稿版）＋ _pending/<N>.delta.md（這回合的 delta）。
+# .gitignore 擋掉（doc/* 只放行 doc/*.md），重開機還在、不會被推上去；save.py --pending 存完、push 後 --clear 清掉。
+PENDING = "_pending"
+
+
+def pending_rounds():
+    """[(回合號, 全文檔名, delta 檔名或 None)]，依回合號排序。檔名相對 doc/。"""
+    d = path(PENDING)
+    if not os.path.isdir(d):
+        return []
+    out = []
+    for f in os.listdir(d):
+        m = re.match(r"^(\d+)\.md$", f)
+        if m:
+            n = int(m.group(1))
+            dl = "%s/%d.delta.md" % (PENDING, n)
+            out.append((n, "%s/%s" % (PENDING, f), dl if exists(dl) else None))
+    return sorted(out)
+
+
+def pending_text(before=None):
+    """未存回合的全文接在一起（只取比 04 最後存檔大的；before＝只取回合號小於它的）。"""
+    last = last_saved()
+    parts = [read(f).strip("\n") for n, f, _ in pending_rounds() if n > last and (before is None or n < before)]
+    return "\n\n".join(parts)
+
+
+def log_text(pending=True, before=None):
+    """05_log_y2 全文；pending=True 時把 _pending 的未存回合接在後面（brief／check_draft／rhythm 用）。"""
+    text = read("05_log_y2.md")
+    if pending:
+        extra = pending_text(before)
+        if extra:
+            text = text.rstrip("\n") + "\n\n" + extra + "\n"
+    return text
+
+
+def rounds(name="05_log_y2.md", pending=False, before=None):
+    """[(回合號, 標題行, 起始行index, 結束行index)]，行 index 以 \\n 切。
+    pending=True（只對 05_log_y2）：連 _pending 的未存回合一起算（存檔用的 save.py 不要開）。"""
+    lines = (log_text(True, before) if (pending and name == "05_log_y2.md") else read(name)).split("\n")
     idx = [(int(HEAD_RE.match(l).group(1)), i) for i, l in enumerate(lines) if HEAD_RE.match(l)]
     out = []
     for k, (n, i) in enumerate(idx):
@@ -172,6 +211,23 @@ def seeds():
             if m and m.group(1) not in out:
                 out[m.group(1)] = (name, line)
     return out
+
+
+def split_top(s, seps=",，、"):
+    """只在括號、引號外面切（count: 配角整場=葛院（Wood、Roz） 不會被切開）。"""
+    out, cur, depth = [], "", 0
+    for ch in s:
+        if ch in "（(「『【":
+            depth += 1
+        elif ch in "）)」』】" and depth:
+            depth -= 1
+        if ch in seps and depth == 0:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    out.append(cur)
+    return [x.strip() for x in out if x.strip()]
 
 
 def clip(s, n):

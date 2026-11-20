@@ -1,19 +1,21 @@
-# 存檔：玩家說「存檔」時，GM 寫一份很短的 delta，這支把所有檔一次更新好。
+# 存檔：把未存回合＋delta 一次寫進所有遊戲檔，寫完自己驗收。
 #
-#   python -X utf8 -I doc/save.py <回合草稿.md> <delta.md> [--dry]
+#   python -X utf8 -I doc/save.py --pending [--dry]       ★主要用法：存 doc/_pending/ 裡全部未存回合（每回合 N.md＋N.delta.md）
+#   python -X utf8 -I doc/save.py --clear                 push 成功後：刪掉 _pending 裡已經存進 log 的回合
+#   python -X utf8 -I doc/save.py <草稿.md> <delta.md> [--dry]   舊用法：一份草稿（可放好幾回合）＋一份 delta
 #
-# 回合草稿：第一行是 `### #N ｜ M/D（週）地點（摘要）…`，後面接 ▶玩家選、正文、▶待選、已查（跟 log 裡的樣子一樣）。
-#          一次存好幾回合：草稿裡放好幾個 `### #N ｜` 標題就好。
-# delta（每一項都可省；`key:` 後面接同一行，或下面幾行 `- `）：
-#   state:        - 遊戲時間：1993/3/29（一）晚上 ／- 地點：… ／- 手上的事：… ／- 他不知道：…   → 整段取代 04〈現在〉
-#   options:      1. … 2. …                                                                   → 取代 04〈待選〉
+# 回合全文：第一行是 `### #N ｜ M/D（週）時段・地點（摘要）…`，後面接 ▶玩家選、正文、▶待選、已查（跟 log 裡的樣子一樣）。
+# delta（每一項都可省，除非另外註明；`key:` 後面接同一行，或下面幾行 `- `）：
+#   state:        - 遊戲時間：1993/3/29（一）晚上 ／- 地點：… ／- 手上的事：… ／- 明天：… ／- 口袋：… ／- 他不知道：…  → 整段取代 04〈現在〉（★--pending 時最後一回合必填）
+#   options:      1. … 2. …     → 取代 04〈待選〉；省略就從最後一回合的「▶待選」自動取；有寫就要跟正文一字不差
 #   done: C002, C003          演完的排程（搬到 cold/calendar_done，標 ☑#N）
 #   drop: C016                決定不演的排程（搬走，標「不演」）
 #   move: C011 -> 4/5~        改日期（一行一個，用 `- `）
 #   cal:          - 4/3 | 軟 | 內容 | 出處         新排程（自動編號）
-#   now:          - Ellery：這陣子那一行的新內容    覆寫 11_now 那個人的整行（沒有就新增）
+#   now:          - Ellery：這陣子那一行的新內容    覆寫 11_now〈二〉那個人的整行（沒有就新增）
 #   rel: Ellery × Idalie 現在那一行的新內容
-#   know: Ellery 不知道：…｜Ida 新知道：…          這回合的知情（11_now 只留最近八回合）
+#   know: Ellery 不知道：…｜Ida 新知道：…          這回合的知情 → 11_now〈三〉（只留最近八回合，舊的進冷檔）
+#                                                   ★會長期有效的知情，另外用 edit／insert 改 11_now〈四〉長期知情表
 #   seeds:        - 新種子（自動編號）   close: 種432, 種440（收掉的種子）
 #   ledger:       - 內容 | 1993-03-29 | 定案（未演） | 出處      新定案（自動給 L 編號、算星期）
 #   ledger_done: L426, L371   演完的帳本列（搬到 cold/09_ledger_done）
@@ -21,17 +23,31 @@
 #   accident: 2 打岔（誰插了什麼；籽：種443）      ida: 用了哪一招（怎麼用）
 #   pause+: 梗: 到何時      pause-: 梗            limit-: 常駐限制裡要刪掉的那一條的開頭幾個字（例：【冷戰】）
 #   feedback: 這段期間玩家的回饋（一行；通則另外手改 style.md／00_rules.md）
+#   ★（2026/11/20）save.py 管不到的檔，一律用下面兩個鍵改，跟存檔一起落地（不要存完再手改）：
+#   edit:   - 檔名 | 那一行裡唯一的一段字 => 接在行尾的字          （例：10_calendar.md | [C115] => ｜★#597 她托 Tracey 押了）
+#           - 檔名 | 那一行裡唯一的一段字 ==> 整行換成這個
+#   insert: - 檔名 | 錨點那一行裡唯一的一段字 => 插在錨點下一行的新行   （加表格列、常駐限制、@梗、等玩家決定、02 稱呼…）
+#   audit:  - 種子：逐段掃過的結果（記成哪幾條；沒記的寫「不記，因為…」）
+#           - 手改：02_registry／03_design／07_pools 時事／04 常駐限制、等玩家決定／11_now〈四〉／style、00_rules 各改了什麼，沒有就寫「無」
+#           （--pending 時每回合的 delta 都要有這兩行，沒有就不存）
 import datetime as dt
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gm  # noqa: E402
 
+KNOWN = {"state", "options", "done", "drop", "move", "cal", "now", "rel", "know", "seeds", "close", "ledger",
+         "ledger_done", "count", "accident", "ida", "pause+", "pause-", "limit-", "feedback", "edit", "insert", "audit"}
+NO_EDIT = {"05_log_y1.md", "05_log_y2.md"}  # log 只能由回合全文接上去
+MOVED_TO = {"10_calendar.md": "cold/calendar_done.md", "12_seeds.md": "cold/seeds_done.md", "09_ledger.md": "cold/09_ledger_done.md"}
 
-def parse_delta(text):
+
+def parse_delta(text, where):
     d, key = {}, None
     for line in text.split("\n"):
         if not line.strip() or line.lstrip().startswith("#"):
@@ -39,6 +55,8 @@ def parse_delta(text):
         m = re.match(r"^([a-z_]+[+\-]?):\s*(.*)$", line)
         if m:
             key = m.group(1)
+            if key not in KNOWN:
+                raise SystemExit("%s：看不懂的鍵「%s:」（打錯字？可用：%s）" % (where, key, "、".join(sorted(KNOWN))))
             d.setdefault(key, [])
             if m.group(2).strip():
                 d[key].append(m.group(2).strip())
@@ -61,28 +79,166 @@ def replace_section(text, head, body):
     return text[:m.end()] + "\n" + body.rstrip("\n") + "\n\n" + tail
 
 
+def options_of(text):
+    """回合全文最後一個「▶待選」底下的選項行。"""
+    k = text.rfind("▶待選")
+    if k < 0:
+        return []
+    out = []
+    for line in text[k:].split("\n")[1:]:
+        if re.match(r"^\d+\. ", line.strip()):
+            out.append(line.strip())
+        elif out and line.strip():
+            break
+    return out
+
+
+class Files:
+    """所有要改的檔先在記憶體裡改，最後一次寫；寫完逐檔讀回來比對。"""
+
+    def __init__(self):
+        self.orig, self.cur = {}, {}
+
+    def get(self, name):
+        if name not in self.cur:
+            self.orig[name] = gm.read(name) if gm.exists(name) else None
+            self.cur[name] = self.orig[name] if self.orig[name] is not None else ""
+        return self.cur[name]
+
+    def put(self, name, text):
+        self.get(name)
+        self.cur[name] = text if text.endswith("\n") else text + "\n"
+
+    def changed(self):
+        return [f for f in self.cur if self.cur[f] != self.orig[f]]
+
+
+def one_line(fs, name, key, what):
+    if name in NO_EDIT or not name.endswith(".md") or not gm.exists(name):
+        raise SystemExit("%s：不能改或沒有這個檔「%s」" % (what, name))
+    lines = fs.get(name).split("\n")
+    hit = [i for i, l in enumerate(lines) if key in l]
+    if len(hit) != 1:
+        raise SystemExit("%s：「%s」在 %s 裡找到 %d 行（要剛好一行）" % (what, key, name, len(hit)))
+    return lines, hit[0]
+
+
+def apply_edits(fs, items, kind, msgs):
+    for it in items:
+        m = re.match(r"^([^|]+?)\s*\|\s*(.+?)\s*(==>|=>)\s*(.*)$", it)
+        if not m:
+            raise SystemExit("%s 格式錯（檔名 | 唯一的一段字 => 內容）：%s" % (kind, it))
+        name, key, op, val = m.group(1).strip(), m.group(2), m.group(3), m.group(4)
+        # 同一次存檔裡那一行已經被搬去冷檔（排程 done、種子 close、帳本 ledger_done）→ 註記跟著去冷檔
+        moved = MOVED_TO.get(name)
+        if moved and not any(key in l for l in fs.get(name).split("\n")) and gm.exists(moved) \
+                and sum(key in l for l in fs.get(moved).split("\n")) == 1:
+            msgs.append("%s：「%s」這次存檔已搬到 %s，改那裡" % (kind, gm.clip(key, 30), moved))
+            name = moved
+        lines, i = one_line(fs, name, key, kind)
+        if kind == "insert":
+            if op != "=>":
+                raise SystemExit("insert 只用 =>：" + it)
+            lines.insert(i + 1, val)
+            msgs.append("insert %s：在「%s」下一行加：%s" % (name, gm.clip(key, 30), gm.clip(val, 60)))
+        elif op == "==>":
+            lines[i] = val
+            msgs.append("edit %s：整行換掉「%s」" % (name, gm.clip(key, 30)))
+        else:
+            lines[i] = lines[i] + val
+            msgs.append("edit %s：「%s」行尾接：%s" % (name, gm.clip(key, 30), gm.clip(val, 60)))
+        fs.put(name, "\n".join(lines))
+
+
+def load_pending(last):
+    pend = gm.pending_rounds()
+    if not pend:
+        raise SystemExit("doc/_pending 沒有未存回合")
+    old = [n for n, _, _ in pend if n <= last]
+    if old:
+        raise SystemExit("_pending 裡 #%s 已經存過（04 最後存檔 #%d）→ 先確認、再跑 save.py --clear" % ("、#".join(map(str, old)), last))
+    groups = []
+    for k, (n, f, dl) in enumerate(pend):
+        if n != last + 1 + k:
+            raise SystemExit("_pending 回合號不連續：有 #%d，應該是 #%d" % (n, last + 1 + k))
+        if not dl:
+            raise SystemExit("_pending 缺 #%d 的 delta（%d.delta.md）" % (n, n))
+        text = gm.read(f).replace("\r\n", "\n").strip("\n") + "\n"
+        hs = [int(x) for x in re.findall(r"^### #(\d+) ｜", text, re.M)]
+        if hs != [n]:
+            raise SystemExit("%s 裡的回合標題要剛好一個 #%d（現在：%s）" % (f, n, hs))
+        if "▶待選" not in text:
+            raise SystemExit("#%d 沒有「▶待選」" % n)
+        d = parse_delta(gm.read(dl).replace("\r\n", "\n"), dl)
+        au = " ".join(d.get("audit", []))
+        miss = [t for t in ("種子", "手改") if not re.search(r"(^|\s)%s[：:]" % t, " " + au)]
+        if miss:
+            raise SystemExit("#%d 的 delta 缺 audit：%s（每回合都要交代，沒有就寫「無」）" % (n, "、".join(miss)))
+        groups.append(("#%d" % n, n, text, d))
+    return groups
+
+
+def sync_memory_backup(msgs):
+    """doc/memory_backup 只備份遊戲相關的記憶（公司的不進個人 repo）：已經在備份裡的檔，本機版本變了就更新。"""
+    root = os.path.dirname(gm.DOC)
+    mem = os.path.join(os.path.expanduser("~"), ".claude", "projects", root.replace("/", "-"), "memory")
+    bk = gm.path("memory_backup")
+    if not (os.path.isdir(mem) and os.path.isdir(bk)):
+        msgs.append("memory_backup：這台電腦沒有本機記憶資料夾，略過")
+        return
+    for f in sorted(os.listdir(bk)):
+        src = os.path.join(mem, f)
+        if f == "INDEX.md" or not os.path.isfile(src):
+            continue
+        dst = os.path.join(bk, f)
+        if open(src, encoding="utf-8").read() != open(dst, encoding="utf-8").read():
+            shutil.copyfile(src, dst)
+            msgs.append("memory_backup：更新 %s" % f)
+
+
+def clear(last):
+    log = gm.read("05_log_y2.md")
+    n_del = 0
+    for n, f, dl in gm.pending_rounds():
+        if n > last:
+            continue
+        if gm.read(f).strip("\n") not in log:
+            raise SystemExit("#%d 在 04 算已存，可是 _pending 的全文跟 log 不一樣 → 不刪，先人工比對" % n)
+        os.remove(gm.path(f))
+        if dl:
+            os.remove(gm.path(dl))
+        n_del += 1
+    print("清掉 _pending 裡已存的 %d 回合；剩下：%s" % (n_del, "、".join("#%d" % n for n, _, _ in gm.pending_rounds()) or "無"))
+
+
 def main():
     args = [x for x in sys.argv[1:] if not x.startswith("--")]
     dry = "--dry" in sys.argv
-    if len(args) != 2:
-        print(__doc__ or "用法：save.py 草稿.md delta.md [--dry]")
-        sys.exit(2)
-    draft = open(args[0], encoding="utf-8").read().replace("\r\n", "\n").strip("\n") + "\n"
-    d = parse_delta(open(args[1], encoding="utf-8").read().replace("\r\n", "\n"))
-    todo = []  # (檔名, 新內容)
-    log_msgs = []
+    state0 = gm.read("04_state.md")
+    last = gm.last_saved(state0)
+    if "--clear" in sys.argv:
+        return clear(last)
+    _, rs = gm.rounds()
+    if last != rs[-1][0]:
+        raise SystemExit("04 存檔點 #%d ≠ log 最大回合 #%d，先修好再存" % (last, rs[-1][0]))
 
-    # ---------- 檢查草稿 ----------
+    pending = "--pending" in sys.argv
+    if pending:
+        groups = load_pending(last)
+    elif len(args) == 2:
+        draft = open(args[0], encoding="utf-8").read().replace("\r\n", "\n").strip("\n") + "\n"
+        d = parse_delta(open(args[1], encoding="utf-8").read().replace("\r\n", "\n"), args[1])
+        hs = [int(x) for x in re.findall(r"^### #(\d+) ｜", draft, re.M)]
+        if not hs or not draft.startswith("### #"):
+            raise SystemExit("草稿第一行要是「### #N ｜ M/D（週）…」")
+        groups = [(None, hs[-1], draft, d)]
+    else:
+        print("用法：save.py --pending [--dry]｜save.py --clear｜save.py 草稿.md delta.md [--dry]")
+        sys.exit(2)
+
+    draft = "\n".join(g[2].rstrip("\n") + "\n" for g in groups)
     heads = [(int(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(0)) for m in
              re.finditer(r"^### #(\d+) ｜ (\d{1,2})/(\d{1,2})[^\n]*", draft, re.M)]
-    if not heads or not draft.startswith("### #"):
-        raise SystemExit("草稿第一行要是「### #N ｜ M/D（週）…」")
-    state = gm.read("04_state.md")
-    last = gm.last_saved(state)
-    _, rs = gm.rounds()
-    logmax = rs[-1][0]
-    if last != logmax:
-        raise SystemExit("04 存檔點 #%d ≠ log 最大回合 #%d，先修好再存" % (last, logmax))
     for k, (n, mo, da, line) in enumerate(heads):
         if n != last + 1 + k:
             raise SystemExit("回合號不連續：草稿 #%d，應該是 #%d" % (n, last + 1 + k))
@@ -92,23 +248,31 @@ def main():
             raise SystemExit("#%d 標題星期錯：%d/%d 是禮拜%s，不是%s" % (n, mo, da, want, m.group(1)))
     N = heads[-1][0]
     span = "#%d" % N if len(heads) == 1 else "#%d–#%d" % (heads[0][0], N)
+    groups = [(g[0] or span, g[1], g[2], g[3]) for g in groups]
     if "▶待選" not in draft:
         print("WARN 草稿沒有「▶待選」")
+    D = lambda key: [(tag, n, v) for tag, n, _, d in groups for v in d.get(key, [])]  # noqa: E731
+    fs = Files()
+    msgs = []
 
     # ---------- log ----------
-    log = gm.read("05_log_y2.md")
-    todo.append(("05_log_y2.md", log.rstrip("\n") + "\n\n" + draft))
+    log = fs.get("05_log_y2.md")
+    fs.put("05_log_y2.md", log.rstrip("\n") + "\n\n" + draft)
 
     # ---------- 10_calendar ----------
-    cal = gm.read("10_calendar.md").split("\n")
+    cal = fs.get("10_calendar.md").split("\n")
     cal_ids = {m.group(1): i for i, l in enumerate(cal) for m in [re.match(r"^- \[(C\d+)\]", l)] if m}
     gone = []
-    for key, mark in (("done", "☑" + span), ("drop", "不演（%s 存檔時定）" % span)):
-        for cid in ids(d.get(key, []), r"C\d+"):
-            if cid not in cal_ids:
-                raise SystemExit("排程沒有 %s" % cid)
-            gone.append((cid, cal[cal_ids[cid]] + " ｜ " + mark))
-    for mv in d.get("move", []):
+    for key in ("done", "drop"):
+        for tag, n, v in D(key):
+            for cid in re.findall(r"C\d+", v):
+                if cid not in cal_ids:
+                    raise SystemExit("排程沒有 %s" % cid)
+                if any(c == cid for c, _ in gone):
+                    raise SystemExit("%s 在 done／drop 出現兩次" % cid)
+                mark = "☑" + tag if key == "done" else "不演（%s 存檔時定）" % tag
+                gone.append((cid, cal[cal_ids[cid]] + " ｜ " + mark))
+    for tag, n, mv in D("move"):
         m = re.match(r"^(C\d+)\s*->\s*(.+)$", mv)
         if not m or m.group(1) not in cal_ids:
             raise SystemExit("move 看不懂或找不到：" + mv)
@@ -121,33 +285,33 @@ def main():
     nums = [int(x[1:]) for x in cal_ids if int(x[1:]) < 900]
     nxt = max(nums + [0]) + 1
     new_cal = []
-    for c in d.get("cal", []):
+    for tag, n, c in D("cal"):
         parts = [p.strip() for p in c.split("|")]
         if len(parts) < 3 or not gm.parse_when(parts[0]) or parts[1] not in ("硬", "軟"):
             raise SystemExit("cal 格式錯（日期 | 硬／軟 | 內容 | 出處）：" + c)
-        new_cal.append("- [C%03d] %s | %s | %s | %s" % (nxt, parts[0], parts[1], parts[2], parts[3] if len(parts) > 3 else ""))
+        new_cal.append("- [C%03d] %s | %s | %s | %s" % (nxt, parts[0], parts[1], parts[2], parts[3] if len(parts) > 3 else tag))
+        msgs.append("新排程 C%03d（%s）" % (nxt, tag))
         nxt += 1
     if new_cal:
         k = max(i for i, l in enumerate(cal) if re.match(r"^- \[C\d+\]", l) and int(re.match(r"^- \[C(\d+)\]", l).group(1)) < 900)
         cal[k + 1:k + 1] = new_cal
-    # 依日期重排（900 以後的長線不動）
     head_end = min(i for i, l in enumerate(cal) if re.match(r"^- \[C\d+\]", l))
     body = [l for l in cal[head_end:] if re.match(r"^- \[C(\d+)\]", l) and int(l[4:7]) < 900]
     rest = [l for l in cal[head_end:] if l not in body]
-    keyf = lambda l: (gm.parse_when(l.split("|")[0].split("]")[1]) or (dt.date(2099, 1, 1),))[0]
+    keyf = lambda l: (gm.parse_when(l.split("|")[0].split("]")[1]) or (dt.date(2099, 1, 1),))[0]  # noqa: E731
     body.sort(key=keyf)
-    todo.append(("10_calendar.md", "\n".join(cal[:head_end] + body + rest)))
+    fs.put("10_calendar.md", "\n".join(cal[:head_end] + body + rest))
     if gone:
-        old = gm.read("cold/calendar_done.md") if gm.exists("cold/calendar_done.md") else "# calendar_done ｜ 演完或決定不演的排程（冷檔）\n\n"
-        todo.append(("cold/calendar_done.md", old.rstrip("\n") + "\n" + "\n".join(g for _, g in gone) + "\n"))
+        old = fs.get("cold/calendar_done.md") or "# calendar_done ｜ 演完或決定不演的排程（冷檔）\n\n"
+        fs.put("cold/calendar_done.md", old.rstrip("\n") + "\n" + "\n".join(g for _, g in gone) + "\n")
 
     # ---------- 11_now ----------
-    now = gm.read("11_now.md").split("\n")
+    now = fs.get("11_now.md").split("\n")
     i2 = next(i for i, l in enumerate(now) if l.startswith("## 二、這陣子"))
     i3 = next(i for i, l in enumerate(now) if l.startswith("## 三、最近知情"))
     i4 = next(i for i, l in enumerate(now) if l.startswith("## 四、長期知情表"))
     now[i2] = "## 二、這陣子（時間點：%s 後）" % span
-    for item in d.get("now", []):
+    for tag, n, item in D("now"):
         m = re.match(r"^(.+?)[：:]\s*(.+)$", item)
         if not m:
             raise SystemExit("now 格式錯（名字：內容）：" + item)
@@ -160,25 +324,31 @@ def main():
             now.insert(i3 - 1, line)
             i3 += 1
             i4 += 1
-    if d.get("rel"):
+    rel = D("rel")
+    if rel:
+        last_tag = rel[-1][0]
         i1 = next(i for i, l in enumerate(now) if l.startswith("## 一、"))
         k = next(i for i in range(i1 + 1, i2) if now[i].startswith("- "))
-        now[k] = "- ★**現在（%s 後）**：%s" % (span, " ".join(d["rel"]))
+        now[k] = "- ★**現在（%s 後）**：%s" % (span, " ".join(v for t, _, v in rel if t == last_tag))
     overflow = []
-    if d.get("know"):
-        now.insert(i3 + 2, "- **%s**：%s" % (span, "｜".join(d["know"])))
-        i4 += 1
-        kn = [i for i in range(i3, i4) if now[i].startswith("- **#")]
-        for i in reversed(kn[8:]):
-            overflow.insert(0, now.pop(i))
-    todo.append(("11_now.md", "\n".join(now)))
+    for tag, n, _, d in groups:
+        if d.get("know"):
+            now.insert(i3 + 2, "- **%s**：%s" % (tag, "｜".join(d["know"])))
+            i4 += 1
+    kn = [i for i in range(i3, i4) if now[i].startswith("- **#")]
+    for i in reversed(kn[8:]):
+        overflow.insert(0, now.pop(i))
+    fs.put("11_now.md", "\n".join(now))
     if overflow:
-        old = gm.read("cold/know_log.md") if gm.exists("cold/know_log.md") else "# know_log ｜ 逐回合知情（冷檔；更早的在 cold/04_state_v1〈知情提醒〉）\n\n"
-        todo.append(("cold/know_log.md", old.rstrip("\n") + "\n" + "\n".join(overflow) + "\n"))
+        old = fs.get("cold/know_log.md") or "# know_log ｜ 逐回合知情（冷檔；更早的在 cold/04_state_v1〈知情提醒〉）\n\n"
+        fs.put("cold/know_log.md", old.rstrip("\n") + "\n" + "\n".join(overflow) + "\n")
 
     # ---------- 12_seeds ----------
-    sd = gm.read("12_seeds.md").split("\n")
-    close = set(ids(d.get("close", []), r"\d+"))
+    sd = fs.get("12_seeds.md").split("\n")
+    close = {}
+    for tag, n, v in D("close"):
+        for c in re.findall(r"\d+", v):
+            close[c] = tag
     snum = [int(m.group(1)) for l in sd for m in [re.match(r"^(\d+)\. ", l)] if m]
     allnum = [int(k) for k in gm.seeds()]
     for c in close:
@@ -188,23 +358,25 @@ def main():
     sd = [l for l in sd if l not in closed_lines]
     sn = max(allnum + [0]) + 1
     new_seeds = []
-    for s in d.get("seeds", []):
-        new_seeds.append("%d. ★【新｜%s】%s" % (sn, span, s))
+    for tag, n, s in D("seeds"):
+        new_seeds.append("%d. ★【新｜%s】%s" % (sn, tag, s))
+        msgs.append("新種子 種%d（%s）%s" % (sn, tag, gm.clip(s, 40)))
         sn += 1
     if new_seeds:
         k = max(i for i, l in enumerate(sd) if re.match(r"^\d+\. ", l))
         sd[k + 1:k + 1] = new_seeds
-    todo.append(("12_seeds.md", "\n".join(sd)))
+    fs.put("12_seeds.md", "\n".join(sd))
     if closed_lines:
-        old = gm.read("cold/seeds_done.md") if gm.exists("cold/seeds_done.md") else "# seeds_done ｜ 收掉的種子（冷檔）\n\n"
-        todo.append(("cold/seeds_done.md", old.rstrip("\n") + "\n" + "\n".join(re.sub(r"^(\d+)\. ", r"\1. ☑（%s）" % span, l) for l in closed_lines) + "\n"))
+        old = fs.get("cold/seeds_done.md") or "# seeds_done ｜ 收掉的種子（冷檔）\n\n"
+        fs.put("cold/seeds_done.md", old.rstrip("\n") + "\n" + "\n".join(
+            re.sub(r"^(\d+)\. ", lambda m: "%s. ☑（%s）" % (m.group(1), close[m.group(1)]), l) for l in closed_lines) + "\n")
 
     # ---------- 09_ledger ----------
-    led = gm.read("09_ledger.md").split("\n")
+    led = fs.get("09_ledger.md").split("\n")
     rows = gm.ledger_rows()
     ln = max(int(k[1:]) for k in rows) + 1
     new_rows = []
-    for item in d.get("ledger", []):
+    for tag, n, item in D("ledger"):
         p = [x.strip() for x in item.split("|")]
         if len(p) < 3:
             raise SystemExit("ledger 格式錯（內容 | 日期 | 狀態 | 出處）：" + item)
@@ -214,97 +386,182 @@ def main():
             w = "週" + gm.wd(dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
         elif p[1] not in ("—", "-", ""):
             raise SystemExit("ledger 日期要寫 YYYY-MM-DD 或 —：" + item)
-        new_rows.append("| L%03d | %s | %s | %s | %s | 存檔 %s | %s |" % (ln, p[0], p[1] if m else "—", w, p[2], span, p[3] if len(p) > 3 else ""))
-        log_msgs.append("新帳本列 L%03d" % ln)
+        new_rows.append("| L%03d | %s | %s | %s | %s | 存檔 %s | %s |" % (ln, p[0], p[1] if m else "—", w, p[2], tag, p[3] if len(p) > 3 else ""))
+        msgs.append("新帳本列 L%03d" % ln)
         ln += 1
     done_rows = []
-    for lid in ids(d.get("ledger_done", []), r"L\d{3}"):
-        hit = [i for i, l in enumerate(led) if l.startswith("| %s |" % lid)]
-        if not hit:
-            raise SystemExit("09_ledger 沒有 %s（可能已經在冷檔）" % lid)
-        p = led[hit[0]].split("|")
-        p[5] = " 已演（☑%s） " % span
-        done_rows.append("|".join(p))
-        led.pop(hit[0])
+    for tag, n, v in D("ledger_done"):
+        for lid in re.findall(r"L\d{3}", v):
+            hit = [i for i, l in enumerate(led) if l.startswith("| %s |" % lid)]
+            if not hit:
+                raise SystemExit("09_ledger 沒有 %s（可能已經在冷檔）" % lid)
+            p = led[hit[0]].split("|")
+            p[5] = " 已演（☑%s） " % tag
+            done_rows.append("|".join(p))
+            led.pop(hit[0])
     while led and not led[-1].strip():
         led.pop()
-    todo.append(("09_ledger.md", "\n".join(led + new_rows) + "\n"))
+    fs.put("09_ledger.md", "\n".join(led + new_rows) + "\n")
     if done_rows:
-        todo.append(("cold/09_ledger_done.md", gm.read("cold/09_ledger_done.md").rstrip("\n") + "\n" + "\n".join(done_rows) + "\n"))
+        fs.put("cold/09_ledger_done.md", fs.get("cold/09_ledger_done.md").rstrip("\n") + "\n" + "\n".join(done_rows) + "\n")
 
-    # ---------- 07 抽用紀錄 ----------
-    if d.get("accident") or d.get("ida"):
-        pools = gm.read("07_pools.md").split("\n")
-        for key, head in (("accident", "## 八"), ("ida", "## 九")):
-            if not d.get(key):
-                continue
-            h = next(i for i, l in enumerate(pools) if l.startswith(head))
-            k = next(i for i in range(h, len(pools)) if pools[i].startswith("★**已用打勾**"))
-            pools[k] += "｜#%d %s" % (N, " ".join(d[key]))
-        todo.append(("07_pools.md", "\n".join(pools)))
+    # ---------- 07 抽用紀錄（每回合各記各的回合號）----------
+    if D("accident") or D("ida"):
+        pools = fs.get("07_pools.md").split("\n")
+        for tag, n, _, d in groups:
+            for key, head in (("accident", "## 八"), ("ida", "## 九")):
+                if not d.get(key):
+                    continue
+                h = next(i for i, l in enumerate(pools) if l.startswith(head))
+                k = next(i for i in range(h, len(pools)) if pools[i].startswith("★**已用打勾**"))
+                pools[k] += "｜#%d %s" % (n, " ".join(d[key]))
+        fs.put("07_pools.md", "\n".join(pools))
 
     # ---------- 04_state ----------
-    st = state
+    st = fs.get("04_state.md")
     gtime = ""
-    if d.get("state"):
-        st = replace_section(st, "現在", "\n".join("- " + s for s in d["state"]))
-        gtime = next((s.split("：", 1)[1] for s in d["state"] if s.startswith("遊戲時間：")), "")
+    last_d = groups[-1][3]
+    if pending and not last_d.get("state"):
+        raise SystemExit("最後一回合 #%d 的 delta 沒有 state:（04〈現在〉要以最後一回合結尾為準）" % N)
+    states = [d["state"] for _, _, _, d in groups if d.get("state")]
+    if states:
+        stv = states[-1]
+        st = replace_section(st, "現在", "\n".join("- " + s for s in stv))
+        gtime = next((s.split("：", 1)[1] for s in stv if s.startswith("遊戲時間：")), "")
         if not gm.game_date(st):
             raise SystemExit("state 要有「遊戲時間：YYYY/M/D（週）…」")
         gd = gm.game_date(st)
         m = re.search(r"遊戲時間：\d{4}/\d{1,2}/\d{1,2}（(.)）", st)
         if m and m.group(1) in gm.WEEK and m.group(1) != gm.wd(gd):
             raise SystemExit("遊戲時間的星期錯：%s 是禮拜%s" % (gd, gm.wd(gd)))
+        hd = gm.mkdate(heads[-1][1], heads[-1][2])
+        if gd < hd:
+            raise SystemExit("state 的遊戲時間 %s 比最後一回合標題的日期 %s 還早" % (gd, hd))
     else:
         print("WARN delta 沒有 state:，04〈現在〉沒更新")
-    if d.get("options"):
-        st = replace_section(st, "待選", "\n".join(d["options"]))
+    want_opts = options_of(groups[-1][2])
+    opts = [o for o in last_d.get("options", [])] if not pending or last_d.get("options") else []
+    if opts and want_opts and [o.strip() for o in opts] != want_opts:
+        raise SystemExit("options: 跟 #%d 正文的「▶待選」不一樣：\n%s\n—— 正文 ——\n%s" % (N, "\n".join(opts), "\n".join(want_opts)))
+    opts = opts or want_opts
+    if opts:
+        st = replace_section(st, "待選", "\n".join(opts))
         st = re.sub(r"^## 待選.*$", "## 待選（唯一有效｜#%d 結尾）" % N, st, flags=re.M)
     else:
-        print("WARN delta 沒有 options:，04〈待選〉沒更新")
+        print("WARN 沒有選項（delta 沒寫、正文也找不到「▶待選」），04〈待選〉沒更新")
     st = re.sub(r"^最後存檔：#\d+（.*）$", lambda _m: "最後存檔：#%d（%s｜%s｜%s）" % (N, dt.date.today().strftime("%Y/%m/%d"), gtime or "見〈現在〉", span), st, flags=re.M)
 
     def set_last(text, key, val):
         if re.search(r"^@上次 %s: .*$" % re.escape(key), text, re.M):
-            return re.sub(r"^@上次 %s: .*$" % re.escape(key), "@上次 %s: %s" % (key, val), text, flags=re.M)
-        return text.replace("\n## 等玩家決定", "@上次 %s: %s\n\n## 等玩家決定" % (key, val), 1) if "\n\n## 等玩家決定" not in text else text.replace("\n\n## 等玩家決定", "\n@上次 %s: %s\n\n## 等玩家決定" % (key, val), 1)
+            return re.sub(r"^@上次 %s: .*$" % re.escape(key), lambda _m: "@上次 %s: %s" % (key, val), text, flags=re.M)
+        return text.replace("\n\n## 等玩家決定", "\n@上次 %s: %s\n\n## 等玩家決定" % (key, val), 1)
 
-    for c in re.split(r"[,，、]\s*", " ".join(d.get("count", []))):
-        if c.strip():
-            k, _, note = c.strip().partition("=")
-            st = set_last(st, k.strip(), ("#%d %s" % (N, note.strip())).strip())
-    if d.get("accident"):
-        st = set_last(st, "意外", "#%d %s" % (N, gm.clip(" ".join(d["accident"]), 40)))
-    if d.get("ida"):
-        st = set_last(st, "Ida出手", "#%d %s" % (N, gm.clip(" ".join(d["ida"]), 40)))
-    for p in d.get("pause+", []):
+    for tag, n, _, d in groups:
+        for c in gm.split_top(" ".join(d.get("count", []))):
+            if c.strip():
+                k, _, note = c.strip().partition("=")
+                st = set_last(st, k.strip(), ("#%d %s" % (n, note.strip())).strip())
+        if d.get("accident"):
+            st = set_last(st, "意外", "#%d %s" % (n, gm.clip(" ".join(d["accident"]), 40)))
+        if d.get("ida"):
+            st = set_last(st, "Ida出手", "#%d %s" % (n, gm.clip(" ".join(d["ida"]), 40)))
+    for tag, n, p in D("pause+"):
         st = st.replace("\n\n## 節奏", "\n@暫停 %s\n\n## 節奏" % p, 1)
-    for p in d.get("pause-", []):
-        st, n = re.subn(r"^@暫停 %s.*\n" % re.escape(p), "", st, flags=re.M)
-        if not n:
-            print("WARN 找不到要解除的暫停：" + p)
-    for p in d.get("limit-", []):
-        st, n = re.subn(r"^- %s.*\n" % re.escape(p), "", st, flags=re.M)
-        if not n:
-            print("WARN 找不到要刪的常駐限制：" + p)
-    todo.append(("04_state.md", st))
+    for tag, n, p in D("pause-"):
+        st, k = re.subn(r"^@暫停 %s.*\n" % re.escape(p), "", st, flags=re.M)
+        if not k:
+            raise SystemExit("找不到要解除的暫停：" + p)
+    for tag, n, p in D("limit-"):
+        st, k = re.subn(r"^- %s.*\n" % re.escape(p), "", st, flags=re.M)
+        if not k:
+            raise SystemExit("找不到要刪的常駐限制：" + p)
+    fs.put("04_state.md", st)
 
-    if d.get("feedback"):
-        fb = gm.read("cold/feedback_log.md").rstrip("\n")
-        todo.append(("cold/feedback_log.md", fb + "\n- %s（%s）：%s\n" % (dt.date.today().strftime("%Y/%m/%d"), span, "｜".join(d["feedback"]))))
+    fb = D("feedback")
+    if fb:
+        old = fs.get("cold/feedback_log.md").rstrip("\n")
+        fs.put("cold/feedback_log.md", old + "\n" + "\n".join(
+            "- %s（%s）：%s" % (dt.date.today().strftime("%Y/%m/%d"), tag, v) for tag, n, v in fb) + "\n")
+
+    # ---------- 手改的檔（edit／insert），跟存檔一起落地 ----------
+    apply_edits(fs, [v for _, _, v in D("edit")], "edit", msgs)
+    apply_edits(fs, [v for _, _, v in D("insert")], "insert", msgs)
 
     # ---------- 落檔 ----------
-    print("存檔 %s：會更新 %s" % (span, "、".join(f for f, _ in todo)))
-    for m in log_msgs:
+    changed = fs.changed()
+    print("存檔 %s：會更新 %s" % (span, "、".join(changed)))
+    for m in msgs:
         print("  " + m)
+    # 先在暫存複本上寫、跑 check_consistency：有 ERROR 就不動真的檔（不會留下存一半的狀態）
+    tmp = tempfile.mkdtemp(prefix="gm_save_")
+    try:
+        shutil.copytree(gm.DOC, os.path.join(tmp, "doc"), ignore=shutil.ignore_patterns("__pycache__", "~$*", "old3_y1_backup"))
+        for f in changed:
+            p = os.path.join(tmp, "doc", f)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8", newline="") as fh:
+                fh.write(fs.cur[f].replace("\r\n", "\n").replace("\n", gm.newline_of(f)))
+        r = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(tmp, "doc", "check_consistency.py")],
+                           capture_output=True, text=True, encoding="utf-8")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    out = r.stdout.strip()
+    errs = [l for l in out.split("\n") if l.startswith("ERROR")]
+    print("\n".join(errs + [l for l in out.split("\n") if l.startswith("WARN") and "_pending" in l])[-2000:])
+    print(out.split("\n")[-1] if out else "check_consistency 沒有輸出")
+    if errs or r.returncode not in (0, 1):
+        print("\n★★存檔後會有 check_consistency ERROR（上面）→ 一個檔都沒寫。修 delta（可用 edit:）或資料後再跑。")
+        sys.exit(1)
     if dry:
-        print("（--dry：沒有寫檔）")
+        print("（--dry：沒有寫檔；上面是存完會看到的 check_consistency）")
         return
-    for f, text in todo:
-        gm.write(f, text if text.endswith("\n") else text + "\n")
+    for f in changed:
+        gm.write(f, fs.cur[f])
+
+    # ---------- 驗收（2026/11/20 玩家定：一致、完整、正確、種子）----------
+    bad = []
+    for f in changed:
+        if gm.read(f) != fs.cur[f].replace("\r\n", "\n"):
+            bad.append("%s 讀回來跟要寫的不一樣" % f)
+    logt = gm.read("05_log_y2.md")
+    if not logt.rstrip("\n").endswith(draft.rstrip("\n")):
+        bad.append("log 結尾跟這次存的回合全文不一樣")
+    _, rs2 = gm.rounds()
+    tail = [n for n, _, _, _ in rs2 if n > last]
+    if tail != [h[0] for h in heads]:
+        bad.append("log 裡新接的回合號 %s ≠ 這次存的 %s" % (tail, [h[0] for h in heads]))
+    if len({n for n, _, _, _ in rs2}) != len(rs2):
+        bad.append("log 有重複的回合號")
+    st2 = gm.read("04_state.md")
+    if gm.last_saved(st2) != N:
+        bad.append("04 最後存檔不是 #%d" % N)
+    if opts and options_of("▶待選\n" + st2.split("## 待選", 1)[1].split("\n", 1)[1].split("\n## ")[0]) != opts:
+        bad.append("04〈待選〉跟 #%d 結尾的選項不一樣" % N)
+    sync_memory_backup(msgs)
     r = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("check_consistency.py")], capture_output=True, text=True, encoding="utf-8")
-    print(r.stdout.strip()[-1500:])
-    print("\n檔案已落地。確認上面 ERROR 0 之後，在 repo 根目錄：git add doc && git commit -m \"存檔 %s（…）\" && git push" % span)
+    out = r.stdout.strip()
+    m = re.search(r"ERROR (\d+)", out.split("\n")[-1] if out else "")
+    nerr = int(m.group(1)) if m else -1
+    if nerr != 0:
+        bad.append("寫完後 check_consistency ERROR %s：%s" % (nerr, "；".join(l for l in out.split("\n") if l.startswith("ERROR"))[:600]))
+
+    print("\n==== 存檔驗收 %s ====" % span)
+    print("回合：%s（%d 回合全文已接進 log）" % ("、".join("#%d" % h[0] for h in heads), len(heads)))
+    print("改到的檔：%s" % "、".join(changed))
+    for m2 in msgs:
+        if m2.startswith("memory_backup"):
+            print("  " + m2)
+    for tag, n, _, d in groups:
+        for a in d.get("audit", []):
+            print("  %s audit｜%s" % (tag, a))
+    if bad:
+        print("\n★★驗收沒過（先修好，不要 commit）：")
+        for b in bad:
+            print("  ✗ " + b)
+        sys.exit(1)
+    print("\n驗收通過。在 repo 根目錄：git add doc && git commit -m \"存檔 %s（…）\" && git push" % span)
+    if pending:
+        print("push 成功後：python -X utf8 -I doc/save.py --clear（清掉 _pending 已存的回合）")
 
 
 if __name__ == "__main__":

@@ -58,10 +58,34 @@ def main():
         mo, da = a.date.split("/")
         today = gm.mkdate(int(mo), int(da))
     last = gm.last_saved(state)
+    # 2026/11/20 玩家定：未存回合放 doc/_pending/，回合間不改遊戲檔 → brief 要自己把未存的補進來
+    pend = [(n, f, dl) for n, f, dl in gm.pending_rounds() if n > last]
+    pdelta = {n: (gm.read(dl) if dl else "") for n, f, dl in pend}
 
     sec("現在（04_state）")
     body = state.split("## 存檔點", 1)[1] if "## 存檔點" in state else state
     print("## 存檔點" + body.rstrip())
+    if pend:
+        sec("★未存回合（doc/_pending｜04 還停在 #%d，下面以未存回合為準）" % last)
+        for n, f, dl in pend:
+            head = gm.read(f).split("\n", 1)[0]
+            print("- %s%s" % (gm.clip(head, 200), "" if dl else "　★缺 delta"))
+        if len(pend) >= 2:
+            print("★已累積 %d 回合未存：玩家說「繼續」或選選項 → 先跑 save.py --pending 存檔，再寫下一回合（00_rules〈自動存檔〉）" % len(pend))
+        lt = gm.read(pend[-1][1])
+        k = lt.find("▶待選")
+        if k >= 0:
+            print("\n【最新待選（#%d 結尾，取代 04〈待選〉）】" % pend[-1][0])
+            print(lt[k:].split("\n\n**已查**")[0].split("\n**已查**")[0].rstrip())
+        today_p = None
+        for n in sorted(pdelta):
+            st = [l for l in pdelta[n].split("\n") if re.match(r"^(state:\s*|-\s*)?遊戲時間：", l.strip())]
+            if st:
+                today_p = gm.game_date("- 遊戲時間：" + st[-1].split("遊戲時間：", 1)[1])
+        if today_p and not a.date:
+            today = today_p
+            print("（排程以未存回合的遊戲時間 %s 起算）" % gm.fmt(today))
+        last = pend[-1][0]
 
     # ---------- 接下來幾天 ----------
     cal_text = gm.read("10_calendar.md")
@@ -78,6 +102,15 @@ def main():
     # ---------- 排程 ----------
     end = today + dt.timedelta(days=a.days)
     cal = gm.calendar()
+    # 未存回合已經演掉／決定不演的排程：不再列成待演（存檔時才搬冷檔）
+    pdone = {}
+    for n in sorted(pdelta):
+        for line in pdelta[n].split("\n"):
+            m = re.match(r"^(done|drop):\s*(.*)$", line)
+            if m:
+                for cid in re.findall(r"C\d+", m.group(2)):
+                    pdone[cid] = "#%d %s" % (n, "已演" if m.group(1) == "done" else "不演")
+    cal = [c for c in cal if c["id"] not in pdone]
     near, month_wide, hard, overdue = [], [], [], []
     for c in cal:
         if not c["span"]:
@@ -92,6 +125,8 @@ def main():
         elif c["kind"] == "硬" and s <= today + dt.timedelta(days=45):
             hard.append(c)
     sec("排程：%s～%s（10_calendar｜硬＝日期不動，軟＝方向）" % (gm.fmt(today), gm.fmt(end)))
+    if pdone:
+        print("（未存回合已處理、不列：%s）" % "、".join("%s %s" % (k, v) for k, v in pdone.items()))
     for c in sorted(near, key=lambda c: c["span"][0]):
         s = c["span"][0]
         w = "（%s）" % gm.wd(s) if re.match(r"^\d+/\d+", c["when"]) else ""
@@ -126,9 +161,23 @@ def main():
                     print("種" + gm.clip(sd[r][1], 600))
 
     # ---------- 節奏 ----------
-    lines, rs = gm.rounds()
+    lines, rs = gm.rounds(pending=True)
     sec("節奏提醒（最後回合 #%d）" % last)
-    for key, val in re.findall(r"^@上次 (.+?): (.*)$", state, re.M):
+    lastval = dict(re.findall(r"^@上次 (.+?): (.*)$", state, re.M))
+    # 未存回合的 count／accident／ida 蓋上去（存檔時 save.py 會寫進 04）
+    for n in sorted(pdelta):
+        for line in pdelta[n].split("\n"):
+            m = re.match(r"^(count|accident|ida):\s*(.*)$", line)
+            if not m or not m.group(2).strip():
+                continue
+            if m.group(1) == "count":
+                for c in gm.split_top(m.group(2)):
+                    if c.strip():
+                        k2, _, note = c.strip().partition("=")
+                        lastval[k2.strip()] = ("#%d %s（未存）" % (n, note.strip())).strip()
+            else:
+                lastval["意外" if m.group(1) == "accident" else "Ida出手"] = "#%d %s（未存）" % (n, gm.clip(m.group(2), 40))
+    for key, val in lastval.items():
         m = re.search(r"#(\d+)", val)
         gap = last - int(m.group(1)) if m else None
         flag = ""
@@ -209,7 +258,7 @@ def main():
                     break
         # 2026/11/16：最近三次出場做了什麼（避免同一個人每次都做同一件事）
         sec("在場的人：最近三次出場（同樣的動作／說法／互動類型別再用）")
-        lines_l, rs_l = gm.rounds()
+        lines_l, rs_l = gm.rounds(pending=True)
         for c in minor:
             keys = [k for k in re.split(r"[、／]", c) if k] + [k for k, v in ALIAS.items() if v == c and re.match(r"[A-Za-z]", k)]
             keys = [k.split(" ")[-1] if k.startswith("Robert") else k for k in keys]

@@ -186,6 +186,29 @@ def check_saved_turn():
         err(f"04_state 最後存檔 #{m.group(1)}，但 log 最大回合是 #{LAST_TURN}")
 
 
+# ---------- 6-1. 未存回合（doc/_pending，2026/11/20）----------
+def check_pending():
+    d = os.path.join(DOC, "_pending")
+    if not os.path.isdir(d):
+        return
+    ns = sorted(int(m.group(1)) for f in os.listdir(d) for m in [re.match(r"^(\d+)\.md$", f)] if m)
+    log = "\n".join(read("05_log_y2.md"))
+    for n in ns:
+        if n <= LAST_TURN:
+            body = "\n".join(read(f"_pending/{n}.md")).strip("\n")
+            if body in log:
+                warn(f"_pending/{n}.md 已經存進 log → push 成功後跑 save.py --clear")
+            else:
+                err(f"_pending/{n}.md 回合號已存（最大 #{LAST_TURN}），可是全文跟 log 不一樣 → 人工比對")
+        if not os.path.exists(os.path.join(d, f"{n}.delta.md")):
+            warn(f"_pending/{n}.md 沒有 delta（{n}.delta.md）")
+    todo = [n for n in ns if n > LAST_TURN]
+    if todo and todo != list(range(LAST_TURN + 1, LAST_TURN + 1 + len(todo))):
+        err(f"_pending 未存回合不連續：{todo}（應該從 #{LAST_TURN + 1} 接起）")
+    if len(todo) >= 2:
+        warn(f"_pending 已累積 {len(todo)} 回合未存（#{todo[0]}–#{todo[-1]}）→ 玩家說「繼續」就先存檔")
+
+
 # ---------- 7. 回合引用超界 ----------
 def check_turn_refs():
     for name in ["03_design.md", "04_state.md", "09_ledger.md", "10_calendar.md", "11_now.md", "12_seeds.md"]:
@@ -302,6 +325,7 @@ def main():
     check_ledger_refs(valid)
     check_calendar(valid, seeds)
     check_saved_turn()
+    check_pending()
     check_turn_refs()
     check_log_structure()
     for w in WARN:

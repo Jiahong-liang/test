@@ -95,7 +95,7 @@ def label_check(text):
     import gm
     body = prose_only(text)
     paras = [p for p in re.split(r'\n\s*\n', body) if p.strip()]
-    lines, rs = gm.rounds()
+    lines, rs = gm.rounds(pending=True)  # 2026/11/20：連 _pending 未存回合（n >= cur 下面會跳過）
     m = re.search(r'^### #(\d+)', text, re.M)
     cur = int(m.group(1)) if m else 10 ** 9
     out = []
@@ -158,6 +158,14 @@ def judgment_check(text):
             logs += open(os.path.join(HERE, name), encoding='utf-8').read()
         except OSError:
             pass
+    # 2026/11/20：_pending 未存回合也算「舊原話」（只取回合號比這份草稿小的，重來時不跟自己的舊版比）
+    try:
+        sys.path.insert(0, HERE)
+        import gm
+        mm = re.search(r'^### #(\d+)', text, re.M)
+        logs += gm.pending_text(before=int(mm.group(1)) if mm else None)
+    except Exception:
+        pass
     seen = set()
     for q in quotes:
         for i, core in enumerate([q] + re.split(r'[，。？！]', q)):
