@@ -12,11 +12,15 @@
 #   drop: C016                決定不演的排程（搬走，標「不演」）
 #   move: C011 -> 4/5~        改日期（一行一個，用 `- `）
 #   cal:          - 4/3 | 軟 | 內容 | 出處         新排程（自動編號）
-#   now:          - Ellery：這陣子那一行的新內容    覆寫 11_now〈二〉那個人的整行（沒有就新增）
+#   now:          - Ellery：這回合的事（★只寫這回合；舊的由 save.py 自動接成「｜（更早：…）」、逐段去重、限長 650 字）
+#                 （名字結尾是「想做的」或以「（」開頭的行＝清單，整行換掉、不接更早；★不准自己寫「（更早：」）
+#   lesson:       - 魔法史=這堂講到哪（★2026/11/22，L567：回合標題提到某科上課，就一定要寫；沒上課寫「魔法史=無」）
+#                 → 10_calendar〈各科進度〉的「@上課 科目: M/D（#N）內容」，brief.py 會印
 #   rel: Ellery × Idalie 現在那一行的新內容
 #   know: Ellery 不知道：…｜Ida 新知道：…          這回合的知情 → 11_now〈三〉（只留最近八回合，舊的進冷檔）
 #                                                   ★會長期有效的知情，另外用 edit／insert 改 11_now〈四〉長期知情表
 #   seeds:        - 新種子（自動編號）   close: 種432, 種440（收掉的種子）
+#                 ★（L567）每條新種子要有〔期限：C192〕／〔期限：6/25〕／〔期限：暑假〕／〔期限：長線〕之類；一次性的事不開種子
 #   ledger:       - 內容 | 1993-03-29 | 定案（未演） | 出處      新定案（自動給 L 編號、算星期）
 #   ledger_done: L426, L371   演完的帳本列（搬到 cold/09_ledger_done）
 #   count: 時事, 同時別處, 配角整場=雷院寢室, Idalie段, 琴房整場, 法文, 熄燈收尾      這回合有的就列
@@ -42,7 +46,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gm  # noqa: E402
 
 KNOWN = {"state", "options", "done", "drop", "move", "cal", "now", "rel", "know", "seeds", "close", "ledger",
-         "ledger_done", "count", "accident", "ida", "pause+", "pause-", "limit-", "feedback", "edit", "insert", "audit"}
+         "ledger_done", "count", "accident", "ida", "pause+", "pause-", "limit-", "feedback", "edit", "insert", "audit",
+         "lesson"}
 NO_EDIT = {"05_log_y1.md", "05_log_y2.md"}  # log 只能由回合全文接上去
 MOVED_TO = {"10_calendar.md": "cold/calendar_done.md", "12_seeds.md": "cold/seeds_done.md", "09_ledger.md": "cold/09_ledger_done.md"}
 
@@ -77,6 +82,51 @@ def replace_section(text, head, body):
     n = re.search(r"^## ", rest, re.M)
     tail = rest[n.start():] if n else ""
     return text[:m.end()] + "\n" + body.rstrip("\n") + "\n\n" + tail
+
+
+SUBJECTS = {"魔法史": r"魔法史", "變形學": r"變形學", "符咒學": r"符咒學", "藥草學": r"藥草學|溫室",
+            "魔藥學": r"魔藥學", "天文學": r"天文學|天文塔", "黑魔法防禦術": r"黑魔法防禦術"}
+NOW_CAP = 650  # 11_now 一行的目標長度（check_consistency 超過 700 會 WARN）
+
+
+def lessons_of(d, where):
+    """delta 的 lesson: → {科目: 內容}；內容「無」＝沒上課、不更新。"""
+    out = {}
+    for v in d.get("lesson", []):
+        m = re.match(r"^(\S+?)\s*[=＝]\s*(.+)$", v)
+        if not m or m.group(1) not in SUBJECTS:
+            raise SystemExit("%s lesson 格式錯（科目=這堂講到哪；科目：%s）：%s" % (where, "、".join(SUBJECTS), v))
+        out[m.group(1)] = m.group(2).strip()
+    return out
+
+
+def merge_now(name, old, new):
+    """11_now 一個人的行：新的在前，舊的接成「｜（更早：…）」；攤平舊的更早、逐段去重、限長。"""
+    if "（更早：" in new:
+        raise SystemExit("now「%s」：只寫這回合的事，「更早」由 save.py 自動接（不要自己寫「（更早：」）" % name)
+    if name.endswith("想做的") or name.startswith("（") or not old:
+        return new
+    k = old.count("（更早：")
+    flat = old.replace("｜（更早：", "｜").replace("（更早：", "｜")
+    for _ in range(k):
+        if flat.endswith("）"):
+            flat = flat[:-1]
+    seen = {s.strip() for s in new.split("｜") if s.strip()}
+    segs = []
+    for s in flat.strip("｜").split("｜"):
+        s = s.strip()
+        if s and s not in seen:
+            seen.add(s)
+            segs.append(s)
+    tail = "｜".join(segs)
+    if not tail:
+        return new
+    budget = max(160, NOW_CAP - len(new) - 8)
+    if len(tail) > budget:
+        cut = tail[:budget]
+        j = cut.rfind("｜")
+        tail = (cut[:j] if j > budget // 3 else cut) + "…"
+    return "%s｜（更早：%s）" % (new, tail)
 
 
 def options_of(text):
@@ -252,6 +302,14 @@ def main():
     if "▶待選" not in draft:
         print("WARN 草稿沒有「▶待選」")
     D = lambda key: [(tag, n, v) for tag, n, _, d in groups for v in d.get(key, [])]  # noqa: E731
+    # ★（L567）上課進度：標題提到某科，delta 就要寫 lesson:（沒上課寫「科目=無」）
+    hd_of = {h[0]: h for h in heads}
+    for tag, n, text, d in groups:
+        les = lessons_of(d, tag)
+        title = text.split("\n", 1)[0]
+        for subj, kw in SUBJECTS.items():
+            if n in hd_of and re.search(kw, title) and subj not in les:
+                raise SystemExit("#%d 標題提到「%s」→ delta 要寫 lesson: %s=這堂講到哪（沒上課就寫 %s=無）" % (n, subj, subj, subj))
     fs = Files()
     msgs = []
 
@@ -301,6 +359,21 @@ def main():
     keyf = lambda l: (gm.parse_when(l.split("|")[0].split("]")[1]) or (dt.date(2099, 1, 1),))[0]  # noqa: E731
     body.sort(key=keyf)
     fs.put("10_calendar.md", "\n".join(cal[:head_end] + body + rest))
+    les_lines = fs.get("10_calendar.md").split("\n")
+    for tag, n, text, d in groups:
+        h = hd_of.get(n) or heads[-1]
+        for subj, what in lessons_of(d, tag).items():
+            if what == "無":
+                continue
+            line = "@上課 %s: %d/%d（#%d）%s" % (subj, h[1], h[2], h[0], what)
+            hit = [i for i, l in enumerate(les_lines) if l.startswith("@上課 %s:" % subj)]
+            if hit:
+                les_lines[hit[0]] = line
+            else:
+                k = max(i for i, l in enumerate(les_lines) if l.startswith("@進度 ") or l.startswith("@上課 "))
+                les_lines.insert(k + 1, line)
+            msgs.append("上課進度 %s → %s" % (subj, gm.clip(what, 40)))
+    fs.put("10_calendar.md", "\n".join(les_lines))
     if gone:
         old = fs.get("cold/calendar_done.md") or "# calendar_done ｜ 演完或決定不演的排程（冷檔）\n\n"
         fs.put("cold/calendar_done.md", old.rstrip("\n") + "\n" + "\n".join(g for _, g in gone) + "\n")
@@ -317,10 +390,12 @@ def main():
             raise SystemExit("now 格式錯（名字：內容）：" + item)
         name, txt = m.group(1).strip(), m.group(2).strip()
         hit = [i for i in range(i2, i3) if re.match(r"^- \*\*%s\*\*" % re.escape(name), now[i])]
-        line = "- **%s**：%s" % (name, txt)
         if hit:
+            om = re.match(r"^- \*\*.+?\*\*[：:]\s*(.*)$", now[hit[0]])
+            line = "- **%s**：%s" % (name, merge_now(name, om.group(1) if om else "", txt))
             now[hit[0]] = line
         else:
+            line = "- **%s**：%s" % (name, merge_now(name, "", txt))
             now.insert(i3 - 1, line)
             i3 += 1
             i4 += 1
@@ -359,6 +434,10 @@ def main():
     sn = max(allnum + [0]) + 1
     new_seeds = []
     for tag, n, s in D("seeds"):
+        if not re.search(r"〔期限：[^〕]+〕", s):
+            raise SystemExit("新種子要寫〔期限：C192〕／〔期限：6/25〕／〔期限：暑假〕／〔期限：長線〕（L567）：%s" % gm.clip(s, 50))
+        if "一次性" in s:
+            raise SystemExit("一次性的事不開種子（寫進 11_now 就好；L567）：%s" % gm.clip(s, 50))
         new_seeds.append("%d. ★【新｜%s】%s" % (sn, tag, s))
         msgs.append("新種子 種%d（%s）%s" % (sn, tag, gm.clip(s, 40)))
         sn += 1
@@ -559,6 +638,17 @@ def main():
         for b in bad:
             print("  ✗ " + b)
         sys.exit(1)
+    stale = []
+    for l in gm.read("12_seeds.md").split("\n"):
+        m = re.match(r"^(\d+)\. ", l)
+        refs = [int(x) for x in re.findall(r"#(\d{3})", l)]
+        if m and refs and "〔期限：" not in l and "長線" not in l and max(refs) <= N - 30:
+            stale.append((max(refs), m.group(1), l))
+    if stale:
+        stale.sort()
+        print("\n提醒：久沒碰的種子（最後提到 ≤ #%d、沒寫期限；%d 條，列最舊 5 條）→ 收掉（close）、推進，或用 edit 補〔期限：長線〕：" % (N - 30, len(stale)))
+        for r_, sid, l in stale[:5]:
+            print("  種%s（#%d）%s" % (sid, r_, gm.clip(re.sub(r"^\d+\. ", "", l), 70)))
     print("\n驗收通過。在 repo 根目錄：git add doc && git commit -m \"存檔 %s（…）\" && git push" % span)
     if pending:
         print("push 成功後：python -X utf8 -I doc/save.py --clear（清掉 _pending 已存的回合）")

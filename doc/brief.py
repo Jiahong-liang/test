@@ -98,6 +98,11 @@ def main():
     for mo in sorted({today.month, (today + dt.timedelta(days=a.days)).month}):
         if str(mo) in prog:
             print("【%d 月進度】%s" % (mo, prog[str(mo)]))
+    lessons = re.findall(r"^@上課 (\S+): (.*)$", cal_text, re.M)
+    if lessons:
+        print("【各科上次上到哪】（上課從這裡接、不要退回舊進度；演完在 delta 寫 lesson: 科目=這堂講到哪）")
+        for subj, what in lessons:
+            print("  %s：%s" % (subj, what))
 
     # ---------- 排程 ----------
     end = today + dt.timedelta(days=a.days)

@@ -13,6 +13,7 @@ ERROR 會讓程式以非零狀態結束；WARN 需要人工看過再決定。
   5. 帳本 ID 引用（L 三位數）是否存在
   6. 04 一〈現在〉的「最後存檔」回合號是否等於 log 最大回合號
   7. 回合引用 #N 超過最大回合號（可能是未來計畫，要人工確認）
+  8. 種子〔期限：…〕的排程都演完／日期過了；帳本「未演」列引用的排程都演完了（L567）
 """
 import datetime as dt
 import glob
@@ -308,6 +309,39 @@ def check_calendar(valid, seeds):
             warn(f"{dup} 已經併進 style.md，不該再出現")
 
 
+# ---------- 8. 種子期限、帳本狀態過時（★2026/11/22，L567）----------
+def check_deadlines():
+    sys.path.insert(0, DOC)
+    import gm
+    live = {c["id"] for c in gm.calendar()}
+    done_path = os.path.join(DOC, "cold", "calendar_done.md")
+    done_text = "\n".join(read("cold/calendar_done.md")) if os.path.exists(done_path) else ""
+    done = set(re.findall(r"\[(C\d+)\]", done_text))
+    for i, line in enumerate(read("12_seeds.md"), 1):
+        m = re.match(r"^(\d+)\. ", line)
+        dl = re.search(r"〔期限：([^〕]+)〕", line)
+        if not (m and dl):
+            continue
+        cs = set(re.findall(r"C\d{3}", dl.group(1)))
+        if cs and not (cs & live):
+            warn(f"12_seeds:{i} 種{m.group(1)} 期限 {'、'.join(sorted(cs))} 都演完了：收掉（close）或改期限")
+        for tok in re.split(r"[、／，,]", dl.group(1)):
+            tok = tok.strip()
+            span = gm.parse_when(tok) if re.match(r"^\d{1,2}/\d{1,2}", tok) else None
+            if span and span[1] < LAST_PLAYED:
+                warn(f"12_seeds:{i} 種{m.group(1)} 期限 {tok} 已經過了：收掉、推進或改期限")
+    for i, line in enumerate(read("09_ledger.md"), 1):
+        if not re.match(r"^\| L\d{3} \|", line):
+            continue
+        c = line.split("|")
+        st = c[5].strip() if len(c) > 5 else ""
+        if not st.startswith("定案（未演") or "部分" in st:
+            continue
+        cs = set(re.findall(r"C\d{3}", line))
+        if cs and not (cs & live) and (cs & done):
+            warn(f"09_ledger:{i} {c[1].strip()} 狀態「{st[:12]}」，可是引用的 {'、'.join(sorted(cs))} 都演完了：改狀態或搬冷檔")
+
+
 def main():
     files = sorted(glob.glob(os.path.join(DOC, "*.md")))
     skip = {"05_log_y1.md", "08_recap_y1.md"}  # 凍結的一年級檔不檢查日期
@@ -328,6 +362,7 @@ def main():
     check_pending()
     check_turn_refs()
     check_log_structure()
+    check_deadlines()
     for w in WARN:
         print("WARN ", w)
     for e in ERR:
