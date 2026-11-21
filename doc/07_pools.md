@@ -152,7 +152,7 @@
 - ★1993/3–6｜**Graham 的手寫和弦譜**（非時事，偶爾）——☑#484 3/11 夜 Bill Evans〈Waltz for Debby〉（原寫 3/10 前後）→ Nina Simone〈My Baby Just Cares for Me〉→ Brubeck〈Take Five〉→ Monk〈'Round Midnight〉（L215）
 - 1993/3–4｜**David Bowie〈Jump They Say〉（3 月）、《Black Tie White Noise》4 月專輯榜冠軍**——Sam：「Suede 根本在抄 Bowie」（★L435：七月底 The Half Note 當面講，不進四月的信）；Ida 想知道被抄的是什麼（〈Life on Mars?〉）
 - 1993/5｜Ace of Base〈All That She Wants〉英國冠軍；Blur《Modern Life Is Rubbish》——期末考前背景一句｜☑#584 Dean 跟剛醒的 Justin「現在第一名是一群瑞典人」（L523：沒寫錯，真實 5 月中～6 月初）；Blur 未用
-- 1993/6｜UB40〈(I Can't Help) Falling in Love with You〉接著當英國冠軍（約 6 月中，演前再查週次）——給 Tracey 或 Dean 當下一條；收音機回來（C166）可以從麻瓜電台帶｜☑#617 6/14 雷院交誼廳麻瓜台：「這禮拜第一名還是 UB40」＋Gabrielle〈Dreams〉新進榜第二名（Official Charts 查過：UB40 6/6、6/13 兩週冠軍；Dreams 6/13 進榜第二、6/20 起冠軍三週）｜★#592（6/1）Agnes「上禮拜就第一名了，這禮拜還是」跟真實週次對不上（6/1 時冠軍是 Ace of Base），已回報玩家
+- 1993/6｜UB40〈(I Can't Help) Falling in Love with You〉接著當英國冠軍（★查證：Official Charts 6/6–6/19 兩週；5/30 那週還是 Ace of Base；6/20 起 Gabrielle〈Dreams〉三週）——給 Tracey 或 Dean 當下一條；收音機回來（C166）可以從麻瓜電台帶｜☑#617 6/14 雷院交誼廳麻瓜台：「這禮拜第一名還是 UB40」＋Gabrielle〈Dreams〉新進榜第二名（Official Charts 查過：UB40 6/6、6/13 兩週冠軍；Dreams 6/13 進榜第二、6/20 起冠軍三週）｜★#592（6/1）Agnes「上禮拜就第一名了，這禮拜還是」跟真實週次對不上（6/1 時冠軍是 Ace of Base），已回報玩家
 - ★1993/6 巫師八卦（L521，已排進 10_calendar）：C165 預言家日報鄧不利多復職＋海格無罪｜C168 Lucius 捐聖蒙果照片｜C169 小精靈「有個小精靈被給了衣服」｜C170《女巫週刊》Lockhart 特刊｜C171 明年黑魔法防禦術誰教（Terry 新賭本）｜C175 Cassandra 訂婚（社交版）｜C176 超勞巫測 Marchbanks｜C177 Zabini 夫人新丈夫「在義大利生病了」
 - 1993/7｜Take That〈Pray〉第一首冠軍——暑假 Daphne 終於不藏了
 - ★〔長線｜Tracey 帶坑〕Queen〈Bohemian Rhapsody〉（1991 底重發冠軍＋1992《反斗智多星》甩頭）、ABBA Gold（1992/9）、Jamiroquai〈Too Young to Die〉（1993/3）、Annie Lennox〈Why〉、Tasmin Archer〈Sleeping Satellite〉（1992/10 冠軍）、4 Non Blondes〈What's Up〉（1993 夏）——每月最多一首，Tracey 唱走音、Ida 在琴上拉回來
