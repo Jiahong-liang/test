@@ -66,6 +66,11 @@ def guard(text):
         out.append(f'[稱呼] 旁白用了 Ida（旁白用「她」或 Idalie） … {ctx(k, narr)}')
     for k in re.finditer(r'「[^」]*(?<![A-Za-z])Daphne[^」]*」', body):
         out.append(f'[稱呼] 對白裡叫 Daphne：Ellery 叫她 Greengrass；是 Ida／Tracey 講的就略過 … {ctx(k, body)[:60]}')
+    # 2026/11/22 玩家（#628）：「pansy跟他們不同寢阿 為什麼都記不住」＝史院女生寢室 Idalie／Daphne／Tracey 一間，Pansy／Millicent 另一間（02 寢室配置）
+    for k in re.finditer(r'Pansy|Millicent', body):
+        w = body[max(0, k.start() - 40):min(len(body), k.end() + 40)]
+        if re.search(r'床簾|床上|床邊|寢室裡|翻身|打呼|被子', w) and re.search(r'女生寢室|她們的寢室|三個人的寢室|Tracey|Daphne|Idalie', w):
+            out.append(f'[寢室] Pansy、Millicent 不住 Idalie／Daphne／Tracey 那間（02 寢室配置）；是在講她們自己那間就略過 … {ctx(k, body)}')
     for w in CN_WORDS:
         for k in re.finditer(w, body):
             out.append(f'[用語] {w} … {ctx(k, body)}')
