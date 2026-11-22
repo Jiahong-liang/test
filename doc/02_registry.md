@@ -375,7 +375,7 @@
 **1991 屆**
 - **葛**：Harry／Ron／Hermione／Neville／Seamus Finnigan／Dean Thomas／Lavender Brown／Parvati Patil／Fay Dunbar／Sally-Anne Perks
 - **雷**：**Ellery Marlowe**／Terry Boot／Michael Corner／Anthony Goldstein／Stephen Cornfoot／Kevin Entwhistle／Lisa Turpin／Mandy Brocklehurst／Padma Patil／Morag MacDougal／Sue Li
-- **赫**：Ernie Macmillan／Hannah Abbott／Susan Bones／Justin Finch-Fletchley／Wayne Hopkins／Megan Jones
+- **赫**：Ernie Macmillan／Hannah Abbott／Susan Bones／Justin Finch-Fletchley／Wayne Hopkins／Megan Jones／★Zacharias Smith（原作人物｜#629 初登場：頭髮梳很整齊、袍子新、臭屁；押會；C184 收買）
 - **史**：**Idalie de Valombre**／Daphne Greengrass／Tracey Davis／Pansy Parkinson／Millicent Bulstrode／Draco Malfoy／Crabbe／Goyle／Blaise Zabini／Theodore Nott
 
 **高年級（1991–92）**
