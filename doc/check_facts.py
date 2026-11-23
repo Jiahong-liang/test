@@ -22,7 +22,7 @@ REG = os.path.join(HERE, '02_registry.md')
 WORLD = os.path.join(HERE, '01_world.md')
 LOG = os.path.join(HERE, '05_log_y3.md')  # 2026/11/23 換三年級
 
-# 01_world 八：二年級課表（黑魔法防禦術二年級是 Lockhart，不是一年級的 Quirrell）
+# 01_world 八：三年級課表（2026/11/23 換：黑魔法防禦術三年級是 Lupin；奇獸飼育學是海格＝Hagrid）
 SUBJECT_TEACHER = {
     '變形': 'McGonagall',
     '符咒': 'Flitwick',
@@ -30,10 +30,12 @@ SUBJECT_TEACHER = {
     '藥草': 'Sprout',
     '天文': 'Sinistra',
     '魔法史': 'Binns',
-    '防禦術': 'Lockhart',
-    '飛行': 'Hooch',
+    '防禦術': 'Lupin',
+    '奇獸': 'Hagrid',
+    '占卜': 'Trelawney',
+    '算命': 'Vector',
 }
-KNOWN_TEACHERS = set(SUBJECT_TEACHER.values()) | {'Quirrell', 'Pomfrey', 'Pince', 'Filch', 'Dumbledore'}
+KNOWN_TEACHERS = set(SUBJECT_TEACHER.values()) | {'Quirrell', 'Lockhart', 'Kettleburn', 'Hooch', 'Pomfrey', 'Pince', 'Filch', 'Dumbledore'}
 
 # 00_rules 梗限量：重複出現的梗。要增減就改這裡。
 GAG_KEYWORDS = ['奶奶', '肉桂', '岩餅', '耳罩', '耳屎', '布丁', '薯條', '紅筆', '副歌']
