@@ -47,7 +47,7 @@
 | 供給池（意外輪盤、Ida 出手、時事、社交版） | `07_pools.md` | `roll_round.py` 抽；排時事時才讀十之二 |
 | 演過的全文 | ★`05_log_y3.md`（#652 起：二年級暑假＋三年級，現在只寫這一檔）、`05_log_y2.md`（二年級，凍結）、`05_log_y1.md`（凍結） | `q.py "#498"`、`q.py 關鍵字 --log` |
 | ★未存回合（交稿了、還沒存檔） | `doc/_pending/N.md`（全文）＋`N.delta.md`（git 不追蹤，重開機還在） | `brief.py` 自動印、`q.py` 查得到；★以它為準，04 還停在上次存檔 |
-| 冷檔（演完的排程與帳本列、玩家回饋原話、重整前的舊檔、一二年級總整理） | `cold/`、`06_archive*`、`08_recap_y1.md`、`08_recap_y2.md`（做好以後） | 只用 `q.py` 查，不整檔讀 |
+| 冷檔（演完的排程與帳本列、玩家回饋原話、重整前的舊檔、一二年級總整理） | `cold/`、`06_archive*`、`08_recap_y1.md`、`08_recap_y2.md`（★三年級寫回扣先查一、二年級的第一層） | 只用 `q.py` 查，不整檔讀 |
 
 衝突時：log 已經寫出來的事實 ＞ `09_ledger` ＞ `10_calendar` ＞ `03_design` ＞ 其他。
 工具（都在 `doc/`，一律 `python -X utf8 -I doc/<工具>`）：`brief.py`（取資料）、`q.py`（查證）、`check_draft.py`（查草稿）、`save.py`（存檔）、`check_consistency.py`（檔案體檢，`save.py` 會自動跑）、`roll_round.py`（抽，`brief.py` 會自動跑）。★`brief`、`q`、`check_draft`、`rhythm_check`、`roll_round` 都會把 `_pending` 的未存回合當成已發生（前三回合骨架、節奏、舊原話、上一回合意外）；`save.py` 只認 log。
