@@ -52,7 +52,7 @@ def guard(text):
             cal = open(os.path.join(here, '10_calendar.md'), encoding='utf-8').read()
             tt = dict(re.findall(r'^@課表 (.): (.*)$', cal, re.M))
             mine = tt.get(real, '').split('｜')[0]
-            for subj in ['變形學', '魔法史', '符咒學', '藥草學', '天文學', '魔藥學', '黑魔法防禦術']:
+            for subj in ([] if '暑假' in tt.get(real, '') else ['變形學', '魔法史', '符咒學', '藥草學', '天文學', '魔藥學', '黑魔法防禦術']):
                 if subj in body and subj not in tt.get(real, ''):
                     k = re.search(subj, body)
                     out.append(f'[課表] 禮拜{real}沒有{subj}（那天：{mine or "沒課"}）；只是提到就略過 … {ctx(k, body)}')
