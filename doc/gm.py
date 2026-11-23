@@ -10,7 +10,12 @@ HOT = ["04_state.md", "10_calendar.md", "11_now.md", "12_seeds.md", "09_ledger.m
 COLD = ["cold/09_ledger_done.md", "cold/calendar_done.md", "cold/know_log.md", "cold/feedback_log.md",
         "cold/04_state_v1.md", "cold/03_design_v1.md", "06_archive_y2.md", "06_archive_y1.md",
         "08_recap_y1.md", "cold/07_pools_log.md", "cold/seeds_done.md"]
-LOGS = ["05_log_y2.md", "05_log_y1.md"]
+# ★2026/11/23 二年級結束換檔（L582）：寫入只寫 CUR_LOG；y1、y2 凍結只查。
+# LIVE＝近期回合的上下文（brief／check_draft／rhythm 看前幾回合用），y2 留到三年級跑一陣子再拿掉。
+CUR_LOG = "05_log_y3.md"
+LIVE = ["05_log_y2.md", CUR_LOG]
+LOGS = [CUR_LOG, "05_log_y2.md", "05_log_y1.md"]
+YEAR_START = 1993  # 現在這個學年 9 月那一年（三年級＝1993）；下次換年級時改
 if os.path.isdir(os.path.join(DOC, "memory_backup")):
     COLD += ["memory_backup/" + f for f in sorted(os.listdir(os.path.join(DOC, "memory_backup"))) if f.endswith(".md")]
 
@@ -52,9 +57,64 @@ def append(name, text):
 
 
 # ---------- 日期 ----------
+_GD = []
+
+
+def _game_day():
+    if not _GD:
+        try:
+            _GD.append(game_date())
+        except OSError:
+            _GD.append(None)
+    return _GD[0]
+
+
 def year_of(month):
-    """二年級學年：9–12 月＝1992，1–8 月＝1993。"""
-    return 1992 if month >= 9 else 1993
+    """沒寫年份的月份 → 年份。9–12 月＝YEAR_START；1–5 月＝YEAR_START+1；
+    6–8 月：遊戲時間還在開學前（暑假）＝YEAR_START，開學後＝YEAR_START+1（學年尾的六月）。"""
+    if month >= 9:
+        return YEAR_START
+    if month >= 6:
+        g = _game_day()
+        if g is None or g < dt.date(YEAR_START, 9, 1):
+            return YEAR_START
+    return YEAR_START + 1
+
+
+def near_date(mo, da):
+    """沒寫年份的日期 → 離現在遊戲時間最近的那一年（回合標題、草稿用：一定在遊戲時間前後幾個月內）。"""
+    g = _game_day() or dt.date(YEAR_START, 9, 1)
+    cands = []
+    for y in (g.year - 1, g.year, g.year + 1):
+        try:
+            cands.append(dt.date(y, mo, da))
+        except ValueError:
+            pass
+    return min(cands, key=lambda d: abs((d - g).days))
+
+
+def header_dates():
+    """{回合號: 日期}：y2 用舊規則（9–12＝1992、其餘 1993）；CUR_LOG 從 y2 最後一天往後一路接（日期不會倒退太多）。"""
+    out, prev = {}, None
+    for name in LIVE:
+        if not exists(name):
+            continue
+        for line in read(name).split("\n"):
+            m = HEAD_RE.match(line)
+            if not m:
+                continue
+            ds = [(int(a), int(b)) for a, b in re.findall(r"(\d{1,2})/(\d{1,2})（", line)] or [(int(m.group(2)), int(m.group(3)))]
+            got = []
+            for mo, da in ds:
+                if name == "05_log_y2.md":
+                    d = dt.date(1992 if mo >= 9 else 1993, mo, da)
+                else:
+                    base = prev or dt.date(YEAR_START, 6, 26)
+                    d = next(x for y in (base.year, base.year + 1) for x in [dt.date(y, mo, da)] if x >= base - dt.timedelta(days=3))
+                got.append(d)
+            out[int(m.group(1))] = max(got)
+            prev = max(got)
+    return out
 
 
 def mkdate(mo, da, year=None):
@@ -150,8 +210,8 @@ def pending_text(before=None):
 
 
 def log_text(pending=True, before=None):
-    """05_log_y2 全文；pending=True 時把 _pending 的未存回合接在後面（brief／check_draft／rhythm 用）。"""
-    text = read("05_log_y2.md")
+    """近期 log 全文（LIVE：y2＋現在這一年）；pending=True 時把 _pending 的未存回合接在後面（brief／check_draft／rhythm 用）。"""
+    text = "\n".join(read(n).rstrip("\n") + "\n" for n in LIVE if exists(n))
     if pending:
         extra = pending_text(before)
         if extra:
@@ -159,10 +219,14 @@ def log_text(pending=True, before=None):
     return text
 
 
-def rounds(name="05_log_y2.md", pending=False, before=None):
+def rounds(name=None, pending=False, before=None):
     """[(回合號, 標題行, 起始行index, 結束行index)]，行 index 以 \\n 切。
-    pending=True（只對 05_log_y2）：連 _pending 的未存回合一起算（存檔用的 save.py 不要開）。"""
-    lines = (log_text(True, before) if (pending and name == "05_log_y2.md") else read(name)).split("\n")
+    name=None＝近期 log（LIVE 接在一起）；pending=True（只對 name=None）：連 _pending 的未存回合一起算（存檔用的 save.py 不要開）。"""
+    if name is None:
+        text = log_text(pending, before)
+    else:
+        text = read(name) if exists(name) else ""
+    lines = text.split("\n")
     idx = [(int(HEAD_RE.match(l).group(1)), i) for i, l in enumerate(lines) if HEAD_RE.match(l)]
     out = []
     for k, (n, i) in enumerate(idx):
@@ -187,6 +251,13 @@ def last_saved(text=None):
     text = text if text is not None else read("04_state.md")
     m = re.search(r"最後存檔：#(\d+)", text)
     return int(m.group(1)) if m else 0
+
+
+def stops(text=None):
+    """04〈等玩家決定〉的 `@停 YYYY/M/D：事由` ＝強制中斷點（L583）：遊戲時間到這天就不准再寫回合，先跟玩家討論；討論完把那行刪掉。"""
+    text = text if text is not None else read("04_state.md")
+    return [(dt.date(int(y), int(mo), int(da)), why.strip())
+            for y, mo, da, why in re.findall(r"^@停 (\d{4})/(\d{1,2})/(\d{1,2})[:：]\s*(.*)$", text, re.M)]
 
 
 def ledger_rows():

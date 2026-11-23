@@ -66,7 +66,7 @@ def date_of(head):
     if not m:
         return None
     mo, da = int(m.group(1)), int(m.group(2))
-    return dt.date(1992 if mo >= 9 else 1993, mo, da)
+    return gm.near_date(mo, da)
 
 
 def escort_set(sc):

@@ -1,4 +1,4 @@
-# 用法：python3 -I doc/dialogue_lint.py doc/05_log_y2.md 356 357
+# 用法：python3 -I doc/dialogue_lint.py doc/05_log_y3.md 652 653
 # 只看「」內的對白，不判斷說話者。量：語氣詞比例、問句比例、單字回應、「有人」、
 # 相鄰對白的接話準度（與前一句共用內容字的比例；太高＝逐字接，太像對答題）。
 import re, sys

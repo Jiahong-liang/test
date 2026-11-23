@@ -22,6 +22,8 @@ import re
 import sys
 
 DOC = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, DOC)
+import gm  # noqa: E402
 WEEK = "一二三四五六日"
 ERR, WARN = [], []
 
@@ -41,23 +43,9 @@ def read(name):
 
 # ---------- 0. 最後已演的回合與日期 ----------
 def last_log():
-    nums, dates = [], {}
-    for name in ["05_log_y2.md"]:  # 日期標題只取 ### #N ｜ 開頭那一段
-        for line in read(name):
-            m = re.match(r"^### #(\d+) ｜ (\d{1,2})/(\d{1,2})", line)
-            if m:
-                n = int(m.group(1))
-                nums.append(n)
-                # 標題裡所有 M/D 都算，取最晚（#328 跨到 11/2 早上）
-                ds = []
-                for mm in re.finditer(r"(\d{1,2})/(\d{1,2})（", line):  # 只取「M/D（週X）」形式
-                    mo, da = int(mm.group(1)), int(mm.group(2))
-                    ds.append(dt.date(1992 if mo >= 9 else 1993, mo, da))
-                if not ds:  # 沒有括號的標題（如「10/28 晚」）退回用第一個日期
-                    mo, da = int(m.group(2)), int(m.group(3))
-                    ds.append(dt.date(1992 if mo >= 9 else 1993, mo, da))
-                dates[n] = max(ds)
-    return max(nums), dates
+    # 2026/11/23 換三年級：日期算法收進 gm.header_dates（y2 舊規則、y3 從 6/26 往後接）
+    dates = gm.header_dates()
+    return max(dates), dates
 
 
 LAST_TURN, TURN_DATES = last_log()
@@ -75,15 +63,20 @@ def check_weekdays(name, lines):
         for m in DATE_WD.finditer(line):
             y, mo, da, w = m.groups()
             mo, da = int(mo), int(da)
-            if y is None:
-                y = 1992 if mo >= 9 else 1993
-            try:
-                t = dt.date(int(y), mo, da)
-            except ValueError:
+            # 沒寫年份：現在這一年或上一年（熱檔會引用二年級的日期）任一個對得上就算對
+            ys = [int(y)] if y is not None else [gm.year_of(mo), (gm.YEAR_START - 1) if mo >= 9 else gm.YEAR_START]
+            ok, real = False, None
+            for yy in ys:
+                try:
+                    t = dt.date(yy, mo, da)
+                except ValueError:
+                    continue
+                real = real or WEEK[t.weekday()]
+                ok = ok or WEEK[t.weekday()] == w.replace("天", "日")
+            if real is None:
                 err(f"{name}:{i} 日期不存在 {m.group(0)}")
                 continue
-            real = WEEK[t.weekday()]
-            if real != w.replace("天", "日"):
+            if not ok:
                 err(f"{name}:{i} 星期不符 {m.group(0)}（實際週{real}）")
 
 
@@ -193,7 +186,7 @@ def check_pending():
     if not os.path.isdir(d):
         return
     ns = sorted(int(m.group(1)) for f in os.listdir(d) for m in [re.match(r"^(\d+)\.md$", f)] if m)
-    log = "\n".join(read("05_log_y2.md"))
+    log = gm.log_text(False)
     for n in ns:
         if n <= LAST_TURN:
             body = "\n".join(read(f"_pending/{n}.md")).strip("\n")
@@ -222,14 +215,14 @@ def check_turn_refs():
 
 def check_log_structure():
     """log 的標題不得重複；#N 的待選必須與 04 的「#N 結尾待選」一致（同一個 N、同一組選項開頭）。"""
-    lines = read("05_log_y2.md")
+    lines = gm.log_text(False).split("\n")
     seen = {}
     for i, line in enumerate(lines, 1):
         m = re.match(r"^### #(\d+) ", line)
         if m:
             n = int(m.group(1))
             if n in seen:
-                err(f"05_log_y2:{i} 回合 #{n} 標題重複（第一次在 {seen[n]} 行）")
+                err(f"近期 log（y2＋y3）第 {i} 行 回合 #{n} 標題重複（第一次在 {seen[n]} 行）")
             seen[n] = i
     last_choice = None
     for i, line in enumerate(lines):
@@ -344,7 +337,7 @@ def check_deadlines():
 
 def main():
     files = sorted(glob.glob(os.path.join(DOC, "*.md")))
-    skip = {"05_log_y1.md", "08_recap_y1.md"}  # 凍結的一年級檔不檢查日期
+    skip = {"05_log_y1.md", "08_recap_y1.md", "05_log_y2.md", "08_recap_y2.md"}  # 凍結的一、二年級檔不檢查日期
     for path in files:
         name = os.path.basename(path)
         if name in skip or name.startswith("06_archive"):
@@ -352,7 +345,7 @@ def main():
         lines = read(name)
         if name != "09_ledger.md":  # 帳本的星期由 check_ledger 逐列比對
             check_weekdays(name, lines)
-        if name not in ("09_ledger.md", "05_log_y2.md"):  # 帳本與 log 會引用舊寫法來說明作廢
+        if name not in ("09_ledger.md", gm.CUR_LOG):  # 帳本與 log 會引用舊寫法來說明作廢
             check_banned(name, lines)
     valid = check_ledger()
     seeds = check_seeds()

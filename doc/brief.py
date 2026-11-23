@@ -87,6 +87,13 @@ def main():
             print("（排程以未存回合的遊戲時間 %s 起算）" % gm.fmt(today))
         last = pend[-1][0]
 
+    # ---------- 強制中斷點（L583）----------
+    for d, why in gm.stops(state):
+        if today >= d:
+            print("\n" + "★" * 30 + "\n★★★ 停！遊戲時間 %s 已經到中斷點 %s：%s\n★★★ 不准寫下一回合。先停下來跟玩家討論，討論完把 04〈等玩家決定〉那行 @停 刪掉。\n" % (gm.fmt(today), gm.fmt(d), why) + "★" * 30 + "\n")
+        elif (d - today).days <= 10:
+            print("\n★ 中斷點快到了：%s（還有 %d 天）：%s → 下一兩回合不要跳過這天，停在它前面\n" % (gm.fmt(d), (d - today).days, why))
+
     # ---------- 接下來幾天 ----------
     cal_text = gm.read("10_calendar.md")
     tt = dict(re.findall(r"^@課表 (.): (.*)$", cal_text, re.M))

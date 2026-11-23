@@ -20,7 +20,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REG = os.path.join(HERE, '02_registry.md')
 WORLD = os.path.join(HERE, '01_world.md')
-LOG = os.path.join(HERE, '05_log_y2.md')
+LOG = os.path.join(HERE, '05_log_y3.md')  # 2026/11/23 換三年級
 
 # 01_world 八：二年級課表（黑魔法防禦術二年級是 Lockhart，不是一年級的 Quirrell）
 SUBJECT_TEACHER = {
@@ -118,7 +118,7 @@ def check_turn_number(draft, turns):
 def main():
     ap = argparse.ArgumentParser(description='寫完草稿後的事實查核（只報告）')
     ap.add_argument('draft', help='草稿檔路徑')
-    ap.add_argument('--log', default=LOG, help='log 檔路徑（預設 doc/05_log_y2.md）')
+    ap.add_argument('--log', default=LOG, help='log 檔路徑（預設 doc/05_log_y3.md）')
     args = ap.parse_args()
 
     draft = read(args.draft)

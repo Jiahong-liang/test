@@ -48,7 +48,7 @@ import gm  # noqa: E402
 KNOWN = {"state", "options", "done", "drop", "move", "cal", "now", "rel", "know", "seeds", "close", "ledger",
          "ledger_done", "count", "accident", "ida", "pause+", "pause-", "limit-", "feedback", "edit", "insert", "audit",
          "lesson"}
-NO_EDIT = {"05_log_y1.md", "05_log_y2.md"}  # log 只能由回合全文接上去
+NO_EDIT = {"05_log_y1.md", "05_log_y2.md", gm.CUR_LOG}  # log 只能由回合全文接上去
 MOVED_TO = {"10_calendar.md": "cold/calendar_done.md", "12_seeds.md": "cold/seeds_done.md", "09_ledger.md": "cold/09_ledger_done.md"}
 
 
@@ -247,7 +247,7 @@ def sync_memory_backup(msgs):
 
 
 def clear(last):
-    log = gm.read("05_log_y2.md")
+    log = gm.log_text(False)
     n_del = 0
     for n, f, dl in gm.pending_rounds():
         if n > last:
@@ -293,9 +293,13 @@ def main():
         if n != last + 1 + k:
             raise SystemExit("回合號不連續：草稿 #%d，應該是 #%d" % (n, last + 1 + k))
         m = re.match(r"^### #\d+ ｜ \d{1,2}/\d{1,2}（(.)）", line)
-        want = gm.wd(gm.mkdate(mo, da))
+        want = gm.wd(gm.near_date(mo, da))
         if m and m.group(1) in gm.WEEK and m.group(1) != want:
             raise SystemExit("#%d 標題星期錯：%d/%d 是禮拜%s，不是%s" % (n, mo, da, want, m.group(1)))
+    for d, why in gm.stops():  # 強制中斷點（L583）
+        late = [n for n, mo, da, _ in heads if gm.near_date(mo, da) >= d]
+        if late:
+            raise SystemExit("#%s 的日期已經到中斷點 %s（%s）→ 不准存，先跟玩家討論；討論完刪掉 04 的 @停 那行" % (late[0], gm.fmt(d), why))
     N = heads[-1][0]
     span = "#%d" % N if len(heads) == 1 else "#%d–#%d" % (heads[0][0], N)
     groups = [(g[0] or span, g[1], g[2], g[3]) for g in groups]
@@ -314,8 +318,8 @@ def main():
     msgs = []
 
     # ---------- log ----------
-    log = fs.get("05_log_y2.md")
-    fs.put("05_log_y2.md", log.rstrip("\n") + "\n\n" + draft)
+    log = fs.get(gm.CUR_LOG)
+    fs.put(gm.CUR_LOG, log.rstrip("\n") + "\n\n" + draft)
 
     # ---------- 10_calendar ----------
     cal = fs.get("10_calendar.md").split("\n")
@@ -513,7 +517,7 @@ def main():
         m = re.search(r"遊戲時間：\d{4}/\d{1,2}/\d{1,2}（(.)）", st)
         if m and m.group(1) in gm.WEEK and m.group(1) != gm.wd(gd):
             raise SystemExit("遊戲時間的星期錯：%s 是禮拜%s" % (gd, gm.wd(gd)))
-        hd = gm.mkdate(heads[-1][1], heads[-1][2])
+        hd = gm.near_date(heads[-1][1], heads[-1][2])
         if gd < hd:
             raise SystemExit("state 的遊戲時間 %s 比最後一回合標題的日期 %s 還早" % (gd, hd))
     else:
@@ -602,7 +606,7 @@ def main():
     for f in changed:
         if gm.read(f) != fs.cur[f].replace("\r\n", "\n"):
             bad.append("%s 讀回來跟要寫的不一樣" % f)
-    logt = gm.read("05_log_y2.md")
+    logt = gm.read(gm.CUR_LOG)
     if not logt.rstrip("\n").endswith(draft.rstrip("\n")):
         bad.append("log 結尾跟這次存的回合全文不一樣")
     _, rs2 = gm.rounds()

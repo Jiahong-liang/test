@@ -107,7 +107,6 @@ def main():
         seed = int(args[args.index("--seed") + 1])
     rng = random.Random(seed)
     pools = read("07_pools.md")
-    log = read("05_log_y2.md")
     # 2026/11/20：連 _pending 未存回合（前三回合骨架、上一回合的意外）
     sys.path.insert(0, HERE)
     import gm

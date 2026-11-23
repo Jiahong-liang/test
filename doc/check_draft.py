@@ -6,6 +6,8 @@
 import os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import gm  # noqa: E402
 BANNED = ['那個表情', '肩膀在抖', '嘴角', '門框']
 HINT = ['臉紅', '耳朵紅']  # 2026/11/15 玩家：偶爾可用（一陣子一次）
 
@@ -42,7 +44,7 @@ def guard(text):
     day = None
     if m:
         mo, da = int(m.group(2)), int(m.group(3))
-        day = dt.date(1992 if mo >= 9 else 1993, mo, da)
+        day = gm.near_date(mo, da)
         real = '一二三四五六日'[day.weekday()]
         if m.group(4) in '一二三四五六日' and m.group(4) != real:
             out.append(f'[星期] 標題 {mo}/{da} 寫（{m.group(4)}），實際是禮拜{real}')
@@ -158,7 +160,7 @@ def judgment_check(text):
         if hit:
             out.append(f'[回聲] 相鄰兩句對白重複對方的話（字幕病）…「{a}」「{b}」')
     logs = ''
-    for name in ('05_log_y1.md', '05_log_y2.md'):
+    for name in gm.LOGS:
         try:
             logs += open(os.path.join(HERE, name), encoding='utf-8').read()
         except OSError:
