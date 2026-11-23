@@ -26,6 +26,7 @@
 #   count: 時事, 同時別處, 配角整場=雷院寢室, Idalie段, 琴房整場, 法文, 熄燈收尾      這回合有的就列
 #   accident: 2 打岔（誰插了什麼；籽：種443）      ida: 用了哪一招（怎麼用）
 #   pause+: 梗: 到何時      pause-: 梗            limit-: 常駐限制裡要刪掉的那一條的開頭幾個字（例：【冷戰】）
+#   mail+: 寄出日｜寄→收｜管道｜預計M/D到｜摘要   mail-: 關鍵字（刪掉已寄達的 @在途信 那行）
 #   feedback: 這段期間玩家的回饋（一行；通則另外手改 style.md／00_rules.md）
 #   ★（2026/11/20）save.py 管不到的檔，一律用下面兩個鍵改，跟存檔一起落地（不要存完再手改）：
 #   edit:   - 檔名 | 那一行裡唯一的一段字 => 接在行尾的字          （例：10_calendar.md | [C115] => ｜★#597 她托 Tracey 押了）
@@ -46,8 +47,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gm  # noqa: E402
 
 KNOWN = {"state", "options", "done", "drop", "move", "cal", "now", "rel", "know", "seeds", "close", "ledger",
-         "ledger_done", "count", "accident", "ida", "pause+", "pause-", "limit-", "feedback", "edit", "insert", "audit",
-         "lesson"}
+         "ledger_done", "count", "accident", "ida", "pause+", "pause-", "limit-", "mail+", "mail-", "feedback",
+         "edit", "insert", "audit", "lesson"}
 NO_EDIT = {"05_log_y1.md", "05_log_y2.md", gm.CUR_LOG}  # log 只能由回合全文接上去
 MOVED_TO = {"10_calendar.md": "cold/calendar_done.md", "12_seeds.md": "cold/seeds_done.md", "09_ledger.md": "cold/09_ledger_done.md"}
 
@@ -85,7 +86,9 @@ def replace_section(text, head, body):
 
 
 SUBJECTS = {"魔法史": r"魔法史", "變形學": r"變形學", "符咒學": r"符咒學", "藥草學": r"藥草學|溫室",
-            "魔藥學": r"魔藥學", "天文學": r"天文學|天文塔", "黑魔法防禦術": r"黑魔法防禦術"}
+            "魔藥學": r"魔藥學", "天文學": r"天文學|天文塔", "黑魔法防禦術": r"黑魔法防禦術",
+            "奇獸飼育學": r"奇獸飼育學|奇獸課", "算命學": r"算命學", "占卜學": r"占卜學",
+            "古代魔文": r"古代魔文", "麻瓜研究": r"麻瓜研究"}
 NOW_CAP = 650  # 11_now 一行的目標長度（check_consistency 超過 700 會 WARN）
 
 
@@ -231,7 +234,7 @@ def load_pending(last):
 def sync_memory_backup(msgs):
     """doc/memory_backup 只備份遊戲相關的記憶（公司的不進個人 repo）：已經在備份裡的檔，本機版本變了就更新。"""
     root = os.path.dirname(gm.DOC)
-    mem = os.path.join(os.path.expanduser("~"), ".claude", "projects", root.replace("/", "-"), "memory")
+    mem = os.path.join(os.path.expanduser("~"), ".claude", "projects", re.sub(r"[:\\/]", "-", root), "memory")
     bk = gm.path("memory_backup")
     if not (os.path.isdir(mem) and os.path.isdir(bk)):
         msgs.append("memory_backup：這台電腦沒有本機記憶資料夾，略過")
@@ -344,7 +347,10 @@ def main():
         cal[i] = re.sub(r"^(- \[C\d+\]) [^|]+\|", lambda x: "%s %s |" % (x.group(1), m.group(2).strip()), cal[i])
     drop_idx = {cal_ids[c] for c, _ in gone}
     cal = [l for i, l in enumerate(cal) if i not in drop_idx]
-    nums = [int(x[1:]) for x in cal_ids if int(x[1:]) < 900]
+    # 算新編號時連冷檔一起掃，避免清完活檔後撞號重發舊 C 編號
+    cold_cal = fs.get("cold/calendar_done.md") if gm.exists("cold/calendar_done.md") else ""
+    all_cids = set(cal_ids) | set(re.findall(r"\[(C\d+)\]", cold_cal))
+    nums = [int(x[1:]) for x in all_cids if int(x[1:]) < 900]
     nxt = max(nums + [0]) + 1
     new_cal = []
     for tag, n, c in D("cal"):
@@ -354,15 +360,27 @@ def main():
         new_cal.append("- [C%03d] %s | %s | %s | %s" % (nxt, parts[0], parts[1], parts[2], parts[3] if len(parts) > 3 else tag))
         msgs.append("新排程 C%03d（%s）" % (nxt, tag))
         nxt += 1
+    def _cnum(line):
+        m = re.match(r"^- \[C(\d+)\]", line)
+        return int(m.group(1)) if m else None
     if new_cal:
-        k = max(i for i, l in enumerate(cal) if re.match(r"^- \[C\d+\]", l) and int(re.match(r"^- \[C(\d+)\]", l).group(1)) < 900)
-        cal[k + 1:k + 1] = new_cal
-    head_end = min(i for i, l in enumerate(cal) if re.match(r"^- \[C\d+\]", l))
-    body = [l for l in cal[head_end:] if re.match(r"^- \[C(\d+)\]", l) and int(l[4:7]) < 900]
-    rest = [l for l in cal[head_end:] if l not in body]
-    keyf = lambda l: (gm.parse_when(l.split("|")[0].split("]")[1]) or (dt.date(2099, 1, 1),))[0]  # noqa: E731
-    body.sort(key=keyf)
-    fs.put("10_calendar.md", "\n".join(cal[:head_end] + body + rest))
+        lt900 = [i for i, l in enumerate(cal) if _cnum(l) is not None and _cnum(l) < 900]
+        if lt900:
+            k = max(lt900)
+            cal[k + 1:k + 1] = new_cal
+        else:
+            after = next((i for i, l in enumerate(cal) if l.startswith("## 之後")), len(cal))
+            cal[after:after] = new_cal + [""]
+    c_idx = [i for i, l in enumerate(cal) if _cnum(l) is not None]
+    if c_idx:
+        head_end = min(c_idx)
+        body = [l for l in cal[head_end:] if _cnum(l) is not None and _cnum(l) < 900]
+        rest = [l for l in cal[head_end:] if l not in body]
+        keyf = lambda l: (gm.parse_when(l.split("|")[0].split("]")[1]) or (dt.date(2099, 1, 1),))[0]  # noqa: E731
+        body.sort(key=keyf)
+        fs.put("10_calendar.md", "\n".join(cal[:head_end] + body + rest))
+    else:
+        fs.put("10_calendar.md", "\n".join(cal))
     les_lines = fs.get("10_calendar.md").split("\n")
     for tag, n, text, d in groups:
         h = hd_of.get(n) or heads[-1]
@@ -474,7 +492,7 @@ def main():
         ln += 1
     done_rows = []
     for tag, n, v in D("ledger_done"):
-        for lid in re.findall(r"L\d{3}", v):
+        for lid in re.findall(r"L\d{3,}", v):
             hit = [i for i, l in enumerate(led) if l.startswith("| %s |" % lid)]
             if not hit:
                 raise SystemExit("09_ledger 沒有 %s（可能已經在冷檔）" % lid)
@@ -558,6 +576,22 @@ def main():
         st, k = re.subn(r"^- %s.*\n" % re.escape(p), "", st, flags=re.M)
         if not k:
             raise SystemExit("找不到要刪的常駐限制：" + p)
+    for tag, n, mline in D("mail+"):
+        if "## 在途信" not in st:
+            raise SystemExit("04_state 找不到「## 在途信」")
+        st = re.sub(r"^（目前無在途信[^\n]*\n", "", st, flags=re.M)
+        m = re.search(r"^## 在途信.*$", st, re.M)
+        rest_m = st[m.end():]
+        nxt_m = re.search(r"^## ", rest_m, re.M)
+        ins_pos = m.end() + (nxt_m.start() if nxt_m else len(rest_m))
+        prefix = st[:ins_pos].rstrip("\n") + "\n@在途信 " + mline.strip() + "\n\n"
+        st = prefix + st[ins_pos:].lstrip("\n")
+        msgs.append("新在途信：%s" % gm.clip(mline, 50))
+    for tag, n, mkey in D("mail-"):
+        st, k = re.subn(r"^@在途信 [^\n]*%s[^\n]*\n" % re.escape(mkey), "", st, flags=re.M)
+        if not k:
+            raise SystemExit("找不到要收掉的在途信：" + mkey)
+        msgs.append("收掉在途信：%s" % gm.clip(mkey, 40))
     fs.put("04_state.md", st)
 
     fb = D("feedback")
@@ -645,7 +679,7 @@ def main():
     stale = []
     for l in gm.read("12_seeds.md").split("\n"):
         m = re.match(r"^(\d+)\. ", l)
-        refs = [int(x) for x in re.findall(r"#(\d{3})", l)]
+        refs = [int(x) for x in re.findall(r"#(\d{3,})", l)]
         if m and refs and "〔期限：" not in l and "長線" not in l and max(refs) <= N - 30:
             stale.append((max(refs), m.group(1), l))
     if stale:

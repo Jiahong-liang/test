@@ -77,7 +77,8 @@
 1. **核對未存回合**：`_pending` 每一回合的全文＝玩家最後看到的版本（重來過的取最新）；回合號從 04 最後存檔 +1 連續。
 2. **重讀每回合的 delta，逐行對回正文**（正確性）：`done` 的 C 項目正文裡真的演了；`know` 只記那個人在場看到或被告知的（POV）；`state` 以最後一回合結尾為準（地點、口袋、他不知道）；`now` 每個有台詞或有動作的人都有一行（★L567：只寫這回合的事，save.py 自動把舊的接成「更早」、攤平去重、限長 650 字；「想做的」整行換；不准自己寫「（更早：」）；`lesson` 標題提到哪一科就寫那科這堂講到哪（沒上課寫「科目=無」，save.py 會擋）；種子 audit、手改 audit 每回合都在。★（L448）有人被得罪、吃虧、欠了人情 → 新種子；謠言走樣 → `know`「【謠言】誰那邊傳成什麼」。
 3. `python -X utf8 -I doc/save.py --pending --dry` → 看會改哪些檔、新種子編號、edit 有沒有對到；★它會先在暫存複本上跑 `check_consistency`，有 ERROR 就一個檔都不寫（修 delta 或用 `edit:` 修資料再跑）。
-4. `python -X utf8 -I doc/save.py --pending`：接 log、更新 04／10／11／12／09／07、搬冷檔、套 `edit`／`insert`、同步 `memory_backup`（只更新已備份的遊戲記憶，公司的不進來），然後自己驗收：逐檔讀回比對、log 結尾＝未存回合全文、回合號連續不重複、04 最後存檔＝#N、04〈待選〉＝最後一回合的 ▶待選、`check_consistency` ERROR 0。驗收沒過不准 commit。
+4. `python -X utf8 -I doc/save.py --pending`：接 log、更新 04（含 `@在途信` 的 `mail+`／`mail-`）／10／11／12／09／07、搬冷檔、套 `edit`／`insert`、同步 `memory_backup`（只更新已備份的遊戲記憶，公司的不進來），然後自己驗收：逐檔讀回比對、log 結尾＝未存回合全文、回合號連續不重複、04 最後存檔＝#N、04〈待選〉＝最後一回合的 ▶待選、`check_consistency` ERROR 0。驗收沒過不准 commit。
+   - ★`04_state` 的 `@模式 暑假／學期` 自動切換 `brief`/`roll_round`/`rhythm_check`/`check_draft` 的池子與門檻；Idalie 側簡報可加 `brief.py --pov Idalie --cast ...` 印出視角盲區護欄。
 5. 在 repo 根目錄 `git status`（只該有 `doc/` 的檔）→ `git add doc && git commit -m "存檔 #N（M/D）：…" && git push` → push 成功後 `python -X utf8 -I doc/save.py --clear`（清掉 `_pending` 已存的回合；全文跟 log 不一樣會拒絕）。
 6. **回報存檔報告**（四項逐項寫結果，不寫「已確認」帶過）：①一致性（check_consistency ERROR／WARN 數、處理了什麼）②完整性（存了哪幾回合、改到哪些檔、memory_backup）③正確性（step 2 對出來改了什麼）④種子（新種子編號＋一句、收掉／推進的種子與 C 項目、audit 裡「不記」的條目）；最後一行 commit hash。push 成功才說「存檔完成」。
 7. 舊用法 `save.py <草稿> <delta>` 還能用（一份草稿放好幾回合＋一份 delta），只在 `_pending` 壞掉時救急。

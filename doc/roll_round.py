@@ -35,10 +35,10 @@ def roulette(pools):
     types = {}
     for m in re.finditer(r"^\|\s*(\d)\s*\|\s*\*\*(.+?)\*\*\s*\|\s*(.+?)\s*\|", sec, re.M):
         types[int(m.group(1))] = (m.group(2), m.group(3))
-    used = re.findall(r"#(\d{3,})\s+(\d)\s", sec)
+    used = re.findall(r"#(\d{3,})\s+(\d)(?:\s|$)", sec)
     latest = max(used, key=lambda u: int(u[0])) if used else None
-    last = int(latest[1]) if latest else None
-    last_round = latest[0] if latest else None
+    last = int(latest[1]) if latest and int(latest[1]) != 0 else None
+    last_round = latest[0] if last else None
     ex = ""
     m = re.search(r"二年級的樣子（舉例，不限）：(.+)", sec)
     if m:
@@ -98,6 +98,35 @@ PLACES = [
     "走廊／樓梯", "教室（上課中）", "球場邊", "貓頭鷹棚", "廚房", "醫療廂房",
     "黑湖邊（天氣好的話）", "Flitwick 辦公室", "寢室（白天）",
 ]
+OPENINGS_SUMMER = [
+    "從餐桌或客廳聊到一半開始（前面用一句帶過）",
+    "從一封剛到的信、報紙一角或收音機裡的一句話開始",
+    "從家人的小事開始（爸、媽、Roz、真澄、Astoria 正在忙什麼）",
+    "從剛出門或剛回來的門口開始（不寫整段交通）",
+    "從 Ida 那邊開始（Idalie 段先，再切或整回都她）",
+    "從手邊正在做的事開始（洗碗、練琴、翻舊書、餵馬、換電池）",
+    "從身體或天氣的感覺開始（熱、聲音破掉、褲管短了、午後雷雨）",
+]
+POV_SUMMER = [
+    "整回合 Ellery 側（家裡／外公家／球場／斜角巷），信穿插在其中",
+    "整回合 Idalie 側（巴黎／南法／Greengrass 家／倫敦家／The Half Note）",
+    "Ellery 側為主＋短的 Idalie 側（兩邊呼應同一件事或同一封信）",
+    "Idalie 側為主＋短的 Ellery 側（或結尾一個對照）",
+    "主視角＋〔同時・別處〕（原作線、Harry／Weasley 家、或大人圈一角）",
+]
+ENDINGS_SUMMER = [
+    "停在還沒拆或剛寫完的一封信上",
+    "停在一個沒講完的普通動作（不是睡覺、不是關燈）",
+    "停在家人隨口一句話上",
+    "停在剛發現的一個小變化（長高、變聲、報紙一角）",
+    "停在被打斷或該出門的瞬間",
+    "停在一件好笑的小事",
+]
+PLACES_SUMMER = [
+    "劍橋家廚房／餐桌", "劍橋家客廳／後院", "劍橋街上／市場／車站", "外公家（Macmillan 宅）",
+    "魁地奇球場", "斜角巷", "倫敦大宅琴房／房間", "倫敦大宅馬廄／餐桌",
+    "巴黎訂製週會場／老宅", "南法祖母家院子", "Greengrass 家（琴房／馬廄）", "The Half Note 唱片行",
+]
 
 
 def main():
@@ -110,6 +139,7 @@ def main():
     # 2026/11/20：連 _pending 未存回合（前三回合骨架、上一回合的意外）
     sys.path.insert(0, HERE)
     import gm
+    cur_mode = gm.mode()
     log = gm.log_text(pending=True)
     for n, f, dl in gm.pending_rounds():
         if n > gm.last_saved() and dl:
@@ -117,17 +147,18 @@ def main():
             if m:
                 pools = pools.replace("★**已用打勾**", "★**已用打勾**｜#%d %s （未存）" % (n, m.group(1)), 1)
 
-    print("== 前三回合（骨架要至少兩項不同）==")
+    print("== 前三回合（模式：%s｜骨架要至少兩項不同）==" % cur_mode)
     for num, head in last_rounds(log):
         print(f"{num}: {head[:160]}")
     print()
 
-    # 地點輪替（玩家 2026/11/18 #574 後：「最近劇情都是一直在課堂上…怕你又死板化」）
-    recent = last_rounds(log, 4)
-    cls = sum(1 for _, h in recent if re.search(r"教室|溫室|課", h.split("（")[0]))
-    if cls >= 3:
-        print(f"★地點：最近 {len(recent)} 回合有 {cls} 回合主場景在上課 → 這回合主場景換到課堂以外（交誼廳、大廳、寢室、圖書館、走廊；戒嚴期間也有）")
-        print()
+    # 地點輪替（只在學期模式查課堂連用）
+    if cur_mode != "暑假":
+        recent = last_rounds(log, 4)
+        cls = sum(1 for _, h in recent if re.search(r"教室|溫室|課", h.split("（")[0]))
+        if cls >= 3:
+            print(f"★地點：最近 {len(recent)} 回合有 {cls} 回合主場景在上課 → 這回合主場景換到課堂以外（交誼廳、大廳、寢室、圖書館、走廊）")
+            print()
 
     types, last, last_round, ex = roulette(pools)
     choices = [k for k in types if k != last] or list(types)
@@ -142,18 +173,22 @@ def main():
         print(f"上一回合（#{last_round}）是 {last} {types.get(last, ('?',))[0]} → 這回合排除")
     if pick is not None:
         print(f"抽到：{pick} {types[pick][0]}（{types[pick][1]}）")
-        if ex:
+        if ex and cur_mode != "暑假":
             for part in ex.split("｜"):
                 if part.startswith(str(pick)):
-                    print(f"二年級的樣子：{part}")
+                    print(f"參考例子：{part}")
         print("不合就再跑一次；不用大。每三件至少一件有籽（存檔時寫進 delta 的 seeds）。")
         print()
 
-    print("== 骨架建議 ==")
-    print("開場：" + rng.choice(OPENINGS))
-    print("視角：" + rng.choice(POV))
-    print("收尾：" + rng.choice(ENDINGS))
-    print("地點：" + "＋".join(rng.sample(PLACES, 2)))
+    op = OPENINGS_SUMMER if cur_mode == "暑假" else OPENINGS
+    pv = POV_SUMMER if cur_mode == "暑假" else POV
+    ed = ENDINGS_SUMMER if cur_mode == "暑假" else ENDINGS
+    pl = PLACES_SUMMER if cur_mode == "暑假" else PLACES
+    print("== 骨架建議（%s）==" % cur_mode)
+    print("開場：" + rng.choice(op))
+    print("視角：" + rng.choice(pv))
+    print("收尾：" + rng.choice(ed))
+    print("地點：" + "＋".join(rng.sample(pl, 2)))
     print()
 
     if "--ida" in args:

@@ -19,12 +19,20 @@ ALIAS = {
     "Ida": "Idalie", "她": "Idalie", "Fred": "Fred、George", "George": "Fred、George", "雙胞胎": "Fred、George",
     "Hilliard": "Robert Hilliard", "Eddie": "Eddie Carmichael", "Greengrass": "Daphne", "Davis": "Tracey",
     "媽": "爸／媽", "爸": "爸／媽", "Cordelia": "爸／媽", "Julian": "爸／媽",
+    "Malfoy": "Draco", "Parkinson": "Pansy", "Bulstrode": "Millicent", "Farley": "Gemma",
+    "Clearwater": "Penelope", "東雲夫人": "真澄", "東雲真澄": "真澄", "媽（Ida）": "真澄",
+    "Graham": "Graham／Linda", "Linda": "Graham／Linda",
 }
-# 節奏門檻：隔幾回合算到期（00_rules）
-DUE = {"時事": 4, "同時別處": 2, "配角整場": 3, "Idalie段": 3}
-WATCH = ["Lisa", "Roz", "Fred", "Anthony", "Michael", "Terry", "Ernie", "Harry", "Ron", "Hermione", "Luna",
-         "Padma", "Penelope", "Hilliard", "Pansy", "Millicent", "Cassandra", "Warrington", "Draco", "Neville",
-         "Hagrid|海格", "Flitwick", "麥教授", "Snape", "Lockhart", "Sprout", "Brioche", "Justin", "Cedric", "Ginny"]
+# 節奏門檻：隔幾回合算到期（00_rules｜依 @模式 切換）
+DUE_TERM = {"時事": 4, "同時別處": 2, "配角整場": 3, "Idalie段": 3}
+DUE_SUMMER = {"時事": 3, "同時別處": 3, "配角整場": 3, "Idalie段": 2}
+WATCH_TERM = ["Lisa", "Roz", "Fred", "Anthony", "Michael", "Terry", "Ernie", "Harry", "Ron", "Hermione", "Luna",
+              "Padma", "Penelope", "Hilliard", "Pansy", "Millicent", "Astoria", "Warrington", "Draco", "Neville",
+              "Hagrid|海格", "Flitwick", "麥教授", "Snape", "Lupin", "Sprout", "Brioche", "Justin", "Cedric", "Ginny",
+              "Agnes", "Cho", "Gemma|Farley", "Wood"]
+WATCH_SUMMER = ["Roz", "Julian|爸", "Cordelia|媽", "Ernie", "Harry", "Ron", "Hermione", "Daphne", "Tracey",
+                "Astoria", "真澄", "Aurélien", "Solène", "Hélène", "Edmund", "Graham", "Linda", "Sam",
+                "Pipeau", "Odile", "Wood", "Brioche"]
 
 
 def sec(title):
@@ -44,6 +52,7 @@ def section_of(text, head):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cast", default="")
+    ap.add_argument("--pov", default="Ellery", help="本場主視角（預設 Ellery；Idalie 側可傳 --pov Idalie）")
     ap.add_argument("--days", type=int, default=10)
     ap.add_argument("--date", default="")
     ap.add_argument("--last", action="store_true")
@@ -53,6 +62,9 @@ def main():
     a = ap.parse_args()
 
     state = gm.read("04_state.md")
+    cur_mode = gm.mode(state)
+    DUE = DUE_SUMMER if cur_mode == "暑假" else DUE_TERM
+    WATCH = WATCH_SUMMER if cur_mode == "暑假" else WATCH_TERM
     today = gm.game_date(state)
     if a.date:
         mo, da = a.date.split("/")
@@ -87,18 +99,44 @@ def main():
             print("（排程以未存回合的遊戲時間 %s 起算）" % gm.fmt(today))
         last = pend[-1][0]
 
-    # ---------- 強制中斷點（L583）----------
+    # ---------- 強制中斷點（L583）＋滿月＋在途信 ----------
     for d, why in gm.stops(state):
         if today >= d:
             print("\n" + "★" * 30 + "\n★★★ 停！遊戲時間 %s 已經到中斷點 %s：%s\n★★★ 不准寫下一回合。先停下來跟玩家討論，討論完把 04〈等玩家決定〉那行 @停 刪掉。\n" % (gm.fmt(today), gm.fmt(d), why) + "★" * 30 + "\n")
         elif (d - today).days <= 10:
             print("\n★ 中斷點快到了：%s（還有 %d 天）：%s → 下一兩回合不要跳過這天，停在它前面\n" % (gm.fmt(d), (d - today).days, why))
+    fm = gm.full_moon_near(today)
+    if fm:
+        fmd, diff = fm
+        rel = "今天" if diff == 0 else ("還有 %d 天" % diff if diff > 0 else "剛過 %d 天" % (-diff))
+        print("\n★ 滿月提醒（Lupin）：%s 滿月（%s）→ 氣色差／疲憊，當晚或隔天可能請假由 Snape 代課\n" % (gm.fmt(fmd), rel))
+    # 疊加未存回合的 mail+ / mail-
+    mails = list(gm.in_transit_mail(state))
+    for n in sorted(pdelta):
+        for line in pdelta[n].split("\n"):
+            m_add = re.match(r"^mail\+:\s*(.+)$", line)
+            m_del = re.match(r"^mail-:\s*(.+)$", line)
+            if m_add:
+                txt = m_add.group(1).strip()
+                mm = re.search(r"預計\s*(\d{4}/\d{1,2}/\d{1,2}|\d{1,2}/\d{1,2})", txt)
+                sp = gm.parse_when(mm.group(1)) if mm else None
+                mails.append((txt + "（#%d 未存）" % n, sp[0] if sp else None))
+            elif m_del:
+                key = m_del.group(1).strip()
+                mails = [(t, arr) for t, arr in mails if key not in t]
+    if mails:
+        due_mails = [(t, arr) for t, arr in mails if arr is None or arr <= today + dt.timedelta(days=2)]
+        if due_mails:
+            sec("★在途信提醒（已到或兩天內會到；收到後在 delta 寫 mail-: 關鍵字）")
+            for t, arr in due_mails:
+                tag = "【已到達】" if (arr and arr <= today) else ("【快到】" if arr else "")
+                print("- %s%s" % (tag, t))
 
     # ---------- 接下來幾天 ----------
     cal_text = gm.read("10_calendar.md")
     tt = dict(re.findall(r"^@課表 (.): (.*)$", cal_text, re.M))
     prog = dict(re.findall(r"^@進度 (\d+): (.*)$", cal_text, re.M))
-    sec("接下來幾天的課（下一回合從 %s 之後接）" % gm.fmt(today))
+    sec("接下來幾天（模式：%s｜下一回合從 %s 之後接）" % (cur_mode, gm.fmt(today)))
     for k in range(0, 5):
         d = today + dt.timedelta(days=k)
         print("%s  %s" % (gm.fmt(d), tt.get(gm.wd(d), "")))
@@ -106,7 +144,7 @@ def main():
         if str(mo) in prog:
             print("【%d 月進度】%s" % (mo, prog[str(mo)]))
     lessons = re.findall(r"^@上課 (\S+): (.*)$", cal_text, re.M)
-    if lessons:
+    if lessons and cur_mode != "暑假":
         print("【各科上次上到哪】（上課從這裡接、不要退回舊進度；演完在 delta 寫 lesson: 科目=這堂講到哪）")
         for subj, what in lessons:
             print("  %s：%s" % (subj, what))
@@ -148,7 +186,7 @@ def main():
         for c in month_wide:
             print("- [%s] %s | %s | %s | %s" % (c["id"], c["when"], c["kind"], c["text"], c["refs"]))
     if overdue:
-        print("— ★過了日期還沒演（軟的可以漂、可以不演；存檔時處理掉：done 或改日期或刪）—")
+        print("— ★過了日期還沒演（軟的可以漂，★不能輕易不演、過期要補，drop 先問玩家；存檔時處理：done／move／drop）—")
         for c in overdue:
             print("- [%s] %s | %s | %s" % (c["id"], c["when"], c["kind"], gm.clip(c["text"], 90)))
     if hard:
@@ -163,7 +201,7 @@ def main():
         for c in near:
             if c["span"][0] > today + dt.timedelta(days=3):
                 continue
-            for r in re.findall(r"L\d{3}", c["refs"]):
+            for r in re.findall(r"L\d{3,}", c["refs"]):
                 if r in rows and r not in seen:
                     seen.add(r)
                     print(gm.clip(rows[r][1], 900))
@@ -242,19 +280,34 @@ def main():
             frs = [f for f in line.split("｜") if any(c in f or (c == "Idalie" and "Ida" in f) for c in cast) or "Ellery" in f]
             if frs:
                 print(tag + "：" + "｜".join(f.split("：", 1)[-1] if f.startswith("- **#") else f for f in frs))
-        sec("在場的人：長期知情表（有他們名字的列）")
+        sec("在場的人：長期知情表（主視角：%s｜有在場人或 POV 盲區的列）" % a.pov)
+        pov_name = ALIAS.get(a.pov, a.pov)
+        pov_blind, cast_rows = [], []
         for line in section_of(now, "四、長期知情表").split("\n"):
             if not line.startswith("|") or line.startswith("|---") or line.startswith("| 事實"):
                 continue
             cells = line.split("|")
             others = [c for c in cast if c not in ("Ellery", "Idalie")]
-            if any(c in line for c in others) or ("Idalie" in cast and len(cells) > 3 and "Ellery" in cells[3]):
-                print(gm.clip(line, 300))
-        sec("在場的人：人物卡與稱呼（02_registry）")
+            is_blind = len(cells) > 3 and (pov_name in cells[3] or (pov_name == "Idalie" and "Ida" in cells[3]))
+            touches_cast = any(c in line or (c == "Idalie" and "Ida" in line) for c in cast)
+            if is_blind and touches_cast:
+                pov_blind.append(gm.clip(line, 300))
+            elif any(c in line for c in others) or ("Idalie" in cast and len(cells) > 3 and "Ellery" in cells[3]):
+                cast_rows.append(gm.clip(line, 300))
+        if pov_blind:
+            print("【POV 護欄｜%s 不知道（玩家看過也不能露口風）】" % pov_name)
+            for row in pov_blind:
+                print(row)
+        for row in cast_rows:
+            print(row)
+        sec("在場的人：人物卡與稱呼（02_registry｜自動換算 %d–%d 學年年級）" % (gm.YEAR_START, gm.YEAR_START + 1))
+        def _grade_hint(line):
+            m_en = re.search(r"(19[89]\d)\s*入學", line)
+            return (" 〔今年：%s〕" % gm.cohort_grade(int(m_en.group(1)))) if m_en else ""
         for line in reg.split("\n"):
             hm = re.match(r"^\| \*\*(.+?)\*\*", line)
             if hm and any(c == hm.group(1).strip() or hm.group(1).strip() in c for c in cast + ["Ellery"]):
-                print(gm.clip(line, 700))
+                print(gm.clip(line, 700) + _grade_hint(line))
         # 2026/11/16：配角的卡在 02 是條列格式（- ★**Lisa Turpin**：…），以前漏印 → Lisa 只會畫畫
         minor = [c for c in cast if c not in ("Ellery", "Idalie")]
         got = {}
@@ -266,7 +319,7 @@ def main():
                 key = c.split("、")[0].split(" ")[-1] if c.startswith("Robert") else c.split("、")[0]
                 if key in hm.group(1) and got.get(c, 0) < 3:
                     got[c] = got.get(c, 0) + 1
-                    print(gm.clip(line, 700))
+                    print(gm.clip(line, 700) + _grade_hint(line))
                     break
         # 2026/11/16：最近三次出場做了什麼（避免同一個人每次都做同一件事）
         sec("在場的人：最近三次出場（同樣的動作／說法／互動類型別再用）")

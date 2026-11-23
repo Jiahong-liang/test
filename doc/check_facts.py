@@ -18,9 +18,12 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import gm  # noqa: E402
 REG = os.path.join(HERE, '02_registry.md')
+REG_Y1 = os.path.join(HERE, 'cold', '02_registry_y1.md')
 WORLD = os.path.join(HERE, '01_world.md')
-LOG = os.path.join(HERE, '05_log_y3.md')  # 2026/11/23 換三年級
+LOG = os.path.join(HERE, gm.CUR_LOG)  # 預設透過 gm.rounds 讀近期回合（含 y2＋y3＋_pending）
 
 # 01_world 八：三年級課表（2026/11/23 換：黑魔法防禦術三年級是 Lupin；奇獸飼育學是海格＝Hagrid）
 SUBJECT_TEACHER = {
@@ -37,8 +40,8 @@ SUBJECT_TEACHER = {
 }
 KNOWN_TEACHERS = set(SUBJECT_TEACHER.values()) | {'Quirrell', 'Lockhart', 'Kettleburn', 'Hooch', 'Pomfrey', 'Pince', 'Filch', 'Dumbledore'}
 
-# 00_rules 梗限量：重複出現的梗。要增減就改這裡。
-GAG_KEYWORDS = ['奶奶', '肉桂', '岩餅', '耳罩', '耳屎', '布丁', '薯條', '紅筆', '副歌']
+# 00_rules 梗限量：動態合併 04_state @梗（單一來源，不再雙頭維護）
+BASE_GAGS = ['奶奶', '肉桂', '岩餅', '耳罩', '耳屎', '布丁', '薯條', '紅筆', '副歌']
 GAG_WINDOW = 8
 
 # 英文大寫開頭、但不是人名的常見字
@@ -95,7 +98,7 @@ def check_gags(draft, turns):
         return warns
     last_n = max(turns)
     recent = [n for n in turns if n > last_n - GAG_WINDOW]
-    for kw in GAG_KEYWORDS:
+    for kw in BASE_GAGS:
         if kw not in draft:
             continue
         hits = [n for n in sorted(recent) if kw in turns[n]]
@@ -120,12 +123,18 @@ def check_turn_number(draft, turns):
 def main():
     ap = argparse.ArgumentParser(description='寫完草稿後的事實查核（只報告）')
     ap.add_argument('draft', help='草稿檔路徑')
-    ap.add_argument('--log', default=LOG, help='log 檔路徑（預設 doc/05_log_y3.md）')
+    ap.add_argument('--log', default='', help='指定單一 log 檔（省略時自動用 gm.rounds 含 y2＋y3＋_pending）')
     args = ap.parse_args()
 
     draft = read(args.draft)
-    registry_text = read(REG) + read(WORLD)
-    turns = split_log(read(args.log))
+    registry_text = read(REG) + (read(REG_Y1) if os.path.exists(REG_Y1) else '') + read(WORLD)
+    if args.log:
+        turns = split_log(read(args.log))
+    else:
+        lines, rs = gm.rounds(pending=True)
+        m = re.search(r'^### #(\d+)', draft, re.M)
+        cur = int(m.group(1)) if m else 10 ** 9
+        turns = {n: '\n'.join(lines[i:j]) for n, _, i, j in rs if n < cur}
 
     print('== 1. 人名（英文，名冊與課表找不到）==')
     unknown = check_names(draft, registry_text)

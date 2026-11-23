@@ -90,7 +90,7 @@ def check_ledger():
     if os.path.exists(os.path.join(DOC, "cold", "09_ledger_done.md")):
         led = led + read("cold/09_ledger_done.md")
     for line in led:
-        if not re.match(r"^\| L\d{3} \|", line):
+        if not re.match(r"^\| L\d{3,} \|", line):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) < 7:
@@ -117,7 +117,7 @@ def check_ledger():
             if r["st"].startswith("定案（未演）") and t < LAST_PLAYED:
                 err(f"{lid} 標未演，但日期 {r['date']} 早於最後已演 {LAST_PLAYED}")
         if r["st"] == "作廢":
-            m = re.search(r"L\d{3}", r["note"])
+            m = re.search(r"L\d{3,}", r["note"])
             if not m:
                 err(f"{lid} 作廢卻沒有「指向」")
             elif m.group(0) not in rows:
@@ -136,6 +136,7 @@ BANNED = [
     (r"透過 Ellery 遞紙條", "Terry 透過 Ellery 遞紙條是舊寫法（L008）"),
     (r"Hermione[^。\n]{0,10}同班", "Hermione 與 Ellery 無同一堂必修課（L009）"),
     (r"Terry[^。\n]{0,8}說耶誕前(?:你|我)[^。\n]{0,6}超過(?:你|我)", "Terry 的賭方向是 Ellery 超過 Michael（種子 66、L041）"),
+    (r"Daphne[^。\n]{0,10}每一家都認識", "Daphne 每一家都認識的人設已作廢（L571）"),
 ]
 
 
@@ -156,6 +157,11 @@ def check_seeds():
             if n in seen:
                 err(f"12_seeds:{i} 種子 {n} 重複（第一次在 {seen[n]} 行）")
             seen[n] = i
+    done_path = os.path.join(DOC, "cold", "seeds_done.md")
+    if os.path.exists(done_path):
+        cold = {int(m.group(1)) for l in read("cold/seeds_done.md") for m in [re.match(r"^(\d+)\. ", l)] if m}
+        for n in sorted(set(seen) & cold):
+            err(f"12_seeds:{seen[n]} 種子 {n} 與 cold/seeds_done.md 撞號")
     return set(seen)
 
 
@@ -163,7 +169,11 @@ def check_seeds():
 def check_ledger_refs(valid):
     for name in ["00_rules.md", "01_world.md", "02_registry.md", "03_design.md", "04_state.md", "07_pools.md", "10_calendar.md", "11_now.md", "12_seeds.md", "style.md"]:
         for i, line in enumerate(read(name), 1):
-            for m in re.finditer(r"\bL(\d{3})\b", line):
+            for m in re.finditer(r"\bL(\d{3,4})\b", line):
+                # 排除 log 行號引用（如 log L1526、y2 L5510）
+                before = line[max(0, m.start() - 12):m.start()]
+                if re.search(r"(?:log|y[123]|第)\s*$", before, re.I):
+                    continue
                 lid = "L" + m.group(1)
                 if lid not in valid:
                     err(f"{name}:{i} 引用了不存在的帳本 ID {lid}")
@@ -207,9 +217,10 @@ def check_pending():
 def check_turn_refs():
     for name in ["03_design.md", "04_state.md", "09_ledger.md", "10_calendar.md", "11_now.md", "12_seeds.md"]:
         for i, line in enumerate(read(name), 1):
-            for m in re.finditer(r"#(\d{2,3})\b", line):
+            for m in re.finditer(r"#(\d{2,4})\b", line):
                 n = int(m.group(1))
-                if n > LAST_TURN and "沒有寫 #" not in line:  # 「沒有寫 #329」是刻意的註記
+                # 排除舊 log 行號誤寫（如「y1 log 舊文（#2884 一帶）」）
+                if n > LAST_TURN and "沒有寫 #" not in line and not re.search(r"一帶", line[m.end():m.end() + 4]):
                     warn(f"{name}:{i} 引用 #{n}，超過最大回合 #{LAST_TURN}（計畫用？請確認）")
 
 
@@ -282,12 +293,20 @@ def check_calendar(valid, seeds):
                 err(f"10_calendar:{i} {cid} 內文 {mm.group(0)} 星期錯（實際禮拜{gm.wd(d)}）")
     if n == 0:
         warn("10_calendar 沒有任何排程")
+    done_cal_path = os.path.join(DOC, "cold", "calendar_done.md")
+    if os.path.exists(done_cal_path):
+        cold_cids = set(re.findall(r"\[(C\d+)\]", "\n".join(read("cold/calendar_done.md"))))
+        for cid in sorted(set(ids) & cold_cids):
+            err(f"10_calendar:{ids[cid]} 排程 {cid} 與 cold/calendar_done.md 撞號")
     st = "\n".join(read("04_state.md"))
     gd = gm.game_date(st)
     if not gd:
         err("04_state〈現在〉找不到「遊戲時間：YYYY/M/D」")
     elif gd < LAST_PLAYED:
         err(f"04_state 遊戲時間 {gd} 早於 log 最後已演 {LAST_PLAYED}")
+    for mline, arr in gm.in_transit_mail(st):
+        if arr and arr + dt.timedelta(days=3) < LAST_PLAYED:
+            warn(f"04_state 在途信已過預計到達日（{arr}）超過三天還沒收掉（mail-）：{gm.clip(mline, 60)}")
     # 預算：熱檔長回去就提醒（省成本靠的是這些檔一直很小）
     for name, cap in (("04_state.md", 6000), ("00_rules.md", 14000), ("style.md", 16000), ("10_calendar.md", 30000)):
         size = sum(len(x) + 1 for x in read(name))
@@ -315,7 +334,7 @@ def check_deadlines():
         dl = re.search(r"〔期限：([^〕]+)〕", line)
         if not (m and dl):
             continue
-        cs = set(re.findall(r"C\d{3}", dl.group(1)))
+        cs = set(re.findall(r"C\d{3,}", dl.group(1)))
         if cs and not (cs & live):
             warn(f"12_seeds:{i} 種{m.group(1)} 期限 {'、'.join(sorted(cs))} 都演完了：收掉（close）或改期限")
         for tok in re.split(r"[、／，,]", dl.group(1)):
@@ -324,13 +343,13 @@ def check_deadlines():
             if span and span[1] < LAST_PLAYED:
                 warn(f"12_seeds:{i} 種{m.group(1)} 期限 {tok} 已經過了：收掉、推進或改期限")
     for i, line in enumerate(read("09_ledger.md"), 1):
-        if not re.match(r"^\| L\d{3} \|", line):
+        if not re.match(r"^\| L\d{3,} \|", line):
             continue
         c = line.split("|")
         st = c[5].strip() if len(c) > 5 else ""
         if not st.startswith("定案（未演") or "部分" in st:
             continue
-        cs = set(re.findall(r"C\d{3}", line))
+        cs = set(re.findall(r"C\d{3,}", line))
         if cs and not (cs & live) and (cs & done):
             warn(f"09_ledger:{i} {c[1].strip()} 狀態「{st[:12]}」，可是引用的 {'、'.join(sorted(cs))} 都演完了：改狀態或搬冷檔")
 

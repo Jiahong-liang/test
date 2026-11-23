@@ -9,7 +9,8 @@ HOT = ["04_state.md", "10_calendar.md", "11_now.md", "12_seeds.md", "09_ledger.m
        "02_registry.md", "01_world.md", "03_design.md", "07_pools.md", "style.md", "00_rules.md"]
 COLD = ["cold/09_ledger_done.md", "cold/calendar_done.md", "cold/know_log.md", "cold/feedback_log.md",
         "cold/04_state_v1.md", "cold/03_design_v1.md", "06_archive_y2.md", "06_archive_y1.md",
-        "08_recap_y1.md", "08_recap_y2.md", "cold/07_pools_log.md", "cold/seeds_done.md", "cold/11_now_y2end.md"]
+        "08_recap_y1.md", "08_recap_y2.md", "cold/07_pools_log.md", "cold/seeds_done.md", "cold/11_now_y2end.md",
+        "cold/02_registry_y1.md", "cold/debts_y1y2.md"]
 # ★2026/11/23 二年級結束換檔（L582）：寫入只寫 CUR_LOG；y1、y2 凍結只查。
 # LIVE＝近期回合的上下文（brief／check_draft／rhythm 看前幾回合用），y2 留到三年級跑一陣子再拿掉。
 CUR_LOG = "05_log_y3.md"
@@ -94,7 +95,8 @@ def near_date(mo, da):
 
 
 def header_dates():
-    """{回合號: 日期}：y2 用舊規則（9–12＝1992、其餘 1993）；CUR_LOG 從 y2 最後一天往後一路接（日期不會倒退太多）。"""
+    """{回合號: 日期}：y2 用舊規則（9–12＝1992、其餘 1993）；CUR_LOG 從 y2 最後一天往後接。
+    ★暑假雙線穿插（Ellery 側與 Ida 側日期可能相差一兩週）→ 容許往回最多 45 天，且 prev 只往前推不倒退。"""
     out, prev = {}, None
     for name in LIVE:
         if not exists(name):
@@ -110,10 +112,16 @@ def header_dates():
                     d = dt.date(1992 if mo >= 9 else 1993, mo, da)
                 else:
                     base = prev or dt.date(YEAR_START, 6, 26)
-                    d = next(x for y in (base.year, base.year + 1) for x in [dt.date(y, mo, da)] if x >= base - dt.timedelta(days=3))
+                    cands = []
+                    for y in (base.year - 1, base.year, base.year + 1):
+                        try:
+                            cands.append(dt.date(y, mo, da))
+                        except ValueError:
+                            pass
+                    d = next((x for x in cands if x >= base - dt.timedelta(days=45)), cands[-1])
                 got.append(d)
             out[int(m.group(1))] = max(got)
-            prev = max(got)
+            prev = max(prev, max(got)) if prev else max(got)
     return out
 
 
@@ -129,13 +137,37 @@ def fmt(d):
     return "%d/%d（%s）" % (d.month, d.day, wd(d))
 
 
+def _month_part(y, mo, part):
+    last_day = 31 if mo in (1, 3, 5, 7, 8, 10, 12) else (29 if mo == 2 and y % 4 == 0 else (28 if mo == 2 else 30))
+    if part in ("初", "上", "上旬"):
+        return dt.date(y, mo, 1), dt.date(y, mo, 10), False
+    if part in ("中", "中旬"):
+        return dt.date(y, mo, 11), dt.date(y, mo, 20), False
+    if part in ("底", "下", "下旬"):
+        return dt.date(y, mo, 21), dt.date(y, mo, last_day), False
+    return dt.date(y, mo, 1), dt.date(y, mo, last_day), True
+
+
 def parse_when(s):
-    """排程日期欄 → (起, 迄, 是否整月)。看不懂回 None。"""
-    s = s.strip()
-    m = re.match(r"^(\d{4})/(\d{1,2})$", s)
+    """排程日期欄 → (起, 迄, 是否整月)。支援 YYYY/M/D、YYYY/M/D–M/D、YYYY/M 上旬、M/D、M月初 等；看不懂回 None。"""
+    s = re.sub(r"[（(][^）)]*[）)]", "", s).strip()
+    # 帶年份的完整日期／區間：1993/7/31、1993/9/2–9/7、1993/8/15~、1993/7/28–8/2
+    m = re.match(r"^(\d{4})/(\d{1,2})/(\d{1,2})(?:[–\-](?:(\d{4})/)?(?:(\d{1,2})/)?(\d{1,2}))?(~)?$", s)
     if m:
-        y, mo = int(m.group(1)), int(m.group(2))
-        return dt.date(y, mo, 1), dt.date(y, mo, 28), True
+        y1, mo1, da1 = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        a = dt.date(y1, mo1, da1)
+        b = a
+        if m.group(6):
+            y2 = int(m.group(4)) if m.group(4) else y1
+            mo2 = int(m.group(5)) if m.group(5) else mo1
+            b = dt.date(y2, mo2, int(m.group(6)))
+        if m.group(7):
+            b = a + dt.timedelta(days=3)
+        return a, b, False
+    # 帶年份的月／旬：1993/9、1993/10 上旬、1993/10 中、1993/7月下旬
+    m = re.match(r"^(\d{4})/(\d{1,2})月?\s*(初|中|底|上旬|中旬|下旬|上|下)?$", s)
+    if m:
+        return _month_part(int(m.group(1)), int(m.group(2)), m.group(3))
     if re.match(r"^\d{4}", s):
         return None
     m = re.match(r"^(\d{1,2})/(\d{1,2})(?:[–\-](?:(\d{1,2})/)?(\d{1,2}))?(~)?$", s)
@@ -148,17 +180,10 @@ def parse_when(s):
         if m.group(5):
             b = a + dt.timedelta(days=3)
         return a, b, False
-    m = re.match(r"^(\d{1,2})月(初|中|底)?$", s)
+    m = re.match(r"^(\d{1,2})月\s*(初|中|底|上旬|中旬|下旬|上|下)?$", s)
     if m:
         mo = int(m.group(1))
-        y = year_of(mo)
-        if m.group(2) == "初":
-            return dt.date(y, mo, 1), dt.date(y, mo, 7), False
-        if m.group(2) == "中":
-            return dt.date(y, mo, 12), dt.date(y, mo, 20), False
-        if m.group(2) == "底":
-            return dt.date(y, mo, 25), dt.date(y, mo, 31 if mo in (1, 3, 5, 7, 8, 10, 12) else 30), False
-        return dt.date(y, mo, 1), dt.date(y, mo, 28), True
+        return _month_part(year_of(mo), mo, m.group(2))
     return None
 
 
@@ -272,9 +297,59 @@ def ledger_rows():
     return rows
 
 
+def mode(text=None):
+    """04_state 的 @模式（暑假／學期）；沒寫預設學期。"""
+    text = text if text is not None else read("04_state.md")
+    m = re.search(r"^@模式\s+(\S+)", text, re.M)
+    return m.group(1) if m else "學期"
+
+
+def in_transit_mail(text=None):
+    """04_state 的 @在途信 → [(原文, 預計到達日或None)]。格式：@在途信 寄出日｜寄→收｜管道｜預計M/D到｜摘要"""
+    text = text if text is not None else read("04_state.md")
+    out = []
+    for line in re.findall(r"^@在途信\s+(.+)$", text, re.M):
+        m = re.search(r"預計\s*(\d{4}/\d{1,2}/\d{1,2}|\d{1,2}/\d{1,2})", line)
+        arr = None
+        if m:
+            sp = parse_when(m.group(1))
+            arr = sp[0] if sp else None
+        out.append((line.strip(), arr))
+    return out
+
+
+# 1993/9–1994/6 真實英國滿月日（Meeus 天文算式，英國當地時間 BST/GMT；三年級 Lupin 參考用）
+FULL_MOONS = [
+    dt.date(1993, 9, 1), dt.date(1993, 9, 30), dt.date(1993, 10, 30), dt.date(1993, 11, 29),
+    dt.date(1993, 12, 28), dt.date(1994, 1, 27), dt.date(1994, 2, 26), dt.date(1994, 3, 27),
+    dt.date(1994, 4, 25), dt.date(1994, 5, 25), dt.date(1994, 6, 23),
+]
+
+
+def full_moon_near(d, window=2):
+    """若 d 在滿月前後 window 天內且已進入三年級學期（1993/9/1 起），回傳 (滿月日, 天數差)。"""
+    if not d or d < dt.date(1993, 9, 1):
+        return None
+    for fm in FULL_MOONS:
+        diff = (fm - d).days
+        if -window <= diff <= window:
+            return fm, diff
+    return None
+
+
+def cohort_grade(entry_year):
+    """由入學年（例 1991）對照 YEAR_START 算今年幾年級或已畢業。"""
+    g = YEAR_START - entry_year + 1
+    if g < 1:
+        return "%d 入學（尚未入學）" % entry_year
+    if g > 7:
+        return "已畢業（%d 畢）" % (entry_year + 7)
+    return "%s年級" % "一二三四五六七"[g - 1]
+
+
 def seeds():
     out = {}
-    for name in ["12_seeds.md", "cold/04_state_v1.md"]:
+    for name in ["12_seeds.md", "cold/seeds_done.md", "cold/04_state_v1.md"]:
         if not exists(name):
             continue
         for line in read(name).split("\n"):

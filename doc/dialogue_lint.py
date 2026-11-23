@@ -80,8 +80,22 @@ def lint(block):
 
 if __name__ == '__main__':
     path = sys.argv[1]
+    raw = open(path, encoding='utf-8').read()
     nums = [int(x) for x in sys.argv[2:]]
-    ts = turns(open(path, encoding='utf-8').read())
+    if not nums:
+        r = lint(raw.split('▶待選')[0])
+        if r is None:
+            print('沒有對白')
+        else:
+            pairs = r.pop('_high_pairs')
+            rev = r.pop('_reverse')
+            print(r)
+            for a, b in pairs:
+                print(f'    逐字接：「{a[:24]}」→「{b[:24]}」')
+            for a, b, g in rev:
+                print(f'    硬接（「{g}」被反過來）：「{a[:24]}」→「{b[:24]}」')
+        sys.exit(0)
+    ts = turns(raw)
     for k in nums:
         if k not in ts:
             print(f'#{k} 不存在'); continue

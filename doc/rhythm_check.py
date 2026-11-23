@@ -24,6 +24,11 @@ FRENCH = r"(?<![A-Za-z])(Je |Tu |Elle |Il |C'est|Non\.|Oui|Merci|Alors|Dommage|c
 LIGHTS_OUT = r'熄燈|燈熄|關燈|吹熄|床簾|被子|天花板|躺著|睡著|閉上眼睛|枕頭'
 STOP_QUOTES = {'嗯。', '好。', '喔。', '……', '什麼？', '幹嘛？', '對。', '不要。', '沒有。', '我知道。', '好啦。', '好啊。', '欸。', '嗯？', '真的？', '……喔。', '……嗯。', '那個。', '不知道。', '沒事。', '謝謝。', '晚安。', '早。', '走了。', '走吧。', '是。', '不是。'}
 PLACE_CAT = [('房間', r'那個房間|房間'), ('掃帚間', r'掃帚間'), ('琴房', PIANO_PLACE), ('路線', r'路線'),
+             ('劍橋家', r'劍橋|Marlowe\s*家|家裡廚房|客廳|後院'), ('外公家', r'外公家|Macmillan'),
+             ('倫敦家', r'倫敦家|de Valombre|倫敦大宅|倫敦分行'), ('巴黎', r'巴黎|訂製週|總行'),
+             ('南法', r'南法|祖母家'), ('Greengrass家', r'Greengrass'), ('唱片行', r'Half Note|唱片行'),
+             ('斜角巷', r'斜角巷|破釜|冰淇淋'), ('馬廄', r'馬廄'), ('活米村', r'活米村|三把掃帚|蜂蜜公爵'),
+             ('月台火車', r'月台|火車|包廂|車站'),
              ('長桌', r'長桌|大廳'), ('交誼廳', r'交誼廳'), ('寢室', r'寢室'), ('圖書館', r'圖書館'),
              ('球場', r'球場|看台'), ('湖', r'湖'), ('廚房', r'廚房'), ('課', r'教室|課|溫室|天文塔'),
              ('走廊', r'走廊|樓梯|門口')]
@@ -91,7 +96,12 @@ def features(n, head, text):
     f['french_last'] = bool(last_q and re.search(FRENCH, last_q[0] + ' '))
     f['jesais'] = len(re.findall(r'Je sais', prose))
     f['elsewhere'] = any(s[2] for s in sc)
-    f['no_couple'] = bool(re.search(r'配角整場|不談兩人', head)) or any(s[2] and not re.search(r'Idalie|Ida|de Valombre|Marlowe|Ellery|那個房間', s[3]) for s in sc)
+    f['no_couple'] = bool(re.search(r'配角整場|不談兩人', head)) or any(
+        len(s[3]) >= 350 and not re.search(r'Idalie|Ida|de Valombre|Marlowe|Ellery|那個房間', s[3])
+        if s[2] else (len(s[3]) >= 500 and not re.search(r'Idalie|Ida|de Valombre|那個房間', s[3]) and not s[1])
+        for s in sc
+    )
+    f['in_france'] = any(re.search(r'巴黎|南法|祖母家|訂製週', s[0]) for s in sc)
     paras = [p for p in re.split(r'\n\s*\n', prose) if p.strip() and p.strip() != '---']
     f['lights'] = bool(paras and re.search(LIGHTS_OUT, '\n'.join(paras[-2:])))
     f['quotes'] = set(q for q in quotes(prose) if q not in STOP_QUOTES and len(re.sub(r'[。，？！…、—\s]', '', q)) >= 5 and not re.fullmatch(r'[A-Za-z .,!?。！？…\'-]+', q))
@@ -124,28 +134,30 @@ def paused():
 def check(cur, hist):
     """cur＝這回合的 features；hist＝之前的回合 features（舊到新）。回傳警告列表。"""
     w = []
-    prev = hist[-1] if hist else None
-    # 1 陪同連用（00_rules 九-5、L477）：同一個人在最近帶人的 3 回合裡已經帶過 ≥1 次 → 連用
-    people = sorted({p for e in cur['escorts'] for p in e})
-    recent = [h for h in hist if h['escorts']][-3:]
-    for p in people:
-        same = [h['n'] for h in recent if any(p in e for e in h['escorts'])]
-        if same:
-            w.append('[陪同] %s 這回合又在帶人／陪路，最近帶人的回合 #%s 也是他（九-5：帶人的人不是工具人；輪替、順路、一句帶過或撲空）'
-                     % (p, '、#'.join(map(str, same))))
-    # 2 琴房兩週（style 三、L355／L476）
-    if cur['piano'] and cur['date']:
+    cur_mode = gm.mode()
+    # 1 陪同連用（00_rules 九-5、L477；暑假不在校內不檢）
+    if cur_mode != '暑假':
+        people = sorted({p for e in cur['escorts'] for p in e})
+        recent = [h for h in hist if h['escorts']][-3:]
+        for p in people:
+            same = [h['n'] for h in recent if any(p in e for e in h['escorts'])]
+            if same:
+                w.append('[陪同] %s 這回合又在帶人／陪路，最近帶人的回合 #%s 也是他（九-5：帶人的人不是工具人；輪替、順路、一句帶過或撲空）'
+                         % (p, '、#'.join(map(str, same))))
+    # 2 琴房兩週（style 三、L355／L476；只在學期校內琴房檢）
+    if cur_mode != '暑假' and cur['piano'] and cur['date']:
         last = next((h for h in reversed(hist) if h['piano'] and h['date']), None)
         if last and (cur['date'] - last['date']).days < 14:
             w.append('[琴房] 上次琴房整場 #%d（%s），隔 %d 天 < 14（原則可破例，要有理由並記 ledger）'
                      % (last['n'], last['date'], (cur['date'] - last['date']).days))
-    # 3 法文（九-5：每 3 回合最多一場、不當最後一句、不重複 Je sais）
+    # 3 法文（九-5：每 3 回合最多一場、不當最後一句、不重複 Je sais；暑假法國場放寬成提示）
     if cur['french']:
+        fr_tag = '〔提示〕[法文]' if (cur_mode == '暑假' and cur.get('in_france')) else '[法文]'
         if cur['french'] > 1:
-            w.append('[法文] 這回合有 %d 場法文（每 3 回合最多一場）' % cur['french'])
+            w.append('%s 這回合有 %d 場法文（每 3 回合最多一場%s）' % (fr_tag, cur['french'], '；法國場可放寬' if fr_tag.startswith('〔') else ''))
         near = [h['n'] for h in hist[-2:] if h['french']]
         if near:
-            w.append('[法文] #%s 已經有法文（每 3 回合最多一場）' % '、#'.join(map(str, near)))
+            w.append('%s #%s 已經有法文（每 3 回合最多一場%s）' % (fr_tag, '、#'.join(map(str, near)), '；法國場可放寬' if fr_tag.startswith('〔') else ''))
         if cur['french_last']:
             w.append('[法文] 最後一句台詞是法文（不當最後一句）')
     if cur['jesais'] and any(h['jesais'] for h in hist[-8:]):
@@ -178,7 +190,7 @@ def check(cur, hist):
     # 8 欸、臉紅、物理、選項
     if cur['eh'] > 2:
         w.append('[欸] 同一場用了 %d 次「欸」（每場最多一兩次）' % cur['eh'])
-    if cur['blush'] and any(h['blush'] for h in hist[-3:]):
+    if cur['blush'] and '臉紅耳朵紅' not in stop and any(h['blush'] for h in hist[-3:]):
         w.append('[臉紅] 臉紅／耳朵紅最近 3 回合用過（一陣子一次）')
     if cur['physics']:
         last = next((h for h in reversed(hist) if re.search(r'爸|Julian', h['prose'])), None)

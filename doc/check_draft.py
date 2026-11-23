@@ -27,15 +27,18 @@ def prose_only(text):
         out.append(line)
     return '\n'.join(out)
 
-CN_WORDS = ['挺', '瞧', '咱們', '玩意兒', '嘟囔', '慢悠悠', '方才', '敢情', '利索', '嗤笑', '沒有回頭', '簡直']
+CN_WORDS = ['挺', '瞧', '咱們', '玩意兒', '撂', '蔫', '嘟囔', '巴巴地', '慢悠悠', '方才', '敢情',
+            '滲人', '利索', '噌地', '嗤笑', '引見', '禮數周到', '疏淡', '醞釀', '促狹', '判若兩人',
+            '沒有回頭', '簡直']
 
 
 def guard(text):
-    """機械守門：星期、課表、石頭手、稱呼、中國用語。只提示，不擋。"""
+    """機械守門：星期、課表、暑假禁令、稱呼、中國用語。只提示，不擋。"""
     import datetime as dt
     here = os.path.dirname(os.path.abspath(__file__))
     out = []
     body = prose_only(text)
+    cur_mode = gm.mode()
 
     def ctx(m, src):
         return src[max(0, m.start() - 14):min(len(src), m.end() + 14)].replace('\n', ' ')
@@ -52,7 +55,9 @@ def guard(text):
             cal = open(os.path.join(here, '10_calendar.md'), encoding='utf-8').read()
             tt = dict(re.findall(r'^@課表 (.): (.*)$', cal, re.M))
             mine = tt.get(real, '').split('｜')[0]
-            for subj in ([] if '暑假' in tt.get(real, '') else ['變形學', '魔法史', '符咒學', '藥草學', '天文學', '魔藥學', '黑魔法防禦術']):
+            all_subjs = ['變形學', '魔法史', '符咒學', '藥草學', '天文學', '魔藥學', '黑魔法防禦術',
+                         '奇獸飼育學', '算命學', '占卜學', '古代魔文', '麻瓜研究']
+            for subj in ([] if (cur_mode == '暑假' or '暑假' in tt.get(real, '')) else all_subjs):
                 if subj in body and subj not in tt.get(real, ''):
                     k = re.search(subj, body)
                     out.append(f'[課表] 禮拜{real}沒有{subj}（那天：{mine or "沒課"}）；只是提到就略過 … {ctx(k, body)}')
@@ -60,9 +65,11 @@ def guard(text):
             pass
     else:
         out.append('[標題] 第一行不是「### #N ｜ M/D（週）…」（存檔前要補）')
-    if day and day < dt.date(1993, 5, 29):
-        for k in re.finditer(r'兩隻手|雙手|右手', body):
-            out.append(f'[石頭手] 5/29 前她的右手是石頭、吊著（L357）；是別人的手就略過 … {ctx(k, body)}')
+    if cur_mode == '暑假' and day and day < dt.date(1993, 9, 1):
+        for k in re.finditer(r'情侶', body):
+            out.append(f'[暑假] #640 約好「情侶」二字信裡不寫、九月當面講（若只是 Ellery 內心想起可略） … {ctx(k, body)}')
+        for k in re.finditer(r'「[^」]*(?<![A-Za-z])Eli(?![A-Za-z])[^」]*」', body):
+            out.append(f'[稱呼] 暑假對話出現 Eli（家人叫法；Idalie 交往後九月起才叫，家人講的可略） … {ctx(k, body)[:60]}')
     narr = re.sub(r'「[^」]*」', '', body)
     for k in re.finditer(r'(?<![A-Za-z])Ida(?!lie)', narr):
         out.append(f'[稱呼] 旁白用了 Ida（旁白用「她」或 Idalie） … {ctx(k, narr)}')
@@ -98,8 +105,6 @@ LABELS = {
 
 
 def label_check(text):
-    sys.path.insert(0, HERE)
-    import gm
     body = prose_only(text)
     paras = [p for p in re.split(r'\n\s*\n', body) if p.strip()]
     lines, rs = gm.rounds(pending=True)  # 2026/11/20：連 _pending 未存回合（n >= cur 下面會跳過）
@@ -159,6 +164,16 @@ def judgment_check(text):
                     break
         if hit:
             out.append(f'[回聲] 相鄰兩句對白重複對方的話（字幕病）…「{a}」「{b}」')
+    # 整合 dialogue_lint：硬接（逐字反接）＋反駁套語（00_rules 四-3）
+    try:
+        import dialogue_lint
+        for a, b, g in dialogue_lint.reverse_echo(quotes)[:5]:
+            out.append(f'[硬接] 拿對方字眼「{g}」反過來否定（00_rules 四-3）…「{a[:24]}」→「{b[:24]}」')
+        rejs = dialogue_lint.reject_phrases(body)
+        if rejs:
+            out.append(f'[反駁套語] 出現反駁套語（style 三）：{"、".join(rejs[:6])}')
+    except Exception:
+        pass
     logs = ''
     for name in gm.LOGS:
         try:
@@ -167,8 +182,6 @@ def judgment_check(text):
             pass
     # 2026/11/20：_pending 未存回合也算「舊原話」（只取回合號比這份草稿小的，重來時不跟自己的舊版比）
     try:
-        sys.path.insert(0, HERE)
-        import gm
         mm = re.search(r'^### #(\d+)', text, re.M)
         logs += gm.pending_text(before=int(mm.group(1)) if mm else None)
     except Exception:
@@ -182,11 +195,14 @@ def judgment_check(text):
                 out.append(f'[舊原話] log 裡出現過「{core}」（在「{q[:30]}」裡）：誰記得這句原話？憑什麼（L444：好不好記／隔多久／影響多大／細不細心）')
                 break
     # 2026/11/17 玩家：人物不要死板 → 有開口的人列出來，「已查」每人寫〈今天〉手上在做什麼（style〈四〉立體三題）
-    names = ['Tracey', 'Daphne', 'Greengrass', 'Pansy', 'Parkinson', 'Millicent', 'Draco', 'Malfoy', 'Blaise', 'Nott',
-             'Penelope', 'Percy', 'Roz', 'Fred', 'George', 'Lee', 'Angelina', 'Anthony', 'Michael', 'Terry', 'Padma',
-             'Lisa', 'Mandy', 'Ernie', 'Hannah', 'Susan', 'Justin', 'Harry', 'Ron', 'Hermione', 'Ginny', 'Neville',
-             'Luna', 'Hilliard', 'Eddie', 'Cedric', 'Warrington', 'Pucey', 'Snape', 'Flitwick', 'McGonagall', '麥教授',
-             'Sprout', 'Binns', 'Lockhart', 'Pince', 'Pomfrey', 'Hagrid', '海格', 'Filch', 'Peeves', 'Megan']
+    names = ['Tracey', 'Daphne', 'Greengrass', 'Astoria', 'Pansy', 'Parkinson', 'Millicent', 'Draco', 'Malfoy',
+             'Blaise', 'Nott', 'Penelope', 'Percy', 'Roz', 'Fred', 'George', 'Lee', 'Angelina', 'Anthony', 'Michael',
+             'Terry', 'Padma', 'Lisa', 'Mandy', 'Ernie', 'Hannah', 'Susan', 'Justin', 'Harry', 'Ron', 'Hermione',
+             'Ginny', 'Neville', 'Luna', 'Hilliard', 'Eddie', 'Cedric', 'Warrington', 'Pucey', 'Snape', 'Flitwick',
+             'McGonagall', '麥教授', 'Sprout', 'Binns', 'Lupin', 'Pince', 'Pomfrey', 'Hagrid', '海格', 'Filch',
+             'Peeves', 'Megan', 'Julian', 'Cordelia', '真澄', 'Aurélien', 'Hélène', 'Edmund', 'Graham', 'Linda',
+             'Sam', 'Solène', 'Pipeau', 'Odile', 'Garnier', 'Hollis', 'Wood', 'Cho', 'Agnes', 'Farley', 'Mirabel',
+             'Narcissa', 'Lucius']
     cast = []
     for para in body.split('\n'):
         if '「' in para:
@@ -214,7 +230,9 @@ GIRL_NAMES = ['Tracey', 'Davis', 'Daphne', 'Greengrass', 'Astoria', 'Pansy', 'Pa
               'Mandy', 'Hannah', 'Susan', 'Megan', 'Hermione', 'Granger', 'Ginny', 'Luna', 'Cho', 'Marietta', 'Agnes',
               'Fairweather', 'Gemma', 'Farley', 'Cassandra', 'Imogen', 'Honoria', 'Myrtle', 'McGonagall', '麥教授',
               'Sprout', 'Pomfrey', 'Pince', 'Hooch', 'Sinistra', 'Trelawney', 'Mrs. Norris', 'Cordelia', 'Celia',
-              '真澄', 'Odile', 'Solène', '媽', '奶奶', '外婆', '姊', '姐']
+              '真澄', '東雲夫人', 'Odile', 'Solène', 'Hélène', 'Linda', 'Narcissa', 'Molly', '祖母', 'Pemberton',
+              'Blanche', 'Séverine', 'Mirabel', 'Bryony', 'Glenys', 'Morag', 'Sue', 'Su', 'Harriet', 'Nicola', 'Gwen',
+              '媽', '奶奶', '外婆', '姊', '姐']
 
 def pronoun_check(text):
     out = []
