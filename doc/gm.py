@@ -9,7 +9,7 @@ HOT = ["04_state.md", "10_calendar.md", "11_now.md", "12_seeds.md", "09_ledger.m
        "02_registry.md", "01_world.md", "03_design.md", "07_pools.md", "style.md", "00_rules.md"]
 COLD = ["cold/09_ledger_done.md", "cold/calendar_done.md", "cold/know_log.md", "cold/feedback_log.md",
         "cold/04_state_v1.md", "cold/03_design_v1.md", "06_archive_y2.md", "06_archive_y1.md",
-        "08_recap_y1.md", "cold/07_pools_log.md", "cold/seeds_done.md"]
+        "08_recap_y1.md", "cold/07_pools_log.md", "cold/seeds_done.md", "cold/11_now_y2end.md"]
 # ★2026/11/23 二年級結束換檔（L582）：寫入只寫 CUR_LOG；y1、y2 凍結只查。
 # LIVE＝近期回合的上下文（brief／check_draft／rhythm 看前幾回合用），y2 留到三年級跑一陣子再拿掉。
 CUR_LOG = "05_log_y3.md"
