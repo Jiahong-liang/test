@@ -72,10 +72,13 @@ def _parse_topic_leaves(block_text, ptopics):
 
 def suggest_topics(pools_text, pdelta, cur_mode, cast, pov_name):
     """依在場人與 @模式，從 07_pools〈二～七、日常素材庫〉抽未演話題（不硬塞，純參考）。"""
+    GROUP_C = {"Roz", "爸／媽", "Ernie", "Michael", "Terry", "Anthony", "Stephen", "Padma",
+               "Lisa", "Agnes", "Robert Hilliard", "Penelope", "Luna"}
     has_ida = "Idalie" in cast
     has_dorm = has_ida and any(c in cast for c in ("Daphne", "Tracey", "Millicent"))
     has_couple = has_ida and (pov_name == "Ellery" or "Ellery" in cast)
-    if not (has_dorm or has_couple):
+    has_c = any(c in GROUP_C for c in cast) or (not has_ida and pov_name == "Ellery" and bool(cast))
+    if not (has_dorm or has_couple or has_c):
         return []
     sec_t = section_of(pools_text, "二～七、日常素材庫")
     if not sec_t:
@@ -93,12 +96,16 @@ def suggest_topics(pools_text, pdelta, cur_mode, cast, pov_name):
                 ptopics.append(re.sub(r"^\s*-\s+", "", line).strip())
     i_a = sec_t.find("**A. ")
     i_b = sec_t.find("**B. ")
+    i_c = sec_t.find("**C. ")
     blocks = []
     if has_dorm and i_a >= 0:
-        blk = sec_t[i_a:i_b] if i_b > i_a else sec_t[i_a:]
-        blocks.append(("A. Ida 寢室三人組", blk))
+        end_a = i_b if i_b > i_a else (i_c if i_c > i_a else len(sec_t))
+        blocks.append(("A. Ida 寢室三人組", sec_t[i_a:end_a]))
     if has_couple and i_b >= 0:
-        blocks.append(("B. Ellery × Ida", sec_t[i_b:]))
+        end_b = i_c if i_c > i_b else len(sec_t)
+        blocks.append(("B. Ellery × Ida", sec_t[i_b:end_b]))
+    if has_c and i_c >= 0:
+        blocks.append(("C. 雷院室友＆Marlowe 家人", sec_t[i_c:]))
     out = []
     for label, blk in blocks:
         leaves = _parse_topic_leaves(blk, ptopics)
@@ -286,6 +293,14 @@ def main():
         print("— 之後 45 天內的硬節點 —")
         for c in sorted(hard, key=lambda c: c["span"][0]):
             print("- [%s] %s（%s）%s" % (c["id"], c["when"], gm.wd(c["span"][0]), gm.clip(c["text"], 70)))
+    # 近三回合都在消排程 → 提醒留一點呼吸空間給排程外小插曲（L601）
+    cdone_t = gm.read("cold/calendar_done.md") if gm.exists("cold/calendar_done.md") else ""
+    recent_cal_rounds = set()
+    for rnum in range(max(1, last - 2), last + 1):
+        if re.search(r"☑[^\n]*#%d\b" % rnum, cdone_t) or any(v.startswith("#%d 已演" % rnum) for v in pdone.values()):
+            recent_cal_rounds.add(rnum)
+    if len(recent_cal_rounds) >= 2:
+        print("★節奏留白提醒：最近三回合有 %d 回都在消必演排程 → 這回合可放心留半場給排程外的小插曲／即興日常（別讓硬節點過期即可）。" % len(recent_cal_rounds))
 
     if a.refs:
         rows, sd = gm.ledger_rows(), gm.seeds()
