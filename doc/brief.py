@@ -1,10 +1,10 @@
 # 回合簡報：把「這一回合要看的東西」一次印出來，取代整檔讀 04／03／09。
 #
 #   python -X utf8 -I doc/brief.py                      現在＋接下來十天的排程＋節奏提醒＋抽意外
-#   python -X utf8 -I doc/brief.py --cast Idalie,Daphne,Pansy   再加：在場的人的近況、知情、人物卡、玩家回饋
+#   python -X utf8 -I doc/brief.py --cast Idalie,Daphne,Pansy [--pov Idalie]  再加：在場人近況、POV 盲區護欄、人物卡（自動算年級）、回饋
 #   python -X utf8 -I doc/brief.py --last               再加：最後一回合全文（重開時用）
 #   選項：--days N（排程往後看幾天，預設 10）  --date M/D（從哪天看起，預設＝04 的遊戲時間）
-#         --ida（抽一招 Ida 暗中出手）  --no-roll（不抽）  --refs（把三天內條目的出處原文也印出來）
+#         --pov Ellery|Idalie（本場主視角，預設 Ellery）  --ida（抽一招 Ida 暗中出手）  --no-roll（不抽）  --refs（印出處原文）
 import argparse
 import datetime as dt
 import os
@@ -354,7 +354,7 @@ def main():
         n, head, i, j = rs[-1]
         sec("最後一回合全文 #%d" % n)
         print("\n".join(lines[i:j]).rstrip())
-    print("\n（查證：python -X utf8 -I doc/q.py 關鍵字 ／ L428 ／ 種433 ／ C045 ／ #498）")
+    print("\n（查證：python -X utf8 -I doc/q.py 關鍵字 ／ L428 ／ 種433 ／ C045 ／ #498｜Idalie 側簡報加 --pov Idalie）")
     print_core_rules()
 
 

@@ -44,14 +44,16 @@ def main():
     try:
         import gm
         last = gm.last_saved()
+        cur_mode = gm.mode()
+        n_mail = len(gm.in_transit_mail())
         pend = [n for n, _, _ in gm.pending_rounds() if n > last]
     except Exception:
-        last, pend = 0, []
-    ptxt = ''
+        last, cur_mode, n_mail, pend = 0, '學期', 0, []
+    ptxt = f'\n★目前狀態：@模式 {cur_mode}｜最後存檔 #{last}｜在途信 {n_mail} 封（寫 Idalie 側簡報請加 --pov Idalie；寄／收信用 delta 的 mail+／mail-）。\n'
     if pend:
-        ptxt = (f'\n★未存回合：#{pend[0]}' + (f'–#{pend[-1]}' if len(pend) > 1 else '') +
-                f'（doc/_pending，04 還停在 #{last}）。劇情、種子、知情以 _pending 的全文和 delta 為準，不以前情摘要為準；'
-                + ('已累積 2 回合以上：玩家說「繼續」或選選項 → 先存檔（00_rules〈存檔〉）。' if len(pend) >= 2 else '') + '\n')
+        ptxt += (f'★未存回合：#{pend[0]}' + (f'–#{pend[-1]}' if len(pend) > 1 else '') +
+                 f'（doc/_pending，04 還停在 #{last}）。劇情、種子、知情以 _pending 的全文和 delta 為準，不以前情摘要為準；'
+                 + ('已累積 2 回合以上：玩家說「繼續」或選選項 → 先存檔（00_rules〈存檔〉）。' if len(pend) >= 2 else '') + '\n')
     sys.stdout.reconfigure(encoding='utf-8')
     print(f'''【霍格華茲 GM｜規則注入（SessionStart: {src}）】
 這是 hook 自動注入的，不是玩家訊息。對話剛{'被壓縮' if src == 'compact' else '開始或接續'}，前情摘要不是規則。
