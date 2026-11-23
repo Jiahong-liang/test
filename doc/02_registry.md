@@ -254,7 +254,7 @@
 
 ★★**寢室配置**：★★★★★**Idalie／Daphne／Tracey 一間**｜★Pansy／Millicent 另一間
 
-★★**二年級的立場**（2026/11/2，見 `03_design` 六-24）：Draco 對立｜Pansy 反她｜Blaise、Nott 觀望｜大部分同學反她或觀望｜十一月起 Millicent 默默靠過來（私下互相欠、不講）｜★（L580 校正）五月 Cassandra 那晚站到她身後的只有 Daphne、Tracey；Millicent 低頭摸 Pudding、沒站出來（C134 不演，L508）＝表面上還夾在中間（「床搬不走」）｜6 月底：跟 Tracey 較熟（Tracey 主動），跟 Ida 是互相還人情、沒講過心裡話
+★★**二年級的立場**（2026/11/2，見 `03_design` 六-24）：Draco 對立｜Pansy 反她｜Blaise、Nott 觀望｜Crabbe、Goyle 跟 Draco｜★（L581）**史院 1991 屆共 10 人（女 5：Idalie、Daphne、Tracey、Pansy、Millicent；男 5：Draco、Crabbe、Goyle、Blaise、Nott），不另加路人**＝同屆約一半站她、一半反她或觀望；真正多數反她的是高年級（Cassandra 那群）｜十一月起 Millicent 默默靠過來（私下互相欠、不講）｜★（L580 校正）五月 Cassandra 那晚站到她身後的只有 Daphne、Tracey；Millicent 低頭摸 Pudding、沒站出來（C134 不演，L508）＝表面上還夾在中間（「床搬不走」）｜6 月底：跟 Tracey 較熟（Tracey 主動），跟 Ida 是互相還人情、沒講過心裡話
 
 ★★★★★**而史院那邊的壓力機制是**：
 > ★**她擋得住全部的人。**
