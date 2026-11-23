@@ -13,7 +13,7 @@ MARK = re.compile(r'doc/brief\.py|Idalie|霍格華茲|de Valombre')
 
 def is_game(data):
     names = {n for n in os.listdir(ROOT) if not n.startswith('.')}
-    if names <= {'doc'}:
+    if names <= {'doc', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md'}:
         return True
     tp = data.get('transcript_path') or ''
     try:
