@@ -8,6 +8,7 @@
 import argparse
 import datetime as dt
 import os
+import random
 import re
 import subprocess
 import sys
@@ -47,6 +48,78 @@ def section_of(text, head):
     rest = text[m.end():]
     n = re.search(r"^## ", rest, re.M)
     return rest[:n.start()] if n else rest
+
+
+def _parse_topic_leaves(block_text, ptopics):
+    """從話題庫區塊（A 或 B）取出所有可抽的葉節點條目：(is_summer, is_done, text)。"""
+    lines = block_text.split("\n")
+    leaves, in_summer = [], False
+    for idx, line in enumerate(lines):
+        if re.match(r"^- ", line):
+            in_summer = ("暑假專用" in line)
+            nxt = lines[idx + 1] if idx + 1 < len(lines) else ""
+            if not re.match(r"^  - ", nxt):
+                done = ("☑" in line) or any(k in line for k in ptopics)
+                leaves.append((in_summer, done, line[2:].strip()))
+        elif re.match(r"^  - ", line):
+            body = line[4:].strip()
+            if body.startswith("（界線："):
+                continue
+            done = ("☑" in line) or any(k in line for k in ptopics)
+            leaves.append((in_summer, done, body))
+    return leaves
+
+
+def suggest_topics(pools_text, pdelta, cur_mode, cast, pov_name):
+    """依在場人與 @模式，從 07_pools〈二～七、日常素材庫〉抽未演話題（不硬塞，純參考）。"""
+    has_ida = "Idalie" in cast
+    has_dorm = has_ida and any(c in cast for c in ("Daphne", "Tracey", "Millicent"))
+    has_couple = has_ida and (pov_name == "Ellery" or "Ellery" in cast)
+    if not (has_dorm or has_couple):
+        return []
+    sec_t = section_of(pools_text, "二～七、日常素材庫")
+    if not sec_t:
+        return []
+    ptopics = []
+    for n in sorted(pdelta):
+        in_tp = False
+        for line in pdelta[n].split("\n"):
+            m = re.match(r"^([a-z_]+[+\-]?):\s*(.*)$", line)
+            if m:
+                in_tp = (m.group(1) == "topic")
+                if in_tp and m.group(2).strip():
+                    ptopics.append(m.group(2).strip())
+            elif in_tp and line.strip():
+                ptopics.append(re.sub(r"^\s*-\s+", "", line).strip())
+    i_a = sec_t.find("**A. ")
+    i_b = sec_t.find("**B. ")
+    blocks = []
+    if has_dorm and i_a >= 0:
+        blk = sec_t[i_a:i_b] if i_b > i_a else sec_t[i_a:]
+        blocks.append(("A. Ida 寢室三人組", blk))
+    if has_couple and i_b >= 0:
+        blocks.append(("B. Ellery × Ida", sec_t[i_b:]))
+    out = []
+    for label, blk in blocks:
+        leaves = _parse_topic_leaves(blk, ptopics)
+        if cur_mode == "暑假":
+            pool = [x for x in leaves if x[0]]
+            undone = [x[2] for x in pool if not x[1]]
+            if len(undone) < 2:
+                extra = [x[2] for x in leaves if not x[0] and not x[1]]
+                picks = undone + random.sample(extra, min(2 - len(undone), len(extra)))
+            else:
+                picks = random.sample(undone, 2)
+            done_cnt, tot_cnt = sum(1 for x in pool if x[1]), len(pool)
+            mode_tag = "暑假池"
+        else:
+            pool = [x for x in leaves if not x[0]]
+            undone = [x[2] for x in pool if not x[1]]
+            picks = random.sample(undone, min(2, len(undone)))
+            done_cnt, tot_cnt = sum(1 for x in pool if x[1]), len(pool)
+            mode_tag = "學期池"
+        out.append((label, mode_tag, done_cnt, tot_cnt, picks))
+    return out
 
 
 def main():
@@ -369,6 +442,16 @@ def main():
                     hits.append("%s｜%s" % (gm.clip(tag, 22), gm.clip(f.split("：", 1)[-1] if f.startswith("- ") else f, 200)))
         for h in hits[:14]:
             print("- " + h)
+        topics = suggest_topics(pools_t, pdelta, cur_mode, cast, pov_name)
+        if topics:
+            sec("順手話題參考（07_pools 未演｜氣氛合就融進聊天，不合略過、絕不硬塞；演了在 delta 寫 topic: 唯一關鍵字）")
+            for label, mode_tag, done_cnt, tot_cnt, picks in topics:
+                print("【%s｜%s已演 %d/%d 條】" % (label, mode_tag, done_cnt, tot_cnt))
+                if picks:
+                    for p in picks:
+                        print("  - " + gm.clip(p, 220))
+                else:
+                    print("  （本池未演條目已全部消化，可補新素材）")
 
     if a.last:
         n, head, i, j = rs[-1]
