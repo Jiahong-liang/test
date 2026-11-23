@@ -24,7 +24,7 @@
 #   ledger:       - 內容 | 1993-03-29 | 定案（未演） | 出處      新定案（自動給 L 編號、算星期）
 #   ledger_done: L426, L371   演完的帳本列（搬到 cold/09_ledger_done）
 #   count: 時事, 同時別處, 配角整場=雷院寢室, Idalie段, 琴房整場, 法文, 熄燈收尾      這回合有的就列
-#   accident: 2 打岔（誰插了什麼；籽：種443）      ida: 用了哪一招（怎麼用）
+#   accident: 2 打岔（誰插了什麼；籽：種443）      ida: 用了哪一招（怎麼用）     news: 106, 117（自動在 07_pools 時事池打 ☑ #N）
 #   pause+: 梗: 到何時      pause-: 梗            limit-: 常駐限制裡要刪掉的那一條的開頭幾個字（例：【冷戰】）
 #   mail+: 寄出日｜寄→收｜管道｜預計M/D到｜摘要   mail-: 關鍵字（刪掉已寄達的 @在途信 那行）
 #   feedback: 這段期間玩家的回饋（一行；通則另外手改 style.md／00_rules.md）
@@ -47,7 +47,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gm  # noqa: E402
 
 KNOWN = {"state", "options", "done", "drop", "move", "cal", "now", "rel", "know", "seeds", "close", "ledger",
-         "ledger_done", "count", "accident", "ida", "pause+", "pause-", "limit-", "mail+", "mail-", "feedback",
+         "ledger_done", "count", "accident", "ida", "news", "pause+", "pause-", "limit-", "mail+", "mail-", "feedback",
          "edit", "insert", "audit", "lesson"}
 NO_EDIT = {"05_log_y1.md", "05_log_y2.md", gm.CUR_LOG}  # log 只能由回合全文接上去
 MOVED_TO = {"10_calendar.md": "cold/calendar_done.md", "12_seeds.md": "cold/seeds_done.md", "09_ledger.md": "cold/09_ledger_done.md"}
@@ -506,8 +506,8 @@ def main():
     if done_rows:
         fs.put("cold/09_ledger_done.md", fs.get("cold/09_ledger_done.md").rstrip("\n") + "\n" + "\n".join(done_rows) + "\n")
 
-    # ---------- 07 抽用紀錄（每回合各記各的回合號）----------
-    if D("accident") or D("ida"):
+    # ---------- 07 抽用紀錄（每回合各記各的回合號）＋時事池自動打勾 ----------
+    if D("accident") or D("ida") or D("news"):
         pools = fs.get("07_pools.md").split("\n")
         for tag, n, _, d in groups:
             for key, head in (("accident", "## 八"), ("ida", "## 九")):
@@ -516,6 +516,17 @@ def main():
                 h = next(i for i, l in enumerate(pools) if l.startswith(head))
                 k = next(i for i in range(h, len(pools)) if pools[i].startswith("★**已用打勾**"))
                 pools[k] += "｜#%d %s" % (n, " ".join(d[key]))
+            if d.get("news"):
+                h10 = next((i for i, l in enumerate(pools) if l.startswith("## 十之二")), 0)
+                h11 = next((i for i in range(h10 + 1, len(pools)) if pools[i].startswith("## 十之三")), len(pools))
+                for v in d["news"]:
+                    for nid in re.findall(r"\d+", v):
+                        hit = [i for i in range(h10, h11) if re.match(r"^%s\. " % nid, pools[i])]
+                        if not hit:
+                            raise SystemExit("07_pools 時事池找不到編號 %s" % nid)
+                        if "☑" not in pools[hit[0]]:
+                            pools[hit[0]] = pools[hit[0]].rstrip() + "｜☑ #%d" % n
+                            msgs.append("時事池打勾 #%s（#%d）" % (nid, n))
         fs.put("07_pools.md", "\n".join(pools))
 
     # ---------- 04_state ----------

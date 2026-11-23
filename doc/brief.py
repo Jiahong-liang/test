@@ -131,6 +131,26 @@ def main():
             for t, arr in due_mails:
                 tag = "【已到達】" if (arr and arr <= today) else ("【快到】" if arr else "")
                 print("- %s%s" % (tag, t))
+    # ---------- 時事池補貨與過期提醒（07_pools 十之二）----------
+    pools_t = gm.read("07_pools.md")
+    sec10 = section_of(pools_t, "十之二、時事池")
+    max_stock, exp_news = None, []
+    for m_hd in re.finditer(r"^### (\d{4})\s*年\s*(\d{1,2})(?:[–\-](\d{1,2}))?\s*月", sec10, re.M):
+        yy, m2 = int(m_hd.group(1)), int(m_hd.group(3) or m_hd.group(2))
+        ld = 31 if m2 in (1, 3, 5, 7, 8, 10, 12) else (28 if m2 == 2 else 30)
+        end_d = dt.date(yy, m2, ld)
+        if max_stock is None or end_d > max_stock:
+            max_stock = end_d
+    for line in sec10.split("\n"):
+        mm = re.match(r"^(\d+)\.\s*〔時效｜(?:★)?(\d{1,2}/\d{1,2})", line)
+        if mm and "☑" not in line:
+            sp = gm.parse_when(mm.group(2))
+            if sp and sp[1] + dt.timedelta(days=14) < today:
+                exp_news.append("%s（%s）" % (mm.group(1), mm.group(2)))
+    if max_stock and (max_stock - today).days <= 25:
+        print("\n★ 時事池補貨提醒：07_pools 時事只備到 %s（距今 %d 天）→ 請列下兩個月時事給玩家討論補貨\n" % (max_stock.strftime("%Y/%m/%d"), (max_stock - today).days))
+    if exp_news:
+        print("★ 時事池過期（〔時效〕過後逾兩週未用，存檔時可下架搬冷檔）：%s" % "、".join(exp_news[:8]))
 
     # ---------- 接下來幾天 ----------
     cal_text = gm.read("10_calendar.md")
