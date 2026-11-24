@@ -1,0 +1,11 @@
+{
+  "hogwarts-gm-inject": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 -X utf8 -I ../doc/rules_inject.py --agy",
+        "timeout": 15
+      }
+    ]
+  }
+}

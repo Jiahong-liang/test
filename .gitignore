@@ -7,16 +7,18 @@
 !/CLAUDE.md
 !/GEMINI.md
 !/doc/
-# 2026/11/17：只放行 SessionStart hook 設定（規則注入，換電腦也要有）；settings.local.json 不進 git
+# 2026/11/17：只放行 SessionStart / PreInvocation hook 設定（換電腦也要有）；settings.local.json 不進 git
 !/.claude/
 /.claude/*
 !/.claude/settings.json
+!/.agents/
+/.agents/*
+!/.agents/hooks.json
 
 doc/*
 !doc/*.md
 !doc/*.py
 !doc/old3_y1_backup/
-!doc/memory_backup/
 !doc/cold/
 
 # doc 內仍排除的雜項
