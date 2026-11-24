@@ -459,6 +459,36 @@ def pronoun_check(text):
         scan(scene)
     return out
 
+def prose_metrics(text):
+    """L622：非窮舉結構指標檢查（對齊 #235/#395/#408 皇冠白話短句骨幹；乾淨稿輸出 0 行）。"""
+    out = []
+    body = prose_only(text)
+    narr_paras, sents = [], []
+    for raw in body.split('\n'):
+        st = raw.strip()
+        if not st or st.startswith(('>', '──', '〔', '---')):
+            continue
+        if '「' not in st and '」' not in st:
+            narr_paras.append(st)
+            cleaned = st
+        else:
+            cleaned = re.sub(r'「[^」]*」', '', st).strip()
+        for seg in re.split(r'[。！？]', cleaned):
+            seg = seg.strip(' ，、；：—…（）')
+            if len(seg) >= 4:
+                sents.append(seg)
+    if sents:
+        avg_s = sum(len(s) for s in sents) / len(sents)
+        if avg_s > 28.0:
+            out.append(f'[文風結構] 旁白平均句長 {avg_s:.1f} 字（皇冠／#408 基準 ≤28 字），請把逗號修飾長句拆成 15–26 字單動作短句（L622）')
+        long_s = sorted([s for s in sents if len(s) > 58], key=len, reverse=True)
+        for s in long_s[:6]:
+            out.append(f'[文風結構/長句] 旁白單句 {len(s)} 字（建議 ≤58 字拆短，L622）… {s[:36]}…')
+    long_p = sorted([p for p in narr_paras if len(p) > 120], key=len, reverse=True)
+    for p in long_p[:4]:
+        out.append(f'[文風結構/長段] 純旁白單段 {len(p)} 字（基準 ≤120 字，請拆分或改對白，L622）… {p[:36]}…')
+    return out
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__ or '用法：check_draft.py 草稿.md [輸出檔]'); sys.exit(2)
@@ -495,7 +525,7 @@ def main():
     report.append('\n'.join(hh) if hh else '無命中')
 
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
-    gg = guard(text) + world_check(text) + oil_check(text) + label_check(text) + register_check(text)
+    gg = guard(text) + world_check(text) + oil_check(text) + prose_metrics(text) + label_check(text) + register_check(text)
     # 2026/11/17（L478）：輪替／限量規則從正文自動偵測（rhythm_check.py），不靠 delta 手填
     report.append('==== 節奏與輪替（rhythm_check；〔提示〕以外的要處理，或在「已查」寫為什麼略過）====')
     report.append(run('rhythm_check.py', draft) or '無命中')
