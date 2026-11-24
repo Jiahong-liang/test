@@ -230,6 +230,20 @@ def judgment_check(text):
     if mem:
         out.append('[回想清單] 有回想／回扣的句子（「已查」要逐條寫：誰回想、記性強或弱、理由）：')
         out += ['   · ' + m for m in mem if m]
+    # L612：事實斷言提取——抓容易順手編造的背景、年表、魔杖、人際熟識度與常識句
+    facts, fseen = [], set()
+    for sent in re.split(r'(?<=[。？！」])', body):
+        s = sent.strip()
+        if not s or len(s) < 6:
+            continue
+        if re.search(r'轉去|轉學|入學|布斯巴頓|魔杖|母語|法文課|英文課|幾歲|[十兩三四五六七八九]歲|那年|調音|琴弦|你朋友|同屆|同年級|畢業|物理', s):
+            snip = s[:76]
+            if snip not in fseen and len(facts) < 8:
+                fseen.add(snip)
+                facts.append(snip)
+    if facts:
+        out.append('[事實斷言] 涉及背景／年表／人際／常識的句子（交稿前逐句核對 02_registry 與物理常識，不順手編造）：')
+        out += ['   · ' + f for f in facts]
     return out
 
 # 2026/11/19 玩家：「為什麼 idalie 又都是用第三人稱她來稱呼了 一直有這個老毛病」（style〈〇之二〉L524）

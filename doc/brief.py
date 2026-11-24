@@ -139,6 +139,8 @@ def main():
     ap.add_argument("--ida", action="store_true")
     ap.add_argument("--no-roll", action="store_true")
     ap.add_argument("--refs", action="store_true")
+    ap.add_argument("--sample", default="auto", choices=["auto", "letter", "family", "greengrass", "school", "none"],
+                    help="印一段舊 log 原文對齊語感（預設 auto 依在場人選，none 關閉）")
     a = ap.parse_args()
 
     state = gm.read("04_state.md")
@@ -445,7 +447,7 @@ def main():
                 if len(hits) >= 3:
                     break
             print("- %s｜%s" % (c, "｜".join(hits) if hits else "（最近沒出場）"))
-        sec("玩家回饋裡提到他們的話（cold/feedback_log，最新在前，最多 14 句）")
+        sec("玩家回饋裡提到他們的話（cold/feedback_log，最新在前，最多 6 句）")
         fb = gm.read("cold/feedback_log.md").split("\n")
         hits = []
         for line in reversed(fb):
@@ -455,7 +457,7 @@ def main():
             for f in line.split("｜"):
                 if any(c in f or (c == "Idalie" and "Ida" in f) for c in cast if c != "Ellery"):
                     hits.append("%s｜%s" % (gm.clip(tag, 22), gm.clip(f.split("：", 1)[-1] if f.startswith("- ") else f, 200)))
-        for h in hits[:14]:
+        for h in hits[:6]:
             print("- " + h)
         topics = suggest_topics(pools_t, pdelta, cur_mode, cast, pov_name)
         if topics:
@@ -472,8 +474,40 @@ def main():
         n, head, i, j = rs[-1]
         sec("最後一回合全文 #%d" % n)
         print("\n".join(lines[i:j]).rstrip())
+    if a.sample != "none" and (a.sample != "auto" or cast):
+        print_voice_sample(a.sample, cast, a.pov, cur_mode)
     print("\n（查證：python -X utf8 -I doc/q.py 關鍵字 ／ L428 ／ 種433 ／ C045 ／ #498｜Idalie 側簡報加 --pov Idalie）")
     print_core_rules()
+
+
+SAMPLES = {
+    "letter": ("05_log_y2.md", 3355, 3405, "#248 書信＋拆信語感"),
+    "family": ("05_log_y2.md", 22830, 22890, "#395 劍橋家庭與鄰居白描"),
+    "greengrass": ("05_log_y2.md", 1790, 1845, "#235 Greengrass 家與騎馬白描"),
+    "school": ("05_log_y2.md", 118456, 118510, "#649 群戲短對白與平實口氣"),
+}
+
+
+def print_voice_sample(kind, cast, pov, cur_mode):
+    """L612：直接印一段同類型舊 log 原文對齊白描手感，比堆規則有效。"""
+    if kind == "auto":
+        cset = set(cast)
+        if pov == "Idalie" or cset & {"Daphne", "Astoria", "Hélène", "Edmund"}:
+            kind = "greengrass" if cur_mode == "暑假" else "school"
+        elif cset & {"爸／媽", "Roz"}:
+            kind = "family"
+        elif cur_mode == "暑假":
+            kind = "letter"
+        else:
+            kind = "school"
+    fname, s_ln, e_ln, label = SAMPLES[kind]
+    if not gm.exists(fname):
+        return
+    ls = gm.read(fname).split("\n")
+    excerpt = "\n".join(ls[s_ln - 1:min(e_ln, len(ls))]).strip()
+    if excerpt:
+        sec("語感對照範本（%s｜動筆前掃一遍，抓平實白描、不抄句子）" % label)
+        print(excerpt)
 
 
 def core_rules_text():
