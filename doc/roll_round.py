@@ -145,7 +145,7 @@ INTERLUDES_SUMMER = [
     "順手帶一句背景色（外面新聞半句、收音機歌聲、長輩客套話），點到就收",
     "突然發現一個小小的成長／身體變化（袖子短、破音、長高、練琴手感）順口帶過",
     "寫信寫到一半卡住／刪掉重寫，或跟身邊人聊起剛收到的遠方朋友八卦",
-    "家裡或借住處的動物／小精靈（Brioche、Pudding、Cassis、Pipeau）順手冒出來干擾一下",
+    "家裡或借住處的動物／小精靈（Brioche、Cassis、Pipeau、鄰居或街上的狗）順手冒出來干擾一下",
 ]
 
 
@@ -195,6 +195,8 @@ def main():
         print(f"上一回合（#{last_round}）是 {last} {types.get(last, ('?',))[0]} → 這回合排除")
     if pick is not None:
         print(f"抽到：{pick} {types[pick][0]}（{types[pick][1]}）")
+        if pick == 8:
+            print("★動物偏好（L617）：GM 自創動物一律不出貓、優先用狗（或貓頭鷹／馬等）；原作既有貓僅於必要時帶過。")
         if ex and cur_mode != "暑假":
             for part in ex.split("｜"):
                 if part.startswith(str(pick)):

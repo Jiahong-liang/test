@@ -422,13 +422,16 @@ def main():
             return (" 〔今年：%s〕" % gm.cohort_grade(int(m_en.group(1)))) if m_en else ""
         # L614：展開複合稱呼，並相容 | ★**名字** 表格列（原正規式漏掉所有家族與配角卡）
         EXP = {"爸／媽": ["Julian", "Cordelia"], "Graham／Linda": ["Graham", "Linda"],
-               "Roz": ["Roz", "Rosalind"], "Fred、George": ["Fred", "George"]}
+               "Roz": ["Roz", "Rosalind"], "Fred、George": ["Fred", "George"],
+               "真澄": ["真澄", "東雲真澄"], "麥教授": ["麥教授", "McGonagall"]}
         card_keys = []
         for c in cast + ["Ellery"]:
             card_keys.extend(EXP.get(c, [c]))
         NON_PERSON = {"外型", "杖", "頭髮", "香味", "經痛", "隨身", "身高", "房子", "人情", "立場",
                       "家裡", "鉤子", "寒假", "睡覺會打呼", "喃喃自語＝法文", "代理行的人（用法）", "大人", "群眾", "其他"}
-        for line in reg.split("\n"):
+        voice_sec = section_of(reg, "〇之四、人設語氣與對象切換表")
+        reg_cards = reg.replace(voice_sec, "") if voice_sec else reg
+        for line in reg_cards.split("\n"):
             hm = re.match(r"^\| ★*\*\*(.+?)\*\*", line)
             if not hm:
                 continue
@@ -440,7 +443,7 @@ def main():
         # 2026/11/16：配角的卡在 02 是條列格式（- ★**Lisa Turpin**：…），以前漏印 → Lisa 只會畫畫
         minor = [c for c in cast if c not in ("Ellery", "Idalie")]
         got = {}
-        for line in reg.split("\n"):
+        for line in reg_cards.split("\n"):
             hm = re.match(r"^- ★*\*\*(.+?)\*\*", line)
             if not hm:
                 continue
@@ -450,6 +453,25 @@ def main():
                     got[c] = got.get(c, 0) + 1
                     print(gm.clip(line, 700) + _grade_hint(line))
                     break
+        # L617：依在場人自動載入〈〇之四、人設語氣與對象切換表〉，寫前直接對照身分×年紀×說話對象
+        if voice_sec:
+            staff_keys = {"麥教授", "McGonagall", "Snape", "Flitwick", "Lupin",
+                          "Hilliard", "Robert Hilliard", "Percy", "Penelope"}
+            v_rows = []
+            for line in voice_sec.split("\n"):
+                hm = re.match(r"^\| \*\*(.+?)\*\*", line)
+                if not hm:
+                    continue
+                label = hm.group(1).strip()
+                hit = any((len(k) >= 2 and (k == label or k in label or label in k)) for k in card_keys)
+                if not hit and label == "師長與級長" and (set(card_keys) & staff_keys):
+                    hit = True
+                if hit:
+                    v_rows.append(line)
+            if v_rows:
+                sec("在場的人：語氣與對象切換（02_registry 〇之四｜按人設×年紀×對象切，不混為一談）")
+                for r in v_rows:
+                    print(r)
         # 2026/11/16：最近三次出場做了什麼（避免同一個人每次都做同一件事）
         sec("在場的人：最近三次出場（同樣的動作／說法／互動類型別再用）")
         lines_l, rs_l = gm.rounds(pending=True)
@@ -547,7 +569,7 @@ def core_rules_text():
     keep = []
     # 2026/11/17 玩家：「人物不能都一直願意或有時間服務我們」→ 加 場景要換／找人可能撲空、不要什麼都太順
     for pat in (r"立體", r"NPC 不是話題鸚鵡", r"場景要換、找人可能撲空", r"不要什麼都太順",
-                r"\*\*Ellery × Idalie\*\*", r"記性強弱看四件事"):
+                r"\*\*Ellery × Idalie\*\*", r"記性強弱看四件事", r"動物偏好"):
         m = re.search(r"^- .*%s.*$" % pat, st, re.M)
         if m:
             keep.append(m.group(0))

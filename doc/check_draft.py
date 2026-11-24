@@ -33,7 +33,14 @@ CN_WORDS = ['挺', '瞧', '咱們', '玩意兒', '撂', '蔫', '嘟囔', '巴巴
             '老夫人', '身子骨', '晦氣', '痛快', '得很', '倒還好', '倒是', '老糊塗', '哎呀', '麻袋',
             '苦巴巴', '硬朗', '嘮叨', '琢磨', '折騰', '摳門', '壓根', '估摸', '磨嘰', '消停', '得瑟',
             '夠嗆', '一五一十', '下午好', '早上好', '晚上好', '裡間', '丫頭', '咯噔', '上頭', '下頭',
-            '吃過午飯', '光顧著', '扯著嗓門', '兄妹']
+            '吃過午飯', '光顧著', '扯著嗓門', '兄妹',
+            # L617：台灣日常口語補漏
+            '早飯', '午飯', '晚飯', '行啊', '成吧', '沒準', '得了吧', '可不是嘛',
+            '哪兒', '這會兒', '那會兒', '一會兒', '別介', '聽到了沒', '大叔']
+
+MODERN_SLANG = ['笑死', '傻眼', '超扯', '太扯', '超狂', '好扯', '破防', '躺平', '扯爆', '爽爆',
+                '誇張死', '無言', '太神了', '超爽', '賊笑', '欠揍', '笑到飆淚', '笑到拍桌',
+                '驚天動地', '氣急敗壞', '哭笑不得']
 
 
 def guard(text):
@@ -87,6 +94,27 @@ def guard(text):
     for w in CN_WORDS:
         for k in re.finditer(w, body):
             out.append(f'[用語] {w} … {ctx(k, body)}')
+    for k in re.finditer(r'吃過(?:早餐|午餐|晚餐|早飯|午飯|晚飯|蛋糕|點心|東西|飯)', body):
+        out.append(f'[用語] {k.group(0)}（台灣習慣講「吃完…」） … {ctx(k, body)}')
+    for w in MODERN_SLANG:
+        for k in re.finditer(w, body):
+            out.append(f'[時代/隨便] {w}（L610/L617：禁現代網路詞與過油浮誇詞） … {ctx(k, body)}')
+    for k in re.finditer(r'？！|！？', body):
+        out.append(f'[標點/口氣] 避免「{k.group(0)}」連用（動畫字幕感，改用句長或停頓） … {ctx(k, body)}')
+    for k in re.finditer(r'(?:兩|三|四|幾)個人(?:幾乎)?同時(?:抬頭|轉頭|看|停|站|開口)', body):
+        out.append(f'[行為/同步] 避免多人舞台同步動作（{k.group(0)}），改拆寫各人反應 … {ctx(k, body)}')
+    for k in re.finditer(r'「[^」]{14,}(?:的時候，)?可不可以[^」]{4,}」', body):
+        out.append(f'[句型/翻譯腔] 過長完整請求句，改照台灣日常口語切短、先講事再問好不好 … {k.group(0)[:46]}')
+    # L617：GM 自創動物不出貓、優先用狗（同行視窗內自動放行貓頭鷹、抱貓女巫與原作既有貓）
+    for k in re.finditer(r'貓(?!頭鷹)', body):
+        ls = body.rfind('\n', 0, k.start()) + 1
+        le = body.find('\n', k.end())
+        if le == -1:
+            le = len(body)
+        win = body[max(ls, k.start() - 28):min(le, k.end() + 28)]
+        if re.search(r'抱貓女巫|Mrs\.?\s*Norris|Norris|Pudding|Crookshanks|歪腿|化獸師|麥教授', win):
+            continue
+        out.append(f'[動物偏好] 出現非原作貓（{ctx(k, body)}）→ L617：GM 自創動物不出貓、優先用狗（原作既有貓不動）')
     # 2026/11/24 玩家（L608）：純血巫師宅邸／Idalie 段與學期城堡不可誤寫麻瓜電器與現代麻瓜郵件（電風扇、檯燈、航空信等）
     for sec in re.split(r'\n(?=── )', body):
         head = sec.splitlines()[0] if sec.splitlines() else ''
@@ -146,6 +174,94 @@ def label_check(text):
             who = names.split('|')[0]
             out.append(f'[招牌動作] {who}：這回合用了「{"、".join(sorted(used))}」，最近三次出場也用過 → {"；".join(rep)}（換一種他今天會做的事）')
     return out
+
+
+# L617：人設×年紀×對象語氣守門——從對白歸屬自動檢查克制長輩／貴族／克制同輩是否誤用輕浮語氣詞或驚嘆號
+TIER1_SPEAKERS = [
+    '東雲真澄', '東雲夫人', '真澄', 'Aurélien', 'Cordelia', 'Edmund', 'Odile', 'Hollis', 'Garnier',
+    'Snape', 'McGonagall', '麥教授', 'Flitwick', 'Lupin', 'Pince', 'Pomfrey', 'Hilliard', 'Percy',
+    'Armand', 'Mirabel', 'Cassandra', 'Narcissa', 'Lucius', '鄧不利多',
+]
+TIER2_SPEAKERS = ['Daphne', 'Greengrass', 'Anthony', 'Terry', 'Millicent']
+ALL_SPEAKERS = sorted(
+    TIER1_SPEAKERS + TIER2_SPEAKERS + [
+        'Idalie', 'Ida', 'Ellery', 'Tracey', 'Astoria', 'Roz', 'Julian', 'Hélène', 'Graham', 'Linda',
+        'Sam', 'Solène', 'Michael', 'Harry', 'Ron', 'Hermione', 'Draco', 'Malfoy', 'Pansy', 'Parkinson',
+        'Neville', 'Luna', 'Ernie', 'Justin', 'Hannah', 'Susan', 'Fred', 'George', 'Wood', 'Penelope',
+        'Cedric', 'Eddie', 'Padma', 'Lisa', 'Mandy', 'Pemberton', '媽', '爸', '我',
+    ],
+    key=len, reverse=True,
+)
+_SPK_PAT = re.compile('|'.join(re.escape(n) for n in ALL_SPEAKERS))
+_OBJ_PAT = re.compile(
+    r'(?:對|跟|向|朝|往|看著|看向|看了一眼|瞄了一眼|盯著|問|遞給|塞給|推給|交給|拿給|留給|寄給|寫給|給|'
+    r'拉著|拍著|指著|落在|轉向|瞄向|抱住|替|幫|叫|喊|不等|等)'
+    r'(?:了)?(?:一聲|一下|一眼)?\s*(?:' + '|'.join(re.escape(n) for n in ALL_SPEAKERS if n != '我') + r')(?:\s*(?:身上|那邊|臉上|這邊|手裡|身邊|旁邊|說|問))?'
+)
+
+
+def _find_speaker(seg, prefer_first=True):
+    cleaned = _OBJ_PAT.sub(' ', seg)
+    ms = list(_SPK_PAT.finditer(cleaned))
+    if not ms:
+        return None
+    return ms[0].group(0) if prefer_first else ms[-1].group(0)
+
+
+def register_check(text):
+    """機械偵測長輩／名門／克制同輩的對白是否誤用過軟或輕浮語氣詞（L617）。只提示，逐條判斷。"""
+    body = prose_only(text)
+    out = []
+    t1_set, t2_set = set(TIER1_SPEAKERS), set(TIER2_SPEAKERS)
+    for line in body.split('\n'):
+        if '「' not in line:
+            continue
+        spans = [(m.start(), m.end(), m.group(1)) for m in re.finditer(r'「([^」]+)」', line)]
+        prev_e, last_spk = 0, None
+        for idx, (s, e, q) in enumerate(spans):
+            nxt_s = spans[idx + 1][0] if idx + 1 < len(spans) else len(line)
+            before = line[prev_e:s]
+            after = line[e:min(nxt_s, e + 24)]
+            after_cut = re.split(r'[。！？]', after)[0]
+            spk = None
+            # 1) 前置冒號歸屬最明確（X說：「……」，不被後文「說完不等Y點頭」誤搶）
+            if before.rstrip().endswith('：'):
+                b_tail = before.split('。')[-1]
+                spk = _find_speaker(b_tail, prefer_first=False)
+            # 2) 後置動作歸屬：「……」Daphne 在旁邊說 / 「……，」真澄說，「……」
+            if not spk and after_cut:
+                spk = _find_speaker(after_cut, prefer_first=True)
+            # 3) 無冒號的前置歸屬：真澄看了一眼，「……」
+            if not spk and before.strip():
+                b_tail = before.split('。')[-1]
+                spk = _find_speaker(b_tail, prefer_first=False)
+            # 4) 分段對白續句：「前半，」說話者說，「後半。」
+            if not spk and prev_e > 0 and last_spk and re.match(r'^[^。！？]{0,20}[，：]\s*$', before):
+                spk = last_spk
+            prev_e = e
+            if spk:
+                last_spk = spk
+            if not spk:
+                continue
+            if spk in t1_set:
+                parts = re.findall(r'[啦喔耶欸齁咧嘛](?=[。！？…，、]|$)', q)
+                if re.match(r'^欸[，、\s]', q):
+                    parts.append('欸')
+                if parts:
+                    out.append(f'[語氣人設] {spk}（長輩／名門／師長）對白出現輕浮語氣詞「{"、".join(parts)}」…「{q[:32]}」')
+                if '！' in q:
+                    out.append(f'[語氣人設] {spk}（長輩／名門／師長）對白出現「！」請確認是否符合情境 …「{q[:32]}」')
+            elif spk in t2_set:
+                parts = re.findall(r'[喔啦耶欸齁咧](?=[。！？…，、]|$)', q)
+                if re.match(r'^欸[，、\s]', q):
+                    parts.append('欸')
+                if parts:
+                    out.append(f'[語氣人設] {spk}（克制同輩）對白出現「{"、".join(parts)}」請確認對象與場合（除極罕見刻意鬧人外不用）…「{q[:32]}」')
+            elif spk in ('Idalie', 'Ida'):
+                parts = re.findall(r'[喔啦耶欸齁咧](?=[。！？…，、]|$)', q)
+                if parts:
+                    out.append(f'[語氣人設] Idalie 對白出現「{"、".join(parts)}」：僅私下對 Ellery／Tracey 偶爾可用，人前與對長輩一律句號收 …「{q[:32]}」')
+    return out[:25]
 
 
 
@@ -339,7 +455,7 @@ def main():
     report.append('\n'.join(hh) if hh else '無命中')
 
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
-    gg = guard(text) + label_check(text)
+    gg = guard(text) + label_check(text) + register_check(text)
     # 2026/11/17（L478）：輪替／限量規則從正文自動偵測（rhythm_check.py），不靠 delta 手填
     report.append('==== 節奏與輪替（rhythm_check；〔提示〕以外的要處理，或在「已查」寫為什麼略過）====')
     report.append(run('rhythm_check.py', draft) or '無命中')
