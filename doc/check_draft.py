@@ -87,6 +87,13 @@ def guard(text):
     for w in CN_WORDS:
         for k in re.finditer(w, body):
             out.append(f'[用語] {w} … {ctx(k, body)}')
+    # 2026/11/24 玩家（L608）：純血巫師宅邸／Idalie 段與學期城堡不可誤寫麻瓜電器與現代麻瓜郵件（電風扇、檯燈、航空信等）
+    for sec in re.split(r'\n(?=── )', body):
+        head = sec.splitlines()[0] if sec.splitlines() else ''
+        is_wiz = bool(re.search(r'^── (?:Idalie|Daphne)｜', head)) or (cur_mode != '暑假' and not re.search(r'劍橋|麻瓜|唱片行', head))
+        if is_wiz and not re.search(r'麻瓜街|倫敦街|唱片行|Half Note', head):
+            for k in re.finditer(r'電風扇|冷氣|檯燈|插座|冰箱|微波爐|吹風機|洗衣機|航空信|電燈', sec):
+                out.append(f'[世界觀] 巫師場景出現麻瓜物件「{k.group(0)}」（若為麻瓜出身者刻意帶來或出門到麻瓜界才略過） … {ctx(k, sec)}')
     return out[:40]
 
 
