@@ -138,6 +138,7 @@ def main():
     ap.add_argument("--last", action="store_true")
     ap.add_argument("--ida", action="store_true")
     ap.add_argument("--no-roll", action="store_true")
+    ap.add_argument("--no-rules", action="store_true", help="略過尾端規則摘錄")
     ap.add_argument("--refs", action="store_true")
     ap.add_argument("--sample", default="auto", choices=["auto", "letter", "family", "greengrass", "school", "none"],
                     help="印一段舊 log 原文對齊語感（預設 auto 依在場人選，none 關閉）")
@@ -158,6 +159,10 @@ def main():
 
     sec("現在（04_state）")
     body = state.split("## 存檔點", 1)[1] if "## 存檔點" in state else state
+    if pend:
+        # L614：有未存回合時，04_state 的舊〈現在〉與〈待選〉已被 _pending 取代，隱藏免干擾
+        body = re.sub(r"\n## 現在\n.*?(?=\n## )", "\n（舊〈現在〉已由下方未存回合取代）\n", body, flags=re.S)
+        body = re.sub(r"\n## 待選[^\n]*\n.*?(?=\n## )", "\n", body, flags=re.S)
     print("## 存檔點" + body.rstrip())
     if pend:
         sec("★未存回合（doc/_pending｜04 還停在 #%d，下面以未存回合為準）" % last)
@@ -400,9 +405,10 @@ def main():
             others = [c for c in cast if c not in ("Ellery", "Idalie")]
             is_blind = len(cells) > 3 and (pov_name in cells[3] or (pov_name == "Idalie" and "Ida" in cells[3]))
             touches_cast = any(c in line or (c == "Idalie" and "Ida" in line) for c in cast)
+            is_public_done = len(cells) > 2 and "全校" in cells[2] and not is_blind
             if is_blind and touches_cast:
                 pov_blind.append(gm.clip(line, 300))
-            elif any(c in line for c in others) or ("Idalie" in cast and len(cells) > 3 and "Ellery" in cells[3]):
+            elif not is_public_done and any(c in line for c in others):
                 cast_rows.append(gm.clip(line, 300))
         if pov_blind:
             print("【POV 護欄｜%s 不知道（玩家看過也不能露口風）】" % pov_name)
@@ -414,10 +420,23 @@ def main():
         def _grade_hint(line):
             m_en = re.search(r"(19[89]\d)\s*入學", line)
             return (" 〔今年：%s〕" % gm.cohort_grade(int(m_en.group(1)))) if m_en else ""
+        # L614：展開複合稱呼，並相容 | ★**名字** 表格列（原正規式漏掉所有家族與配角卡）
+        EXP = {"爸／媽": ["Julian", "Cordelia"], "Graham／Linda": ["Graham", "Linda"],
+               "Roz": ["Roz", "Rosalind"], "Fred、George": ["Fred", "George"]}
+        card_keys = []
+        for c in cast + ["Ellery"]:
+            card_keys.extend(EXP.get(c, [c]))
+        NON_PERSON = {"外型", "杖", "頭髮", "香味", "經痛", "隨身", "身高", "房子", "人情", "立場",
+                      "家裡", "鉤子", "寒假", "睡覺會打呼", "喃喃自語＝法文", "代理行的人（用法）", "大人", "群眾", "其他"}
         for line in reg.split("\n"):
-            hm = re.match(r"^\| \*\*(.+?)\*\*", line)
-            if hm and any(c == hm.group(1).strip() or hm.group(1).strip() in c for c in cast + ["Ellery"]):
-                print(gm.clip(line, 700) + _grade_hint(line))
+            hm = re.match(r"^\| ★*\*\*(.+?)\*\*", line)
+            if not hm:
+                continue
+            label = hm.group(1).strip()
+            if label in NON_PERSON:
+                continue
+            if any((len(k) >= 2 and (k == label or k in label or label in k)) for k in card_keys):
+                print(gm.clip(line, 900) + _grade_hint(line))
         # 2026/11/16：配角的卡在 02 是條列格式（- ★**Lisa Turpin**：…），以前漏印 → Lisa 只會畫畫
         minor = [c for c in cast if c not in ("Ellery", "Idalie")]
         got = {}
@@ -477,7 +496,8 @@ def main():
     if a.sample != "none" and (a.sample != "auto" or cast):
         print_voice_sample(a.sample, cast, a.pov, cur_mode)
     print("\n（查證：python -X utf8 -I doc/q.py 關鍵字 ／ L428 ／ 種433 ／ C045 ／ #498｜Idalie 側簡報加 --pov Idalie）")
-    print_core_rules()
+    if not a.no_rules:
+        print_core_rules()
 
 
 SAMPLES = {
