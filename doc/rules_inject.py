@@ -7,6 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MARK = re.compile(r'doc/brief\.py|Idalie|霍格華茲|de Valombre|Ellery')
 AGY_TRIGGER = re.compile(r'繼續之前進度|繼續進度|從上次繼續|霍格華茲|Idalie|Ellery|de Valombre|跑戲|開局|劇情|存檔|#[0-9]{3}')
+AGY_RESUME = re.compile(r'繼續之前進度|繼續進度|從上次繼續|重新開局')
 
 
 def is_pure_game_repo():
@@ -16,13 +17,17 @@ def is_pure_game_repo():
 
 def is_game(data, agy_mode=False):
     if agy_mode:
-        # Antigravity PreInvocation：只在首輪（invocationNum == 1）且為遊戲口令或純遊戲 repo 時注入，不打擾工作對話
+        # Antigravity PreInvocation：invocationNum 是「本回合第幾次呼叫模型」，initialNumSteps 才是整個 session 累積步數
         if data.get('invocationNum', 1) != 1:
             return False
-        if is_pure_game_repo():
-            return True
         user_txt = data.get('lastUserInput') or ''
-        return bool(AGY_TRIGGER.search(user_txt))
+        # 情況 A：玩家明確喊重開／接續口令（新 session 或壓縮後都有效）
+        if AGY_RESUME.search(user_txt):
+            return True
+        # 情況 B：全新 session 首輪（initialNumSteps <= 5）且為純遊戲 repo 或帶遊戲字眼；對話中段講「存檔／Idalie」不重複洗版
+        if data.get('initialNumSteps', 0) <= 5:
+            return is_pure_game_repo() or bool(AGY_TRIGGER.search(user_txt))
+        return False
     if is_pure_game_repo():
         return True
     tp = data.get('transcript_path') or data.get('transcriptPath') or ''
