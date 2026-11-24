@@ -18,7 +18,7 @@
 ## 現在
 - 遊戲時間：1993/7/29（四）傍晚・倫敦街頭（de Valombre 家黑色私家車正接 Idalie 回倫敦大宅，並送 Daphne、Astoria 回 Hertfordshire；劍橋端停在 7/29 上午寄出信並託爸代投 Harry 生日卡後）
 - 地點：倫敦 Islington 往郊區大宅的黑色私家車後座（Idalie 提著裝有爵士帶、《Pablo Honey》與〈Take Five〉手寫譜的牛皮紙袋）；劍橋端在二樓房間／玄關
-- 手上的事：7/29 上午 Ellery 寫完逃獄後刻意縮短的回信（藏變聲與媽失控）交 Brioche 飛倫敦（mail+），並託上班的爸順路投寄 Harry 生日卡（鋪 C921）；7/28 晚 Greengrass 家因逃獄原欲取消倫敦行，7/29 晨真澄親自呼嚕網接人（提 Aurélien 不滿英國治安，鋪 L588）並拍板派 de Valombre 黑車點對點送赴 The Half Note（完 C914）：店內逃犯氣氛緊繃（Graham 查後門、擦杯不語）、一整個巧克力蛋糕、CK 廣告（種346）、Astoria 揭穿 Suede（L275）、Bowie（L435）、Idalie 自買《Pablo Honey》（L434②）與爵士帶、兩手彈〈Waltz for Debby〉獲 Graham 給〈Take Five〉譜（種480），傍晚由黑車直接接回倫敦大宅
+- 手上的事：7/29 上午 Ellery 寫完逃獄後刻意縮短的回信（藏變聲與媽失控）交 Brioche 飛倫敦（mail+），並託上班的爸順路投寄 Harry 生日卡（鋪 C921）；7/28 晚 Greengrass 家因逃獄原欲取消倫敦行，7/29 晨真澄親自呼嚕網接人（提 Aurélien 不滿英國治安，鋪 L588）並拍板派 de Valombre 黑車點對點送赴 The Half Note（完 C914）：店內逃犯氣氛緊繃（Graham 查後門、擦杯不語）、一整顆巧克力蛋糕、CK 廣告（種346）、Astoria 揭穿 Suede（L275）、Bowie（L435）、Idalie 自買《Pablo Honey》（L434②）與爵士帶、兩手彈〈Waltz for Debby〉獲 Graham 給〈Take Five〉譜（種480），傍晚由黑車直接接回倫敦大宅
 - 接下來：7/31（六）女貞路四號收 Harry 生日卡（收 C921）→ 8/1–8/10 Idalie 回倫敦廢寢忘食練琴作曲＋Aurélien 私信布斯巴頓與英法小報第三波跨海傳法國（C209）｜8 月〔同時・別處〕鄧不利多請 Lupin（C909）｜8/14 強制中斷討論三年級規劃
 - 口袋：錢袋、龍皮手套、外公送的舊黃銅指南針；抽屜裡收著兩份圈滿錯字的小報、Idalie 暑假兩封回信（Harry 帆船卡已交爸投寄）；深藍窄銅條紋領帶掛在椅背上
 - 他不知道：Idalie 因 Sirius Black 逃獄被真澄提早從 Greengrass 家接回倫敦，且坐黑車去過 The Half Note（收了爵士帶、《Pablo Honey》與 Graham 的〈Take Five〉譜，Suede 已被 Astoria 揭穿）；Brioche 正飛去倫敦送他 7/29 的短回信；Peter 其實就是還活著的 Peter Pettigrew
@@ -74,7 +74,7 @@
 @上次 琴房整場: #630
 @上次 法文: #662
 @上次 熄燈收尾: #662
-@上次 意外: #665 8 動物亂入（隔壁麵包店胖橘白花貓 Marmalade 溜進 The Half …
+@上次 意外: #665 8 動物亂入（隔壁麵包店矮腳胖老狗 Biscuit 溜進 The Half …
 @上次 Ida出手: #657 無
 @上次 不談兩人: #662
 @上次 寢室: #630 無
