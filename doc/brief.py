@@ -544,15 +544,18 @@ SAMPLES = {
     "letter": ("05_log_y2.md", 3355, 3405, "#248 書信＋拆信語感"),
     "family": ("05_log_y2.md", 22830, 22890, "#395 劍橋家庭與鄰居白描"),
     "greengrass": ("05_log_y2.md", 1790, 1845, "#235 Greengrass 家與騎馬白描"),
+    "london_home": ("05_log_y2.md", 28035, 28105, "#408 倫敦 de Valombre 家平實白描"),
     "school": ("05_log_y2.md", 118456, 118510, "#649 群戲短對白與平實口氣"),
 }
 
 
 def print_voice_sample(kind, cast, pov, cur_mode):
-    """L612：直接印一段同類型舊 log 原文對齊白描手感，比堆規則有效。"""
+    """L612/L621：直接印一段同類型舊 log 原文對齊白描手感，比堆規則有效。"""
     if kind == "auto":
         cset = set(cast)
-        if pov == "Idalie" or cset & {"Daphne", "Astoria", "Hélène", "Edmund"}:
+        if cset & {"Aurélien", "真澄", "東雲真澄", "Pipeau", "Odile", "Hollis"}:
+            kind = "london_home"
+        elif pov == "Idalie" or cset & {"Daphne", "Astoria", "Hélène", "Edmund"}:
             kind = "greengrass" if cur_mode == "暑假" else "school"
         elif cset & {"爸／媽", "Roz"}:
             kind = "family"
@@ -575,7 +578,7 @@ def core_rules_text():
     來源是 style.md 原文，改規則只改 style.md。rules_inject.py（SessionStart hook）也用這個。"""
     st = gm.read("style.md")
     parts = []
-    for head in ("一、最優先", "三、對白"):
+    for head in ("一、最優先", "二、文風基準", "三、對白"):
         body = section_of(st, head).strip()
         if body:
             parts.append("## " + head + "\n" + body)

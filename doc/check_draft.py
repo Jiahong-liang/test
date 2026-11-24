@@ -143,6 +143,28 @@ def world_check(text):
     return out[:20]
 
 
+def oil_check(text):
+    """L621：言情小說腔／古裝貴族腔獨立守門（與 guard／world_check 分離，互不截斷排擠）。"""
+    body = prose_only(text)
+    out = []
+
+    def ctx(m, src):
+        return src[max(0, m.start() - 12):min(len(src), m.end() + 12)].replace('\n', ' ')
+
+    oil_pat = (
+        r'眼眸|臉龐|冷峻|清冷|白皙的|修長[^。，\n]{0,4}影|儀態(?:端正|沉穩|優雅)|優雅地|從容地|沉穩地|'
+        r'頷首|欠身|眉頭[^。，\n]{0,4}蹙|眉心[^。，\n]{0,4}(?:蹙|鎖)|神色沉靜|奇異的?溫度|孤獨感|'
+        r'嚴絲合縫|一如既往|波瀾|端詳|撲面而來|亮澄澄|低沉平緩|微涼潮氣|垂墜俐落|氣質比'
+    )
+    for k in re.finditer(oil_pat, body):
+        out.append(f'[油膩/言情貴族腔] 「{k.group(0)}」（L621：改用 #408/#235 平實白描動作，去言情／古裝形容詞） … {ctx(k, body)}')
+    for k in re.finditer(r'「[^」]*公爵(?!夫人)[^」]*」', body):
+        if re.search(r'報紙|社交版|週刊|頭銜', k.group(0)):
+            continue
+        out.append(f'[油膩/言情貴族腔] 對白直呼「公爵」（1993 現代世家辦公／熟客改叫 de Valombre 先生或姓氏） … {k.group(0)[:46]}')
+    return out[:20]
+
+
 # 2026/11/16 玩家：「Lisa 不要只會畫圖」→ 招牌動作檢查。
 # 同一段裡「人名＋招牌動作」同時出現，又在那個人最近三次出場用過 → 提示換一種。
 # 名單是機械用的，不是規則；人物多了自己加。
@@ -473,7 +495,7 @@ def main():
     report.append('\n'.join(hh) if hh else '無命中')
 
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
-    gg = guard(text) + world_check(text) + label_check(text) + register_check(text)
+    gg = guard(text) + world_check(text) + oil_check(text) + label_check(text) + register_check(text)
     # 2026/11/17（L478）：輪替／限量規則從正文自動偵測（rhythm_check.py），不靠 delta 手填
     report.append('==== 節奏與輪替（rhythm_check；〔提示〕以外的要處理，或在「已查」寫為什麼略過）====')
     report.append(run('rhythm_check.py', draft) or '無命中')
