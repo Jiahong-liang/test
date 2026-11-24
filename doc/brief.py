@@ -472,6 +472,24 @@ def main():
                 sec("在場的人：語氣與對象切換（02_registry 〇之四｜按人設×年紀×對象切，不混為一談）")
                 for r in v_rows:
                     print(r)
+        # L619：依在場人自動附帶 1–3 行「出身與場域常識提醒」（單一來源見 01_world 七之二），不膨脹規則、不排擠他項
+        c_all = set(card_keys)
+        bg_hints = []
+        if c_all & {"Idalie", "Daphne", "Astoria", "真澄", "東雲真澄", "Aurélien", "Hélène", "Edmund",
+                    "Draco", "Pansy", "Lucius", "Narcissa", "Odile", "Hollis", "Garnier", "Solène", "Armand", "Ernie"}:
+            bg_hints.append("- 【純血宅／純血巫師】小精靈與魔法家務、油燈蠟燭、貓頭鷹呼嚕網；無電器耗材／開關插頭／麻瓜郵局公車與名牌衣價直覺（Ida 僅知卡帶幾鎊）。")
+        if c_all & {"Julian", "Cordelia", "Roz", "Rosalind", "Pemberton"}:
+            bg_hints.append("- 【Marlowe 家（L605）】除呼嚕網與緊急防護外走麻瓜日常不用魔法；Julian 知情仍用麻瓜框架看世界，Pemberton 太太會腦補成劍橋實驗。")
+        if c_all & {"Tracey", "Graham", "Linda", "Sam"}:
+            bg_hints.append("- 【Davis 家／半血】店與家全麻瓜日常（收銀機、電視、黑膠）；Linda／Sam 用麻瓜框架看事；Tracey 11 歲才進魔法界，對純血禮數與家族史有盲區。")
+        if c_all & {"Ron", "Ginny", "Fred", "George", "Percy", "Molly", "Arthur"}:
+            bg_hints.append("- 【Weasley 家】全屋魔法主導；對麻瓜日常好奇但常搞錯細節（電話、郵票、英鎊面額）。")
+        if c_all & {"Hermione", "Justin", "Colin", "Dean", "Lisa"}:
+            bg_hints.append("- 【麻瓜出身】習慣麻瓜邏輯思考；對巫師老規矩、純血階級與不寫下來的忌諱常沒概念。")
+        if bg_hints:
+            print("\n【出身與場域常識提醒（01_world 七之二｜L619）】")
+            for bh in bg_hints:
+                print(bh)
         # 2026/11/16：最近三次出場做了什麼（避免同一個人每次都做同一件事）
         sec("在場的人：最近三次出場（同樣的動作／說法／互動類型別再用）")
         lines_l, rs_l = gm.rounds(pending=True)

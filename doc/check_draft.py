@@ -115,14 +115,32 @@ def guard(text):
         if re.search(r'抱貓女巫|Mrs\.?\s*Norris|Norris|Pudding|Crookshanks|歪腿|化獸師|麥教授', win):
             continue
         out.append(f'[動物偏好] 出現非原作貓（{ctx(k, body)}）→ L617：GM 自創動物不出貓、優先用狗（原作既有貓不動）')
-    # 2026/11/24 玩家（L608）：純血巫師宅邸／Idalie 段與學期城堡不可誤寫麻瓜電器與現代麻瓜郵件（電風扇、檯燈、航空信等）
-    for sec in re.split(r'\n(?=── )', body):
-        head = sec.splitlines()[0] if sec.splitlines() else ''
-        is_wiz = bool(re.search(r'^── (?:Idalie|Daphne)｜', head)) or (cur_mode != '暑假' and not re.search(r'劍橋|麻瓜|唱片行', head))
-        if is_wiz and not re.search(r'麻瓜街|倫敦街|唱片行|Half Note', head):
-            for k in re.finditer(r'電風扇|冷氣|檯燈|插座|冰箱|微波爐|吹風機|洗衣機|航空信|電燈', sec):
-                out.append(f'[世界觀] 巫師場景出現麻瓜物件「{k.group(0)}」（若為麻瓜出身者刻意帶來或出門到麻瓜界才略過） … {ctx(k, sec)}')
     return out[:40]
+
+
+def world_check(text):
+    """L608/L619：出身與場域世界觀獨立守門（與 guard 分離，互不截斷、互不排擠）。"""
+    body = prose_only(text)
+    cur_mode = gm.mode()
+    out = []
+
+    def ctx(m, src):
+        return src[max(0, m.start() - 14):min(len(src), m.end() + 14)].replace('\n', ' ')
+
+    top_head = text.splitlines()[0] if text.splitlines() else ''
+    for idx, sec in enumerate(re.split(r'\n(?=── |〔同時)', body)):
+        head = sec.splitlines()[0] if sec.splitlines() else ''
+        eff_head = head if re.match(r'^(?:── |〔同時)', head) else top_head
+        is_muggle_place = bool(re.search(r'劍橋|麻瓜|唱片行|Half Note|女貞路|小惠因區|倫敦街|破釜', eff_head))
+        is_wiz = bool(re.search(r'^── (?:Idalie|Daphne)｜', eff_head)) or (cur_mode != '暑假' and not is_muggle_place)
+        if is_wiz and not is_muggle_place:
+            for k in re.finditer(r'電風扇|冷氣|檯燈|插座|電源開關|插頭|冰箱|微波爐|吹風機|洗衣機|航空信|電燈|郵差|郵筒|便利商店|超市|公車站|手機', sec):
+                out.append(f'[世界觀] 巫師場景出現麻瓜物件／設施「{k.group(0)}」（若為角色口頭提及、麻瓜出身者自備或出門到麻瓜界才略過） … {ctx(k, sec)}')
+        # L605：劍橋 Marlowe 家日常不用魔法（排除 Idalie 段與同時別處）
+        if '劍橋' in eff_head and not re.match(r'^(?:── (?:Idalie|Daphne)|〔同時)', head):
+            for k in re.finditer(r'揮(?:了)?魔杖|念(?:了)?咒|施(?:了)?咒|漂浮咒|飄起來|飛進櫥櫃|自己洗', sec):
+                out.append(f'[世界觀/L605] 劍橋 Marlowe 家出現魔法動作「{k.group(0)}」（Cordelia 不喜歡在家用魔法；若是緊急防護／呼嚕網／Roz 房裡偷懶才略過） … {ctx(k, sec)}')
+    return out[:20]
 
 
 # 2026/11/16 玩家：「Lisa 不要只會畫圖」→ 招牌動作檢查。
@@ -455,7 +473,7 @@ def main():
     report.append('\n'.join(hh) if hh else '無命中')
 
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
-    gg = guard(text) + label_check(text) + register_check(text)
+    gg = guard(text) + world_check(text) + label_check(text) + register_check(text)
     # 2026/11/17（L478）：輪替／限量規則從正文自動偵測（rhythm_check.py），不靠 delta 手填
     report.append('==== 節奏與輪替（rhythm_check；〔提示〕以外的要處理，或在「已查」寫為什麼略過）====')
     report.append(run('rhythm_check.py', draft) or '無命中')
