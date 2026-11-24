@@ -301,6 +301,45 @@ def register_check(text):
                 parts = re.findall(r'[喔啦耶欸齁咧](?=[。！？…，、]|$)', q)
                 if parts:
                     out.append(f'[語氣人設] Idalie 對白出現「{"、".join(parts)}」：僅私下對 Ellery／Tracey 偶爾可用，人前與對長輩一律句號收 …「{q[:32]}」')
+    # L623：同步掃描 > 書信區塊（依落款歸屬寄信者），防書信漏網
+    blocks, cur = [], []
+    for line in body.split('\n'):
+        if line.lstrip().startswith('>'):
+            cur.append(line.lstrip()[1:].strip())
+        elif cur:
+            blocks.append(cur); cur = []
+    if cur:
+        blocks.append(cur)
+    for blk in blocks:
+        nonempty = [x for x in blk if x]
+        if not nonempty:
+            continue
+        sig = nonempty[-1]
+        if re.match(r'^(——\s*)?(I\.|Idalie|Ida)$', sig):
+            lspk = 'Idalie'
+        elif any(k in sig for k in ('真澄', 'Aurélien', 'Odile', 'Hollis', '麥教授', 'Snape', 'Cordelia', '媽', '祖母')):
+            lspk = next(k for k in ('真澄', 'Aurélien', 'Odile', 'Hollis', '麥教授', 'Snape', 'Cordelia', '媽', '祖母') if k in sig)
+        elif re.match(r'^(——\s*)?(Daphne|D\.)$', sig):
+            lspk = 'Daphne'
+        else:
+            continue
+        lbody = ' '.join(nonempty[1:-1] if len(nonempty) > 2 else nonempty[:-1])
+        if lspk in t1_set:
+            parts = re.findall(r'[啦喔耶欸齁咧嘛](?=[。！？…，、]|$)', lbody)
+            if parts:
+                out.append(f'[語氣人設/書信] {lspk} 書信出現輕浮語氣詞「{"、".join(parts)}」… {lbody[:36]}')
+            if '！' in lbody:
+                out.append(f'[語氣人設/書信] {lspk} 書信出現「！」請確認是否符合口氣 … {lbody[:36]}')
+        elif lspk in t2_set:
+            parts = re.findall(r'[喔啦耶欸齁咧](?=[。！？…，、]|$)', lbody)
+            if parts:
+                out.append(f'[語氣人設/書信] {lspk} 書信出現「{"、".join(parts)}」… {lbody[:36]}')
+        elif lspk == 'Idalie':
+            parts = re.findall(r'[喔啦耶欸齁咧嘛](?=[。！？…，、]|$)', lbody)
+            if parts:
+                out.append(f'[語氣人設/書信] Idalie 書信出現「{"、".join(parts)}」（對齊 #404 乾冷平實句法）… {lbody[:36]}')
+            if '！' in lbody:
+                out.append(f'[語氣人設/書信] Idalie 書信出現「！」（寫給 Ellery 的信平常不用驚嘆號）… {lbody[:36]}')
     return out[:25]
 
 
@@ -441,7 +480,7 @@ def pronoun_check(text):
         st = line.strip()
         if st.startswith('▶待選') or st.startswith('**▶待選') or st.startswith('待選（'):
             break
-        if st.startswith('#') or st.startswith('▶'):
+        if st.startswith('#') or st.startswith('▶') or st.startswith('>'):
             continue
         if st.startswith('──'):
             scan(scene) if mode == 'E' else None; scene = ''
@@ -463,10 +502,17 @@ def prose_metrics(text):
     """L622：非窮舉結構指標檢查（對齊 #235/#395/#408 皇冠白話短句骨幹；乾淨稿輸出 0 行）。"""
     out = []
     body = prose_only(text)
-    narr_paras, sents = [], []
+    narr_paras, sents, letter_long = [], [], []
     for raw in body.split('\n'):
         st = raw.strip()
-        if not st or st.startswith(('>', '──', '〔', '---')):
+        if not st or st.startswith(('──', '〔', '---')):
+            continue
+        if st.startswith('>'):
+            ltxt = st[1:].strip()
+            for seg in re.split(r'[。！？]', ltxt):
+                seg = seg.strip(' ，、；：—…（）')
+                if len(seg) > 58:
+                    letter_long.append(seg)
             continue
         if '「' not in st and '」' not in st:
             narr_paras.append(st)
@@ -484,6 +530,8 @@ def prose_metrics(text):
         long_s = sorted([s for s in sents if len(s) > 58], key=len, reverse=True)
         for s in long_s[:6]:
             out.append(f'[文風結構/長句] 旁白單句 {len(s)} 字（建議 ≤58 字拆短，L622）… {s[:36]}…')
+    for s in sorted(letter_long, key=len, reverse=True)[:4]:
+        out.append(f'[文風結構/書信長句] 書信單句 {len(s)} 字（建議 ≤58 字拆短，L623）… {s[:36]}…')
     long_p = sorted([p for p in narr_paras if len(p) > 120], key=len, reverse=True)
     for p in long_p[:4]:
         out.append(f'[文風結構/長段] 純旁白單段 {len(p)} 字（基準 ≤120 字，請拆分或改對白，L622）… {p[:36]}…')

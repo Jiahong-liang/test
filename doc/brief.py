@@ -140,7 +140,7 @@ def main():
     ap.add_argument("--no-roll", action="store_true")
     ap.add_argument("--no-rules", action="store_true", help="略過尾端規則摘錄")
     ap.add_argument("--refs", action="store_true")
-    ap.add_argument("--sample", default="auto", choices=["auto", "letter", "family", "greengrass", "school", "none"],
+    ap.add_argument("--sample", default="auto", choices=["auto", "letter", "family", "greengrass", "london_home", "school", "none"],
                     help="印一段舊 log 原文對齊語感（預設 auto 依在場人選，none 關閉）")
     a = ap.parse_args()
 
@@ -534,23 +534,24 @@ def main():
         sec("最後一回合全文 #%d" % n)
         print("\n".join(lines[i:j]).rstrip())
     if a.sample != "none" and (a.sample != "auto" or cast):
-        print_voice_sample(a.sample, cast, a.pov, cur_mode)
+        print_voice_sample(a.sample, cast, a.pov, cur_mode, has_mail=bool(mails))
     print("\n（查證：python -X utf8 -I doc/q.py 關鍵字 ／ L428 ／ 種433 ／ C045 ／ #498｜Idalie 側簡報加 --pov Idalie）")
     if not a.no_rules:
         print_core_rules()
 
 
 SAMPLES = {
-    "letter": ("05_log_y2.md", 3355, 3405, "#248 書信＋拆信語感"),
+    "letter": ("05_log_y2.md", 27138, 27160, "#404 Idalie 書信原聲範本"),
     "family": ("05_log_y2.md", 22830, 22890, "#395 劍橋家庭與鄰居白描"),
     "greengrass": ("05_log_y2.md", 1790, 1845, "#235 Greengrass 家與騎馬白描"),
-    "london_home": ("05_log_y2.md", 28035, 28105, "#408 倫敦 de Valombre 家平實白描"),
+    "london_home": ("05_log_y2.md", 28028, 28103, "#408 倫敦 de Valombre 家平實白描"),
     "school": ("05_log_y2.md", 118456, 118510, "#649 群戲短對白與平實口氣"),
 }
 
 
-def print_voice_sample(kind, cast, pov, cur_mode):
-    """L612/L621：直接印一段同類型舊 log 原文對齊白描手感，比堆規則有效。"""
+def print_voice_sample(kind, cast, pov, cur_mode, has_mail=False):
+    """L612/L621/L623：直接印一段同類型舊 log 原文對齊白描手感；有在途信或暑假 Idalie 回合同步附印 #404 書信原聲。"""
+    explicit = kind != "auto"
     if kind == "auto":
         cset = set(cast)
         if cset & {"Aurélien", "真澄", "東雲真澄", "Pipeau", "Odile", "Hollis"}:
@@ -563,14 +564,18 @@ def print_voice_sample(kind, cast, pov, cur_mode):
             kind = "letter"
         else:
             kind = "school"
-    fname, s_ln, e_ln, label = SAMPLES[kind]
-    if not gm.exists(fname):
-        return
-    ls = gm.read(fname).split("\n")
-    excerpt = "\n".join(ls[s_ln - 1:min(e_ln, len(ls))]).strip()
-    if excerpt:
-        sec("語感對照範本（%s｜動筆前掃一遍，抓平實白描、不抄句子）" % label)
-        print(excerpt)
+    picks = [kind]
+    if not explicit and kind != "letter" and (has_mail or (cur_mode == "暑假" and ("Idalie" in set(cast) or pov == "Idalie"))):
+        picks.append("letter")
+    for k in picks:
+        fname, s_ln, e_ln, label = SAMPLES[k]
+        if not gm.exists(fname):
+            continue
+        ls = gm.read(fname).split("\n")
+        excerpt = "\n".join(ls[s_ln - 1:min(e_ln, len(ls))]).strip()
+        if excerpt:
+            sec("語感對照範本（%s｜動筆前掃一遍，抓平實白描、不抄句子）" % label)
+            print(excerpt)
 
 
 def core_rules_text():
