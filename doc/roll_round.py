@@ -58,6 +58,39 @@ def wildcard(pools):
     return types, last_round, last_type
 
 
+def eval_wildcard(cur_round, cur_date, w_last_round, w_last_date):
+    """L647 雙軌冷卻與彈性機率：同時看回合數與遊戲天數，不鎖死固定月分。
+    慢節奏（一天好幾回）受 gap_days >= 2 保護不會同一天連爆；快節奏（一回好幾天）受 gap_rounds >= 4 與天數遞增兼顧。
+    回傳 (eligible: bool, prob: float, gap_rounds: int, gap_days: int)。
+    """
+    if w_last_round is None:
+        return True, 0.15, 0, 0
+    gap_r = max(0, cur_round - w_last_round)
+    gap_d = max(0, (cur_date - w_last_date).days) if (cur_date and w_last_date) else gap_r
+    if gap_r < 4 or gap_d < 2:
+        return False, 0.0, gap_r, gap_d
+    prob_r = 0.15 if gap_r < 8 else min(0.55, 0.15 + (gap_r - 7) * 0.07)
+    prob_d = 0.15 if gap_d < 25 else min(0.55, 0.15 + ((gap_d - 15) // 10) * 0.05)
+    return True, max(prob_r, prob_d), gap_r, gap_d
+
+
+def round_dates(log, gm_mod):
+    """從 log 標題抽出每回合對應的遊戲日期（單調推進，跨年不回頭）。"""
+    import datetime as dt
+    out = {}
+    prev = None
+    for m in re.finditer(r"^### #(\d+) ｜ (\d{1,2})/(\d{1,2})", log, re.M):
+        n, mo, da = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if prev is None:
+            d = gm_mod.near_date(mo, da)
+        else:
+            yr = prev.year + (1 if mo < prev.month - 6 else 0)
+            d = dt.date(yr, mo, min(da, 28 if mo == 2 else 30 if mo in (4, 6, 9, 11) else 31))
+        out[n] = d
+        prev = d
+    return out
+
+
 def ida_moves(pools):
     sec = section(pools, r"^## 九、Idalie 的主動出手池", r"^## ")
     body = sec.split("★**已用打勾**")[0]
@@ -205,25 +238,25 @@ def main():
             print(f"★地點：最近 {len(recent)} 回合有 {cls} 回合主場景在上課 → 這回合主場景換到課堂以外（交誼廳、大廳、寢室、圖書館、走廊）")
             print()
 
-    # 隨機中大型變局（Wildcard｜L647：偏寫實、完全隱藏不預告）
+    # 隨機中大型變局（Wildcard｜L647：雙軌冷卻〔回合＋天數〕、不鎖死節奏、完全隱藏不預告）
     w_types, w_last_round, w_last_type = wildcard(pools)
-    all_heads = re.findall(r"^### #(\d+) ｜", log, re.M)
-    cur_round = int(all_heads[-1]) if all_heads else 0
+    rdates = round_dates(log, gm)
+    cur_round = max(rdates) if rdates else 0
+    cur_date = rdates.get(cur_round)
+    w_last_date = rdates.get(w_last_round) if w_last_round else None
     if w_types:
-        print("== 隨機中大型變局（07 八之二｜L647 偏寫實・完全隱藏不預告）==")
-        gap = (cur_round - w_last_round) if w_last_round is not None else 6
-        if w_last_round is not None and gap <= 5:
-            print(f"冷卻中（上次變局 #{w_last_round}，距今 {gap} 回合；5 回合內不連爆）")
+        print("== 隨機中大型變局（07 八之二｜L647 偏寫實・雙軌不鎖死節奏・完全隱藏不預告）==")
+        elig, prob, gap_r, gap_d = eval_wildcard(cur_round, cur_date, w_last_round, w_last_date)
+        if not elig:
+            print(f"冷卻中（上次變局 #{w_last_round}，距今 {gap_r} 回合／{gap_d} 天；須至少隔 4 回合且跨 2 天，防慢節奏同日連爆）")
+        elif rng.random() < prob:
+            w_choices = [k for k in w_types if k != w_last_type] or list(w_types)
+            wp = rng.choice(w_choices)
+            print(f"★★★ 觸發隨機變局（絕不對玩家預告，直接爆入劇情！）：{wp} {w_types[wp][0]}（{w_types[wp][1]}）")
+            print("★ 優先於軟排程，可延續 2–4 回合、後果真實留存；delta 請記 wildcard: %s（摘要）" % wp)
         else:
-            prob = 0.14 if gap < 9 else min(0.60, 0.14 + (gap - 8) * 0.08)
-            if rng.random() < prob:
-                w_choices = [k for k in w_types if k != w_last_type] or list(w_types)
-                wp = rng.choice(w_choices)
-                print(f"★★★ 觸發隨機變局（絕不對玩家預告，直接爆入劇情！）：{wp} {w_types[wp][0]}（{w_types[wp][1]}）")
-                print("★ 優先於軟排程，可延續 2–4 回合、後果真實留存；delta 請記 wildcard: %s（摘要）" % wp)
-            else:
-                since_txt = f"上次 #{w_last_round} 距今 {gap} 回合" if w_last_round is not None else "尚無前次紀錄"
-                print(f"未觸發（檢定機率 {int(prob * 100)}%｜{since_txt}）")
+            since_txt = f"上次 #{w_last_round} 距今 {gap_r} 回合／{gap_d} 天" if w_last_round is not None else "尚無前次紀錄"
+            print(f"未觸發（檢定機率 {int(prob * 100)}%｜{since_txt}）")
         print()
 
     types, last, last_round, ex = roulette(pools)

@@ -53,16 +53,16 @@ def test_1_scenes_and_guards():
             dropped.append(f"#{n}({ratio:.0%})")
     check(not dropped, "05_log_y3 全 18 回合 parse_scenes 覆蓋率 ≥92%", str(dropped))
 
-    # 1b. 無 〔...〕 開頭場景內藏 @暫停 領帶 → rhythm_check 必抓
+    # 1b. 無 〔...〕 開頭場景內藏 @暫停 臉紅耳朵紅 → rhythm_check 必抓（領帶已於 #674 合法解禁）
     draft_nohdr = (
         "### #670 ｜ 8/14（六）上午・劍橋家廚房\n"
         "▶玩家選：1\n\n"
-        "早上起來我看見椅背上掛著那條領帶，突然想起開學快到了。\n\n"
+        "早上起來他臉紅著低頭喝茶，連耳朵紅到脖子。\n\n"
         "▶待選（#670 結尾）：\n1. 吃早餐\n"
     )
     f = rhythm_check.features(670, "### #670 ｜ 8/14（六）上午・劍橋家廚房", draft_nohdr)
     ws = rhythm_check.check(f, [])
-    check(any("「領帶」暫停中" in w for w in ws), "無標頭開頭段藏 @暫停 領帶 → rhythm_check 必抓", str(ws))
+    check(any("「臉紅耳朵紅」暫停中" in w for w in ws), "無標頭開頭段藏 @暫停 臉紅耳朵紅 → rhythm_check 必抓", str(ws))
 
     # 1c. Idalie 段後接 〔8/13 劍橋・Marlowe 家廚房〕 出現揮魔杖 → world_check 必抓 L605；劍橋電風扇 → 0 誤報
     draft_world = (
@@ -183,8 +183,15 @@ def test_4_brief_contract():
     r_full = subprocess.run(cmd_full, capture_output=True, text=True, encoding="utf-8")
     check(r_full.returncode == 0, "brief.py --cast --stdout 執行成功", r_full.stderr)
     kb = len(r_full.stdout.encode("utf-8")) / 1024.0
-    check(kb < 42.0, f"6 人大場簡報體積 {kb:.1f} KB < 42 KB（遠低於舊版 90 KB，Read 單次零截斷）")
+    check(kb < 45.0, f"6 人大場簡報體積 {kb:.1f} KB < 45 KB（Read 單次 46080B 零截斷）")
     check("同場其他人不知道" in r_full.stdout or "POV 護欄" in r_full.stdout, "長期知情表含盲區護欄")
+
+    # 帶 roll 時 brief.py 必帶出 L647 隨機中大型變局檢定區塊
+    cmd_roll = [sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
+                "--cast", "Ellery,Idalie", "--stdout"]
+    r_roll = subprocess.run(cmd_roll, capture_output=True, text=True, encoding="utf-8")
+    check(r_roll.returncode == 0 and "隨機中大型變局" in r_roll.stdout,
+          "brief.py 預設帶出 roll_round 隨機中大型變局區塊", r_roll.stderr)
 
     # 預設模式自動寫檔防終端截斷
     cmd_auto = [sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
@@ -262,6 +269,29 @@ def test_5_data_and_consistency():
         for p in (dpath, opath):
             if os.path.exists(p):
                 os.remove(p)
+
+    # L647 隨機變局（雙軌冷卻：慢節奏／快節奏／未存偵測）＋待選去劇透機械守門
+    import datetime as _dt
+    import roll_round as _rr
+    # 慢節奏：同一天演 6 回合（gap_r=6, gap_d=0）→ 必在冷卻中，絕不同日連爆
+    el1, pr1, _, _ = _rr.eval_wildcard(686, _dt.date(1993, 9, 2), 680, _dt.date(1993, 9, 2))
+    check(not el1 and pr1 == 0.0, "Wildcard 慢節奏同日 6 回合 → 強制冷卻不連爆", f"{el1},{pr1}")
+    # 慢節奏：跨 2 天且隔 9 回合 → 出冷卻並觸發回合保底遞增（>15%）
+    el2, pr2, _, _ = _rr.eval_wildcard(689, _dt.date(1993, 9, 4), 680, _dt.date(1993, 9, 2))
+    check(el2 and pr2 > 0.15, "Wildcard 慢節奏跨 2 天且隔 9 回合 → 出冷卻並遞增保底", f"{el2},{pr2}")
+    # 快節奏：隔 4 回合跨 35 天 → 出冷卻並觸發天數保底遞增（>15%）
+    el3, pr3, _, _ = _rr.eval_wildcard(684, _dt.date(1993, 10, 7), 680, _dt.date(1993, 9, 2))
+    check(el3 and pr3 > 0.15, "Wildcard 快節奏隔 4 回合跨 35 天 → 出冷卻並遞增保底", f"{el3},{pr3}")
+    # 快節奏但僅隔 2 回合跨 20 天 → 仍在最低 4 回合冷卻內
+    el4, pr4, _, _ = _rr.eval_wildcard(682, _dt.date(1993, 9, 22), 680, _dt.date(1993, 9, 2))
+    check(not el4, "Wildcard 僅隔 2 回合（即使跨 20 天）→ 仍守最低 4 回合冷卻", f"{el4},{pr4}")
+    # 待選去劇透機械守門：含 C224/L639/種851 必抓，乾淨選項 0 誤報
+    sp_bad = check_draft.option_spoiler_check("▶待選（#678 結尾）：\n1. 去密室走 C224 與 L639\n2. 自由行動\n\n已查：ok")
+    sp_ok = check_draft.option_spoiler_check("▶待選（#678 結尾）：\n1. 明天早上陪 Michael 去借掃帚保養組\n2. 自由行動\n\n已查：收 C224")
+    check(len(sp_bad) == 1 and len(sp_ok) == 0, "check_draft 待選去劇透（L647）必抓內部編號且不誤報已查", f"bad={sp_bad}, ok={sp_ok}")
+    # brief_rules_reminder 含 L647 節奏彈性與去劇透提醒
+    check("L647" in brief.brief_rules_reminder() and "不鎖死" in brief.brief_rules_reminder(),
+          "brief.py 尾端守門必印 L647 節奏彈性與去劇透提醒")
 
     # check_consistency.py 必須 ERROR 0 / WARN 0
     r_con = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("check_consistency.py")],

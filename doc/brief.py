@@ -455,9 +455,14 @@ def _run_brief(a, summary_lines):
         sec("抽（roll_round.py）")
         cmd = [sys.executable, "-X", "utf8", "-I", gm.path("roll_round.py")] + (["--ida"] if a.ida else [])
         out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8").stdout
-        k = out.find("== 意外")
+        k = out.find("== 隨機中大型變局")
+        if k < 0:
+            k = out.find("== 意外")
         rolled = out[k:].rstrip() if k >= 0 else out.rstrip()
         print(rolled)
+        m_wc = re.search(r"★★★ 觸發隨機變局[^\n]*", rolled)
+        if m_wc:
+            summary_lines.append("變局：" + gm.clip(m_wc.group(0), 90))
         m_acc = re.search(r"抽到：([^\n]+)", rolled)
         if m_acc:
             summary_lines.append("意外：" + gm.clip(m_acc.group(1), 80))
@@ -770,6 +775,7 @@ def brief_rules_reminder():
 - **文風白描（L611/L622）**：皇冠譯本短句骨幹（旁白均句長 20–26 字、單段 ≤120 字、主詞優先是人、普通動詞看走說拿放坐）；行為先於台詞、放 1–2 筆短五感錨點；禁中國用語／譯製管家腔／網路詞／言情貴族腔／「直」字／數數報時／「不是X是Y」。
 - **對白與書信（L612/L617/L620/L623）**：依人設×年紀×對象切口氣；排程引號句禁原樣硬塞；書信只抓 1–2 焦點、講完事實就停、不發誓不週報；不寫反駁三拍與字幕短句。
 - **不死板與立體（L424/L447）**：抽到意外必演、骨架跟前三回至少兩項不同；配角有自己的事、會撲空拒答不太順；GM 自創動物不出貓優先用狗（L617）。
+- **節奏彈性與去劇透（L647）**：節奏絕不鎖死（慢時一天可演數回、快時可一回跳數天，依場面密度伸縮）；待選只寫當下可做行動，禁洩露 C###／L###／種### 或未演結果；若 roll_round 觸發隱藏變局（W1–W4）優先演變局、絕不預告。
 - **場域與雙視角（L524/L608）**：純血宅無麻瓜電器與地址、Marlowe 家日常不用魔法（L605）；Ellery 段「她」＝Ida（首提寫名）、Idalie 段多女同場明確寫名；家書真澄末行日文、法文翻中文放〈〉。"""
 
 

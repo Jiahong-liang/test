@@ -47,6 +47,22 @@ MODERN_SLANG = ['笑死', '傻眼', '超扯', '太扯', '超狂', '好扯', '破
                 '驚天動地', '氣急敗壞', '哭笑不得']
 
 
+def option_spoiler_check(text):
+    """L647：機械攔截待選區（▶待選～已查）洩露內部編號（C###/L###/種###/@模式）造成劇透。"""
+    m = re.search(r"▶待選[^\n]*\n(.*?)(?=\n已查[：:]|\Z)", text, re.S)
+    if not m:
+        return []
+    out = []
+    for line in m.group(1).splitlines():
+        s = line.strip()
+        if not re.match(r"^\d+\.\s+", s):
+            continue
+        bad = re.findall(r"(?:\b[CL]\d{3}\b|種\d{3}|@模式)", s)
+        if bad:
+            out.append(f"[選項劇透] 待選選項洩露內部編號 {'/'.join(bad)}（L647：選項只寫當下可做行動，不劇透排程結果）… {s[:55]}")
+    return out
+
+
 def guard(text):
     """機械守門：星期、課表、暑假禁令、稱呼、中國用語。只提示，不擋。"""
     import datetime as dt
@@ -703,7 +719,7 @@ def main():
     report.append('\n'.join(hh) if hh else '無命中')
 
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
-    g_guard = guard(text)
+    g_guard = guard(text) + option_spoiler_check(text)
     g_world = world_check(text)
     g_oil = oil_check(text)
     g_prose = prose_metrics(text)
