@@ -46,6 +46,18 @@ def roulette(pools):
     return types, last, last_round, ex
 
 
+def wildcard(pools):
+    sec = section(pools, r"^## 八之二、隨機中大型變局", r"^## ")
+    types = {}
+    for m in re.finditer(r"^\|\s*\*\*(W\d+)\*\*\s*\|\s*\*\*(.+?)\*\*\s*\|\s*(.+?)\s*\|", sec, re.M):
+        types[m.group(1)] = (m.group(2), m.group(3))
+    used = re.findall(r"#(\d{3,})\s+(W\d+)", sec)
+    latest = max(used, key=lambda u: int(u[0])) if used else None
+    last_round = int(latest[0]) if latest else None
+    last_type = latest[1] if latest else None
+    return types, last_round, last_type
+
+
 def ida_moves(pools):
     sec = section(pools, r"^## 九、Idalie 的主動出手池", r"^## ")
     body = sec.split("★**已用打勾**")[0]
@@ -173,6 +185,12 @@ def main():
                 if len(parts) == 2:
                     parts[1] = parts[1].replace("★**已用打勾**", "★**已用打勾**｜#%d %s（未存）" % (n, mi.group(1).strip()), 1)
                     pools = "## 九、Idalie 的主動出手池".join(parts)
+            mw = re.search(r"^wildcard:\s*(W\d+.*)$", dtxt, re.M)
+            if mw:
+                parts = pools.split("## 八之二、隨機中大型變局", 1)
+                if len(parts) == 2:
+                    parts[1] = parts[1].replace("★**已用打勾**", "★**已用打勾**｜#%d %s（未存）" % (n, mw.group(1).strip()), 1)
+                    pools = "## 八之二、隨機中大型變局".join(parts)
 
     print("== 前三回合（模式：%s｜骨架要至少兩項不同）==" % cur_mode)
     for num, head in last_rounds(log):
@@ -186,6 +204,27 @@ def main():
         if cls >= 3:
             print(f"★地點：最近 {len(recent)} 回合有 {cls} 回合主場景在上課 → 這回合主場景換到課堂以外（交誼廳、大廳、寢室、圖書館、走廊）")
             print()
+
+    # 隨機中大型變局（Wildcard｜L647：偏寫實、完全隱藏不預告）
+    w_types, w_last_round, w_last_type = wildcard(pools)
+    all_heads = re.findall(r"^### #(\d+) ｜", log, re.M)
+    cur_round = int(all_heads[-1]) if all_heads else 0
+    if w_types:
+        print("== 隨機中大型變局（07 八之二｜L647 偏寫實・完全隱藏不預告）==")
+        gap = (cur_round - w_last_round) if w_last_round is not None else 6
+        if w_last_round is not None and gap <= 5:
+            print(f"冷卻中（上次變局 #{w_last_round}，距今 {gap} 回合；5 回合內不連爆）")
+        else:
+            prob = 0.14 if gap < 9 else min(0.60, 0.14 + (gap - 8) * 0.08)
+            if rng.random() < prob:
+                w_choices = [k for k in w_types if k != w_last_type] or list(w_types)
+                wp = rng.choice(w_choices)
+                print(f"★★★ 觸發隨機變局（絕不對玩家預告，直接爆入劇情！）：{wp} {w_types[wp][0]}（{w_types[wp][1]}）")
+                print("★ 優先於軟排程，可延續 2–4 回合、後果真實留存；delta 請記 wildcard: %s（摘要）" % wp)
+            else:
+                since_txt = f"上次 #{w_last_round} 距今 {gap} 回合" if w_last_round is not None else "尚無前次紀錄"
+                print(f"未觸發（檢定機率 {int(prob * 100)}%｜{since_txt}）")
+        print()
 
     types, last, last_round, ex = roulette(pools)
     choices = [k for k in types if k != last] or list(types)

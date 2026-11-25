@@ -47,7 +47,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gm  # noqa: E402
 
 KNOWN = {"state", "options", "done", "drop", "move", "cal", "now", "rel", "know", "seeds", "close", "ledger",
-         "ledger_done", "count", "accident", "ida", "news", "topic", "pause+", "pause-", "limit-", "mail+", "mail-", "feedback",
+         "ledger_done", "count", "accident", "wildcard", "ida", "news", "topic", "pause+", "pause-", "limit-", "mail+", "mail-", "feedback",
          "edit", "insert", "audit", "lesson"}
 NO_EDIT = {"05_log_y1.md", "05_log_y2.md", gm.CUR_LOG}  # log 只能由回合全文接上去
 MOVED_TO = {"10_calendar.md": "cold/calendar_done.md", "12_seeds.md": "cold/seeds_done.md", "09_ledger.md": "cold/09_ledger_done.md"}
@@ -514,10 +514,10 @@ def main():
         fs.put("cold/09_ledger_done.md", fs.get("cold/09_ledger_done.md").rstrip("\n") + "\n" + "\n".join(done_rows) + "\n")
 
     # ---------- 07 抽用紀錄（每回合各記各的回合號）＋時事池／話題庫自動打勾 ----------
-    if D("accident") or D("ida") or D("news") or D("topic"):
+    if D("accident") or D("wildcard") or D("ida") or D("news") or D("topic"):
         pools = fs.get("07_pools.md").split("\n")
         for tag, n, _, d in groups:
-            for key, head in (("accident", "## 八"), ("ida", "## 九")):
+            for key, head in (("accident", "## 八、"), ("wildcard", "## 八之二"), ("ida", "## 九")):
                 if not d.get(key):
                     continue
                 h = next(i for i, l in enumerate(pools) if l.startswith(head))
