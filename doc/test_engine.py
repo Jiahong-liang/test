@@ -292,6 +292,23 @@ def test_5_data_and_consistency():
     # brief_rules_reminder 含 L647 節奏彈性與去劇透提醒
     check("L647" in brief.brief_rules_reminder() and "不鎖死" in brief.brief_rules_reminder(),
           "brief.py 尾端守門必印 L647 節奏彈性與去劇透提醒")
+    # L647 變局事後驗證＋跨檔防謊報抓包（#679 起生效）
+    wc_miss = check_draft.wildcard_audit_check("### #679 ｜ 9/2（四）上午\n\n吃早餐。\n\n已查：\n- 無意外", receipt="")
+    wc_lie = check_draft.wildcard_audit_check(
+        "### #679 ｜ 9/2（四）上午\n\n吃早餐。\n\n已查：\n- 變局：未觸發（15%）",
+        receipt="target_round=679|status=TRIGGERED:W2",
+    )
+    wc_ok = check_draft.wildcard_audit_check(
+        "### #679 ｜ 9/2（四）上午\n\n出事了。\n\n已查：\n- 變局：已演 W2（課堂意外）",
+        receipt="target_round=679|status=TRIGGERED:W2",
+    )
+    wc_old = check_draft.wildcard_audit_check("### #668 ｜ 8/11（三）上午\n\n寫信。\n\n已查：\n- 無意外", receipt="")
+    check(any("變局紀錄" in x for x in wc_miss), "check_draft #679 缺「變局：…」事後驗證必抓", str(wc_miss))
+    check(any("變局謊報抓包" in x for x in wc_lie), "check_draft brief 抽中 W2 卻寫未觸發 → 跨檔抓包必抓", str(wc_lie))
+    check(len(wc_ok) == 0 and len(wc_old) == 0, "check_draft 如實寫已演 W2 與舊回合 #668 → 0 誤報", f"ok={wc_ok}, old={wc_old}")
+    rcp_p = os.path.join(tempfile.gettempdir(), "hogwarts_last_roll.txt")
+    check(os.path.isfile(rcp_p) and "target_round=" in open(rcp_p, encoding="utf-8").read(),
+          "brief.py 執行後自動寫出 hogwarts_last_roll.txt 供跨檔對帳")
 
     # check_consistency.py 必須 ERROR 0 / WARN 0
     r_con = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("check_consistency.py")],

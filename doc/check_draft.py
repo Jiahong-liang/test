@@ -63,6 +63,39 @@ def option_spoiler_check(text):
     return out
 
 
+def wildcard_audit_check(text, receipt=None):
+    """L647：#679 起強制要求已查區附「變局：…」事後驗證，並跨檔比對 brief.py 寫出的當回檢定收據防謊報。"""
+    m_hd = re.search(r"^### #(\d+)\b", text, re.M)
+    if not m_hd:
+        return []
+    rnum = int(m_hd.group(1))
+    if rnum < 679:
+        return []
+    m_chk = re.search(r"已查[：:](.*)$", text, re.S)
+    chk_txt = m_chk.group(1) if m_chk else ""
+    m_wc_line = re.search(r"變局[：:][^\n]*", chk_txt)
+    out = []
+    if not m_wc_line or not re.search(r"未觸發|冷卻中|已演|延續|W\d+", m_wc_line.group(0)):
+        out.append(f"[變局紀錄] #{rnum} 已查區缺少「變局：未觸發／冷卻中／已演 W#」事後驗證行（L647）")
+        wc_line = ""
+    else:
+        wc_line = m_wc_line.group(0)
+    if receipt is None:
+        rcp = os.path.join(tempfile.gettempdir(), "hogwarts_last_roll.txt")
+        if os.path.isfile(rcp):
+            try:
+                receipt = open(rcp, encoding="utf-8").read().strip()
+            except OSError:
+                receipt = ""
+    if receipt:
+        mr = re.search(r"target_round=(\d+)\|status=([A-Z0-9:]+)", receipt)
+        if mr and int(mr.group(1)) == rnum and mr.group(2).startswith("TRIGGERED:"):
+            wcode = mr.group(2).split(":", 1)[1]
+            if (wcode not in wc_line) or re.search(r"未觸發|冷卻中", wc_line):
+                out.append(f"[變局謊報抓包] brief.py 本回（#{rnum}）實際抽中 {wcode}，但草稿已查未交代已演 {wcode} 或誤寫未觸發！（L647）")
+    return out
+
+
 def guard(text):
     """機械守門：星期、課表、暑假禁令、稱呼、中國用語。只提示，不擋。"""
     import datetime as dt
@@ -720,7 +753,7 @@ def main():
     report.append('\n'.join(hh) if hh else '無命中')
 
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
-    g_guard = guard(text) + option_spoiler_check(text)
+    g_guard = guard(text) + option_spoiler_check(text) + wildcard_audit_check(text)
     g_world = world_check(text)
     g_oil = oil_check(text)
     g_prose = prose_metrics(text)
