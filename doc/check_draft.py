@@ -8,7 +8,7 @@ import os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gm  # noqa: E402
-BANNED = ['那個表情', '肩膀在抖', '嘴角', '門框']
+BANNED = ['那個表情', '肩膀在抖', '嘴角', '門框', '一個人扛', '背挺得筆直', '漂亮話']
 HINT = ['臉紅', '耳朵紅']  # 2026/11/15 玩家：偶爾可用（一陣子一次）
 
 def run(script, path):
@@ -76,16 +76,29 @@ def guard(text):
             pass
     else:
         out.append('[標題] 第一行不是「### #N ｜ M/D（週）…」（存檔前要補）')
-    if cur_mode == '暑假' and day and day < dt.date(1993, 9, 1):
-        for k in re.finditer(r'情侶', body):
-            out.append(f'[暑假] #640 約好「情侶」二字信裡不寫、九月當面講（若只是 Ellery 內心想起可略） … {ctx(k, body)}')
-        for k in re.finditer(r'「[^」]*(?<![A-Za-z])Eli(?![A-Za-z])[^」]*」', body):
-            out.append(f'[稱呼] 暑假對話出現 Eli（家人叫法；Idalie 交往後九月起才叫，家人講的可略） … {ctx(k, body)[:60]}')
+    scenes = gm.parse_scenes(text, cur_mode)
+    if cur_mode == '暑假':
+        st_txt = gm.read('04_state.md')
+        if '「情侶」那兩個字信裡不寫' in st_txt:
+            for k in re.finditer(r'情侶', body):
+                out.append(f'[暑假] #640 約好「情侶」二字信裡不寫、九月當面講（若只是 Ellery 內心想起可略） … {ctx(k, body)}')
+        # 降噪：暑假 Eli 只檢 Idalie 場景與 Idalie 落款書信，避免劍橋家人叫 Eli 刷屏假警報
+        for sc in scenes:
+            if sc['is_ida']:
+                for k in re.finditer(r'「[^」]*(?<![A-Za-z])Eli(?![A-Za-z])[^」]*」', sc['body']):
+                    out.append(f'[稱呼] 暑假 Idalie 段對話出現 Eli（Idalie 九月交往後才叫） … {ctx(k, sc["body"])[:60]}')
+        for blk_m in re.finditer(r'(?:^>.*\n?)+', body, re.M):
+            blk = blk_m.group(0)
+            if re.search(r'(?:——\s*)?(?:I\.|Idalie|Ida)\s*$', blk.strip()) and re.search(r'(?<![A-Za-z])Eli(?![A-Za-z])', blk):
+                out.append(f'[稱呼] 暑假 Idalie 書信出現 Eli（Idalie 九月交往後才叫） … {blk.strip()[:60]}')
     narr = re.sub(r'「[^」]*」', '', body)
     for k in re.finditer(r'(?<![A-Za-z])Ida(?!lie)', narr):
         out.append(f'[稱呼] 旁白用了 Ida（旁白用「她」或 Idalie） … {ctx(k, narr)}')
-    for k in re.finditer(r'「[^」]*(?<![A-Za-z])Daphne[^」]*」', body):
-        out.append(f'[稱呼] 對白裡叫 Daphne：Ellery 叫她 Greengrass；是 Ida／Tracey 講的就略過 … {ctx(k, body)[:60]}')
+    # 降噪：對白叫 Daphne 只在 Ellery POV 場景檢（Idalie／同時別處段裡 Ida、Tracey、家人本來就叫 Daphne）
+    for sc in scenes:
+        if sc['pov'] == 'Ellery':
+            for k in re.finditer(r'「[^」]*(?<![A-Za-z])Daphne[^」]*」', sc['body']):
+                out.append(f'[稱呼] Ellery 段對白叫 Daphne（Ellery 叫她 Greengrass；若是現場 Ida／Tracey 講的可略） … {ctx(k, sc["body"])[:60]}')
     # 2026/11/22 玩家（#628）：「pansy跟他們不同寢阿 為什麼都記不住」＝史院女生寢室 Idalie／Daphne／Tracey 一間，Pansy／Millicent 另一間（02 寢室配置）
     for k in re.finditer(r'Pansy|Millicent', body):
         w = body[max(0, k.start() - 40):min(len(body), k.end() + 40)]
@@ -119,27 +132,25 @@ def guard(text):
 
 
 def world_check(text):
-    """L608/L619：出身與場域世界觀獨立守門（與 guard 分離，互不截斷、互不排擠）。"""
-    body = prose_only(text)
+    """L608/L619：出身與場域世界觀獨立守門（改吃 gm.parse_scenes，不丟 〔...〕 標頭、涵蓋暑假巫師宅與混場）。"""
     cur_mode = gm.mode()
     out = []
 
     def ctx(m, src):
         return src[max(0, m.start() - 14):min(len(src), m.end() + 14)].replace('\n', ' ')
 
-    top_head = text.splitlines()[0] if text.splitlines() else ''
-    for idx, sec in enumerate(re.split(r'\n(?=── |〔同時)', body)):
-        head = sec.splitlines()[0] if sec.splitlines() else ''
-        eff_head = head if re.match(r'^(?:── |〔同時)', head) else top_head
-        is_muggle_place = bool(re.search(r'劍橋|麻瓜|唱片行|Half Note|女貞路|小惠因區|倫敦街|破釜', eff_head))
-        is_wiz = bool(re.search(r'^── (?:Idalie|Daphne)｜', eff_head)) or (cur_mode != '暑假' and not is_muggle_place)
-        if is_wiz and not is_muggle_place:
-            for k in re.finditer(r'電風扇|冷氣|檯燈|插座|電源開關|插頭|冰箱|微波爐|吹風機|洗衣機|航空信|電燈|郵差|郵筒|便利商店|超市|公車站|手機', sec):
-                out.append(f'[世界觀] 巫師場景出現麻瓜物件／設施「{k.group(0)}」（若為角色口頭提及、麻瓜出身者自備或出門到麻瓜界才略過） … {ctx(k, sec)}')
-        # L605：劍橋 Marlowe 家日常不用魔法（排除 Idalie 段與同時別處）
-        if '劍橋' in eff_head and not re.match(r'^(?:── (?:Idalie|Daphne)|〔同時)', head):
-            for k in re.finditer(r'揮(?:了)?魔杖|念(?:了)?咒|施(?:了)?咒|漂浮咒|飄起來|飛進櫥櫃|自己洗', sec):
-                out.append(f'[世界觀/L605] 劍橋 Marlowe 家出現魔法動作「{k.group(0)}」（Cordelia 不喜歡在家用魔法；若是緊急防護／呼嚕網／Roz 房裡偷懶才略過） … {ctx(k, sec)}')
+    muggle_pat = r'電風扇|冷氣|檯燈|插座|電源開關|插頭|冰箱|微波爐|吹風機|洗衣機|航空信|電燈|郵差|郵筒|便利商店|超市|公車站|手機'
+    magic_pat = r'揮(?:了)?魔杖|念(?:了)?咒|施(?:了)?咒|漂浮咒|飄起來|飛進櫥櫃|自己洗'
+
+    for sc in gm.parse_scenes(text, cur_mode):
+        sec = sc['body']
+        if sc['domain'] in ('wizard', 'mixed'):
+            tag = '（混場請確認所在半場）' if sc['domain'] == 'mixed' else ''
+            for k in re.finditer(muggle_pat, sec):
+                out.append(f'[世界觀] 巫師場景「{gm.clip(sc["place"], 22)}」出現麻瓜物件／設施「{k.group(0)}」{tag}（口頭提及／麻瓜出身自備／出門到麻瓜界才略過） … {ctx(k, sec)}')
+        if sc['is_marlowe_home']:
+            for k in re.finditer(magic_pat, sec):
+                out.append(f'[世界觀/L605] 劍橋 Marlowe 家出現魔法動作「{k.group(0)}」（Cordelia 不喜歡在家用魔法；緊急防護／呼嚕網／Roz 房裡偷懶才略過） … {ctx(k, sec)}')
     return out[:20]
 
 
@@ -158,7 +169,7 @@ def oil_check(text):
     )
     for k in re.finditer(oil_pat, body):
         out.append(f'[油膩/言情貴族腔] 「{k.group(0)}」（L621：改用 #408/#235 平實白描動作，去言情／古裝形容詞） … {ctx(k, body)}')
-    for k in re.finditer(r'「[^」]*公爵(?!夫人)[^」]*」', body):
+    for k in re.finditer(r'「[^」]*(?<!蜂蜜)公爵(?!夫人)[^」]*」', body):
         if re.search(r'報紙|社交版|週刊|頭銜', k.group(0)):
             continue
         out.append(f'[油膩/言情貴族腔] 對白直呼「公爵」（1993 現代世家辦公／熟客改叫 de Valombre 先生或姓氏） … {k.group(0)[:46]}')
@@ -218,7 +229,7 @@ def label_check(text):
 
 # L617：人設×年紀×對象語氣守門——從對白歸屬自動檢查克制長輩／貴族／克制同輩是否誤用輕浮語氣詞或驚嘆號
 TIER1_SPEAKERS = [
-    '東雲真澄', '東雲夫人', '真澄', 'Aurélien', 'Cordelia', 'Edmund', 'Odile', 'Hollis', 'Garnier',
+    '東雲真澄', '東雲夫人', '真澄', 'Aurélien', 'Cordelia', '媽', 'Edmund', 'Odile', 'Hollis', 'Garnier',
     'Snape', 'McGonagall', '麥教授', 'Flitwick', 'Lupin', 'Pince', 'Pomfrey', 'Hilliard', 'Percy',
     'Armand', 'Mirabel', 'Cassandra', 'Narcissa', 'Lucius', '鄧不利多',
 ]
@@ -370,7 +381,7 @@ def judgment_check(text):
                     break
         if hit:
             out.append(f'[回聲] 相鄰兩句對白重複對方的話（字幕病）…「{a}」「{b}」')
-    # 整合 dialogue_lint：硬接（逐字反接）＋反駁套語（00_rules 四-3）
+    # 整合 dialogue_lint：硬接（逐字反接）＋反駁套語＋過高單字回應警示（style 三）
     try:
         import dialogue_lint
         for a, b, g in dialogue_lint.reverse_echo(quotes)[:5]:
@@ -378,20 +389,26 @@ def judgment_check(text):
         rejs = dialogue_lint.reject_phrases(body)
         if rejs:
             out.append(f'[反駁套語] 出現反駁套語（style 三）：{"、".join(rejs[:6])}')
+        dl = dialogue_lint.lint(body)
+        if dl and dl['對白數'] >= 15 and dl['單字回應%'] > 15.0:
+            out.append(f'[字幕感] 單字回應比例 {dl["單字回應%"]}%（對白 {dl["對白數"]} 句，基準 ≤15%，style 三）')
     except Exception:
         pass
-    logs = ''
+    mm = re.search(r'^### #(\d+)', text, re.M)
+    cur_n = int(mm.group(1)) if mm else 10 ** 9
+    logs_parts = []
     for name in gm.LOGS:
-        try:
-            logs += open(os.path.join(HERE, name), encoding='utf-8').read()
-        except OSError:
-            pass
-    # 2026/11/20：_pending 未存回合也算「舊原話」（只取回合號比這份草稿小的，重來時不跟自己的舊版比）
+        if not gm.exists(name):
+            continue
+        ls_n, rs_n = gm.rounds(name)
+        for rn, _, i, j in rs_n:
+            if rn < cur_n:
+                logs_parts.append('\n'.join(ls_n[i:j]))
     try:
-        mm = re.search(r'^### #(\d+)', text, re.M)
-        logs += gm.pending_text(before=int(mm.group(1)) if mm else None)
+        logs_parts.append(gm.pending_text(before=cur_n))
     except Exception:
         pass
+    logs = '\n'.join(logs_parts)
     seen = set()
     for q in quotes:
         for i, core in enumerate([q] + re.split(r'[，。？！]', q)):
@@ -455,47 +472,132 @@ GIRL_NAMES = ['Tracey', 'Davis', 'Daphne', 'Greengrass', 'Astoria', 'Pansy', 'Pa
               '媽', '奶奶', '外婆', '姊', '姐']
 
 def pronoun_check(text):
+    """Ellery 段旁白「她」＝Ida；Idalie 段僅檢同段同時出現 Idalie 與另一女角後的局部歧義「她」。"""
     out = []
-    mode = 'E'
-    scene = ''
-    def scan(chunk):
-        # 只抓兩種：①這一場還沒寫過 Idalie 就先用「她」（每場一次）②剛提到別的女生（約 150 字內）就用「她」（每提到一次只標一次）
+    def _tok(n):
+        return (r'(?<![A-Za-z])' + re.escape(n) + r'(?![A-Za-z])') if re.search(r'[A-Za-z]', n) else re.escape(n)
+    pat = '|'.join(_tok(n) for n in sorted(IDA_NAMES + GIRL_NAMES, key=len, reverse=True))
+    pat_re = re.compile(pat + '|她')
+
+    for sc in gm.parse_scenes(text):
+        # 略過 > 書信行，免誤判來信裡的「她」
+        chunk = '\n'.join(l for l in sc['body'].split('\n') if not l.lstrip().startswith('>'))
         narr = re.sub(r'「[^」]*」', '', chunk)
-        pat = '|'.join(re.escape(n) for n in sorted(IDA_NAMES + GIRL_NAMES, key=len, reverse=True))
-        ida_pos, other, other_pos, flagged_other = None, None, -1, True
-        for m in re.finditer(pat + '|她', narr):
-            w, pos = m.group(0), m.start()
-            snip = narr[max(0, pos - 18):min(len(narr), m.end() + 10)].replace(chr(10), ' ')
-            if w in IDA_NAMES:
-                ida_pos = pos
-            elif w != '她':
-                other, other_pos, flagged_other = w, pos, False
-            elif ida_pos is None:
-                out.append(f'[她] 這一場還沒寫過 Idalie 就先用「她」（一場第一次出現寫名字，style〈〇之二〉L524）… {snip}')
-                ida_pos = pos
-            elif other_pos > ida_pos and pos - other_pos <= 150 and not flagged_other:
-                out.append(f'[她] 前面剛提到 {other}，這個「她」看起來像在講 {other}（Ellery 段旁白的「她」只能是 Ida；是 Ida 就寫 Idalie，是 {other} 就寫名字）… {snip}')
-                flagged_other = True
-    for line in text.split('\n'):
-        st = line.strip()
-        if st.startswith('▶待選') or st.startswith('**▶待選') or st.startswith('待選（'):
-            break
-        if st.startswith('#') or st.startswith('▶') or st.startswith('>'):
+        if sc['pov'] == 'Ellery':
+            ida_pos, other, other_pos, flagged_other = None, None, -1, True
+            for m in pat_re.finditer(narr):
+                w, pos = m.group(0), m.start()
+                snip = narr[max(0, pos - 18):min(len(narr), m.end() + 10)].replace('\n', ' ')
+                if w in IDA_NAMES:
+                    ida_pos = pos
+                elif w != '她':
+                    other, other_pos, flagged_other = w, pos, False
+                elif ida_pos is None:
+                    out.append(f'[她] 這一場還沒寫過 Idalie 就先用「她」（一場第一次出現寫名字，style〈五〉L524）… {snip}')
+                    ida_pos = pos
+                elif other_pos > ida_pos and pos - other_pos <= 150 and not flagged_other:
+                    out.append(f'[她] 前面剛提到 {other}，這個「她」看起來像在講 {other}（Ellery 段旁白的「她」只能是 Ida；是 Ida 就寫 Idalie，是 {other} 就寫名字）… {snip}')
+                    flagged_other = True
+        elif sc['pov'] == 'Idalie':
+            # 局部雙主詞歧義：同段在「她」之前同時出現過 Idalie 與別的女角（且別的女角在 40 字內），才易混淆指代
+            for para in narr.split('\n'):
+                ida_pos, other, other_pos, flagged = -1, None, -1, True
+                for m in pat_re.finditer(para):
+                    w, pos = m.group(0), m.start()
+                    if w in IDA_NAMES:
+                        ida_pos = pos
+                    elif w != '她':
+                        other, other_pos, flagged = w, pos, False
+                    elif ida_pos >= 0 and other_pos > ida_pos and pos - other_pos <= 40 and not flagged:
+                        snip = para[max(0, pos - 18):min(len(para), m.end() + 10)]
+                        out.append(f'[她/Ida段歧義] 同段同時提到 Idalie 與 {other}，緊接用「她」易混淆指代（style 五）… {snip}')
+                        flagged = True
+    return out
+
+
+_PROBE_TRIGGER = re.compile(
+    r'第一次|沒見過|沒聽過|剛知道|不知道|去年|以前|那時候|二月|耶誕|誰買|誰送|買過|買譜|轉學|布斯巴頓|'
+    r'同屆|同隊|幾年級|幾歲|隨身聽|卡帶|樂譜|小精靈|收銀機|唱片行|排行榜|麻瓜|你朋友|認識'
+)
+_PROBE_TOPICS = [
+    '隨身聽', '卡帶', 'Take That', 'Celestina', '樂譜', '買譜', 'Op. 9', '鋼琴', '小精靈', '收銀機', '小本子',
+    '布斯巴頓', '轉學', '法文', '手帕', '領帶', '太妃糖', '掃帚', '光輪', '書單', '同意書', '海報', '逃獄',
+    '鳳凰會', '緘默人', 'Celia', 'Peter', 'Weasley', 'Percy', 'Fred', 'George', '魁地奇', '球隊', '排行榜',
+    '二月', '耶誕', '巴黎', '南法', '里昂', '七境', '黑髮夾', '右手', '貓頭鷹', '住址', '地址',
+]
+_PROBE_CHARS = sorted(
+    [n for n in ALL_SPEAKERS if len(n) >= 2 and n not in ('爸', '媽')] +
+    ['Ellery', 'Idalie', 'Daphne', 'Tracey', 'Astoria', 'Roz', 'Sam', 'Graham', 'Linda', 'Hélène', 'Edmund',
+     '真澄', 'Aurélien', 'Solène', 'Odile', 'Hollis', 'Garnier', 'Pipeau', 'Draco', 'Pansy', 'Millicent',
+     'Harry', 'Ron', 'Hermione', 'Percy', 'Fred', 'George', 'Wood', 'Ernie', 'Lupin', 'Snape', '麥教授', 'Flitwick', '海格'],
+    key=len, reverse=True,
+)
+_PROBE_CHARS = list(dict.fromkeys(_PROBE_CHARS))
+
+
+def fact_probe(text):
+    """自動歷史碰撞反查：抽草稿高風險斷言句，以雙詞共現掃 02_registry／11_now／08_recap_y2，直接貼歷史原文對照。"""
+    body = prose_only(text)
+    ref_lines = []
+    for fname in ('02_registry.md', '11_now.md', '08_recap_y2.md', '08_recap_y1.md'):
+        if not gm.exists(fname):
             continue
-        if st.startswith('──'):
-            scan(scene) if mode == 'E' else None; scene = ''
-            mode = 'X' if re.search(r'Idalie|Daphne|同時', st) else 'E'
+        for ln, line in enumerate(gm.read(fname).split('\n'), 1):
+            st = line.strip()
+            if len(st) >= 12 and not st.startswith('#'):
+                ref_lines.append((fname, ln, st))
+
+    out, seen_pairs = [], set()
+    for para in body.split('\n'):
+        p = para.strip()
+        if not p or p.startswith(('──', '〔', '---')):
             continue
-        if st.startswith('〔') and st.endswith('〕'):
-            scan(scene) if mode == 'E' else None; scene = ''
-            mode = 'X' if re.search(r'同時|Idalie|Daphne', st) else 'E'
-            continue
-        if st == '---':
-            scan(scene) if mode == 'E' else None; scene = ''
-            continue
-        scene += line + '\n'
-    if mode == 'E':
-        scan(scene)
+        p_chars = [c for c in _PROBE_CHARS if c in p][:4]
+        for sent in re.split(r'(?<=[。？！」])', p):
+            s = sent.strip()
+            if len(s) < 6 or not _PROBE_TRIGGER.search(s):
+                continue
+            s_chars = [c for c in _PROBE_CHARS if c in s] or p_chars
+            s_topics = [t for t in _PROBE_TOPICS if t in s]
+            # 補「譜」縮寫對照（如「買譜」對應「譜」）
+            if '譜' in s and '買譜' not in s_topics and '樂譜' not in s_topics:
+                s_topics.append('譜')
+            # 組合查詢組：(key1, key2)
+            queries = []
+            for c in s_chars[:2]:
+                for t in s_topics[:2]:
+                    if c != t:
+                        queries.append((c, t))
+            if len(s_chars) >= 2:
+                queries.append((s_chars[0], s_chars[1]))
+            if '買譜' in s_topics or ('譜' in s_topics and '買' in s):
+                queries.insert(0, ('Op. 9', '買'))
+            if not queries and len(s_topics) >= 2:
+                queries.append((s_topics[0], s_topics[1]))
+            for k1, k2 in queries:
+                pair = tuple(sorted((k1, k2)))
+                if pair in seen_pairs:
+                    continue
+                # 展開人名／主題別名提升召回（例：Roz→Rosalind、買譜→Op. 9/譜、Weasley→Percy/Fred/George）
+                _EX = {'買譜': ['買譜', 'Op. 9', '買了譜', '譜'], '樂譜': ['樂譜', 'Op. 9', '譜'],
+                       'Weasley': ['Weasley', 'Percy', 'Fred', 'George']}
+                k1_al = list(dict.fromkeys([k1] + gm.REGISTRY_KEYS.get(gm.canon_name(k1), []) + _EX.get(k1, [])))
+                k2_al = list(dict.fromkeys([k2] + gm.REGISTRY_KEYS.get(gm.canon_name(k2), []) + _EX.get(k2, [])))
+                best = []
+                for fname, ln, rline in ref_lines:
+                    if any(a in rline for a in k1_al) and any(b in rline for b in k2_al):
+                        score = (3 if fname == '02_registry.md' else (2 if fname == '11_now.md' else 1))
+                        best.append((score, fname, ln, rline))
+                        if len(best) >= 6:
+                            break
+                if best:
+                    best.sort(key=lambda x: -x[0])
+                    seen_pairs.add(pair)
+                    out.append(f'[歷史反查 {k1}×{k2}] 草稿：「{gm.clip(s, 52)}」')
+                    for _, fn, ln, rl in best[:2]:
+                        out.append(f'   ↳ {fn}:{ln}  {gm.clip(rl, 140)}')
+                    if len(seen_pairs) >= 8:
+                        return out
     return out
 
 def prose_metrics(text):
@@ -573,15 +675,28 @@ def main():
     report.append('\n'.join(hh) if hh else '無命中')
 
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
-    gg = guard(text) + world_check(text) + oil_check(text) + prose_metrics(text) + label_check(text) + register_check(text)
+    g_guard = guard(text)
+    g_world = world_check(text)
+    g_oil = oil_check(text)
+    g_prose = prose_metrics(text)
+    g_label = label_check(text)
+    g_reg = register_check(text)
+    gg = g_guard + g_world + g_oil + g_prose + g_label + g_reg
     # 2026/11/17（L478）：輪替／限量規則從正文自動偵測（rhythm_check.py），不靠 delta 手填
+    rhy_raw = run('rhythm_check.py', draft)
+    rhy_lines = [l for l in rhy_raw.splitlines() if l.strip() and l.strip() != '無命中']
     report.append('==== 節奏與輪替（rhythm_check；〔提示〕以外的要處理，或在「已查」寫為什麼略過）====')
-    report.append(run('rhythm_check.py', draft) or '無命中')
+    report.append(rhy_raw or '無命中')
     report.append('==== 設定守門（要逐條判斷；誤判就略過）====')
     report.append('\n'.join(gg) if gg else '無命中')
-    jj = pronoun_check(text) + judgment_check(text)
+    p_pron = pronoun_check(text)
+    j_judg = judgment_check(text)
+    jj = p_pron + j_judg
     report.append('==== 判斷型（記性、回聲、不是X是Y｜逐條判斷，「已查」要交代）====')
     report.append('\n'.join(jj) if jj else '無命中')
+    fp = fact_probe(text)
+    report.append('==== 歷史反查（fact_probe｜自動比對 02／11／recap，防未知的未知吃書）====')
+    report.append('\n'.join(fp) if fp else '無命中')
 
     full = '\n'.join(report) + '\n'
     sys.stdout.reconfigure(encoding='utf-8')
@@ -591,10 +706,14 @@ def main():
         for line in tic.split('\n'):
             m = re.match(r'\[([^\]]+)\]', line)
             if m: counts[m.group(1)] = counts.get(m.group(1), 0) + 1
-        print('tic_scan：' + ('、'.join(f'{k} {v}' for k, v in counts.items()) or '無'))
-        print(f'禁用詞：{len(hits)}')
+        cf_warn = sum(1 for l in report[1].splitlines() if 'WARN' in l or 'INFO' in l or '逐一確認' in l)
         jn = sum(1 for x in jj if not x.startswith('   ·') and not x.startswith('[回想清單]'))
-        print(f'判斷型：{jn} 條待判斷' + ('（含回想清單）' if any(x.startswith('[回想清單]') for x in jj) else ''))
+        fp_n = sum(1 for x in fp if x.startswith('[歷史反查'))
+        print('=== check_draft 全模組儀表板（任何 >0 必讀全文逐條處理）===')
+        print(f'check_facts：{cf_warn}｜tic_scan：' + ('、'.join(f'{k} {v}' for k, v in counts.items()) or '無'))
+        print(f'禁用詞：{len(hits)}｜提示：{len(hh)}｜節奏輪替(rhythm)：{len(rhy_lines)}')
+        print(f'設定守門：guard {len(g_guard)}｜world {len(g_world)}｜oil {len(g_oil)}｜prose {len(g_prose)}｜label {len(g_label)}｜register {len(g_reg)}')
+        print(f'判斷型：{jn}（含 pronoun {len(p_pron)}）｜歷史反查(fact_probe)：{fp_n} 條')
         print(f'全文：{sys.argv[2]}')
     else:
         print(full)

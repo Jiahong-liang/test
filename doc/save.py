@@ -410,17 +410,24 @@ def main():
         m = re.match(r"^(.+?)[：:]\s*(.+)$", item)
         if not m:
             raise SystemExit("now 格式錯（名字：內容）：" + item)
-        name, txt = m.group(1).strip(), m.group(2).strip()
-        hit = [i for i in range(i2, i3) if re.match(r"^- \*\*%s\*\*" % re.escape(name), now[i])]
+        raw_name, txt = m.group(1).strip(), m.group(2).strip()
+        name = raw_name if ("想做的" in raw_name or raw_name.startswith("（")) else gm.canon_name(raw_name)
+        hit = [i for i in range(i2, i3) if re.match(r"^- \*\*(.+?)\*\*", now[i]) and
+               (re.match(r"^- \*\*(.+?)\*\*", now[i]).group(1).strip() == name or
+                gm.canon_name(re.match(r"^- \*\*(.+?)\*\*", now[i]).group(1).strip()) == name)]
         if hit:
-            om = re.match(r"^- \*\*.+?\*\*[：:]\s*(.*)$", now[hit[0]])
-            line = "- **%s**：%s" % (name, merge_now(name, om.group(1) if om else "", txt))
+            om = re.match(r"^- \*\*(.+?)\*\*[：:]\s*(.*)$", now[hit[0]])
+            keep_name = om.group(1).strip() if om else name
+            line = "- **%s**：%s" % (keep_name, merge_now(keep_name, om.group(2) if om else "", txt))
             now[hit[0]] = line
+            if raw_name != keep_name:
+                msgs.append("11_now 別名歸併：%s → %s" % (raw_name, keep_name))
         else:
             line = "- **%s**：%s" % (name, merge_now(name, "", txt))
             now.insert(i3 - 1, line)
             i3 += 1
             i4 += 1
+            msgs.append("11_now 新增列：%s" % name)
     rel = D("rel")
     if rel:
         last_tag = rel[-1][0]

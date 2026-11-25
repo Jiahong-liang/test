@@ -7,26 +7,20 @@
 #         --pov Ellery|Idalie（本場主視角，預設 Ellery）  --ida（抽一招 Ida 暗中出手）  --no-roll（不抽）  --refs（印出處原文）
 import argparse
 import datetime as dt
+import io
 import os
 import random
 import re
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gm  # noqa: E402
 
-ALIAS = {
-    "Ida": "Idalie", "她": "Idalie", "Fred": "Fred、George", "George": "Fred、George", "雙胞胎": "Fred、George",
-    "Hilliard": "Robert Hilliard", "Eddie": "Eddie Carmichael", "Greengrass": "Daphne", "Davis": "Tracey",
-    "媽": "爸／媽", "爸": "爸／媽", "Cordelia": "爸／媽", "Julian": "爸／媽",
-    "Malfoy": "Draco", "Parkinson": "Pansy", "Bulstrode": "Millicent", "Farley": "Gemma",
-    "Clearwater": "Penelope", "東雲夫人": "真澄", "東雲真澄": "真澄", "媽（Ida）": "真澄",
-    "Graham": "Graham／Linda", "Linda": "Graham／Linda",
-}
-# 節奏門檻：隔幾回合算到期（00_rules｜依 @模式 切換）
-DUE_TERM = {"時事": 4, "同時別處": 2, "配角整場": 3, "Idalie段": 3}
-DUE_SUMMER = {"時事": 3, "同時別處": 3, "配角整場": 3, "Idalie段": 2}
+# 節奏門檻：隔幾回合算到期（00_rules｜依 @模式 切換；含「不談兩人」L475）
+DUE_TERM = {"時事": 4, "同時別處": 2, "配角整場": 3, "Idalie段": 3, "不談兩人": 3}
+DUE_SUMMER = {"時事": 3, "同時別處": 3, "配角整場": 3, "Idalie段": 2, "不談兩人": 3}
 WATCH_TERM = ["Lisa", "Roz", "Fred", "Anthony", "Michael", "Terry", "Ernie", "Harry", "Ron", "Hermione", "Luna",
               "Padma", "Penelope", "Hilliard", "Pansy", "Millicent", "Astoria", "Warrington", "Draco", "Neville",
               "Hagrid|海格", "Flitwick", "麥教授", "Snape", "Lupin", "Sprout", "Brioche", "Justin", "Cedric", "Ginny",
@@ -34,6 +28,7 @@ WATCH_TERM = ["Lisa", "Roz", "Fred", "Anthony", "Michael", "Terry", "Ernie", "Ha
 WATCH_SUMMER = ["Roz", "Julian|爸", "Cordelia|媽", "Ernie", "Harry", "Ron", "Hermione", "Daphne", "Tracey",
                 "Astoria", "真澄", "Aurélien", "Solène", "Hélène", "Edmund", "Graham", "Linda", "Sam",
                 "Pipeau", "Odile", "Wood", "Brioche"]
+AUTO_FILE_BYTES = 7500  # 超過此大小自動寫入 doc/_pending/brief.md，防終端中間截斷（Read 單次上限 46KB）
 
 
 def sec(title):
@@ -72,8 +67,8 @@ def _parse_topic_leaves(block_text, ptopics):
 
 def suggest_topics(pools_text, pdelta, cur_mode, cast, pov_name):
     """依在場人與 @模式，從 07_pools〈二～七、日常素材庫〉抽未演話題（不硬塞，純參考）。"""
-    GROUP_C = {"Roz", "爸／媽", "Ernie", "Michael", "Terry", "Anthony", "Stephen", "Padma",
-               "Lisa", "Agnes", "Robert Hilliard", "Penelope", "Luna"}
+    GROUP_C = {"Roz", "爸", "媽", "爸／媽", "Ernie", "Michael", "Terry", "Anthony", "Stephen", "Padma",
+               "Lisa", "Agnes", "Hilliard", "Robert Hilliard", "Penelope", "Luna"}
     has_ida = "Idalie" in cast
     has_dorm = has_ida and any(c in cast for c in ("Daphne", "Tracey", "Millicent"))
     has_couple = has_ida and (pov_name == "Ellery" or "Ellery" in cast)
@@ -140,10 +135,56 @@ def main():
     ap.add_argument("--no-roll", action="store_true")
     ap.add_argument("--no-rules", action="store_true", help="略過尾端規則摘錄")
     ap.add_argument("--refs", action="store_true")
+    ap.add_argument("--lore", action="store_true", help="展開 02_registry 一～七長線背景表（預設僅印人物卡／稱呼／語氣）")
+    ap.add_argument("--out", default="", help="將完整簡報寫入指定檔，終端只印精要儀表板")
+    ap.add_argument("--stdout", action="store_true", help="強制全部印出到終端（關閉自動防截斷寫檔）")
     ap.add_argument("--sample", default="auto", choices=["auto", "letter", "family", "greengrass", "london_home", "school", "none"],
                     help="印一段舊 log 原文對齊語感（預設 auto 依在場人選，none 關閉）")
     a = ap.parse_args()
 
+    real_stdout = sys.stdout
+    buf = io.StringIO()
+    sys.stdout = buf
+    summary_lines = []
+    try:
+        _run_brief(a, summary_lines)
+    finally:
+        sys.stdout = real_stdout
+    full_text = buf.getvalue()
+    real_stdout.reconfigure(encoding="utf-8")
+    out_path = a.out
+    auto_written = False
+    if not out_path and not a.stdout and len(full_text.encode("utf-8")) > AUTO_FILE_BYTES:
+        out_path = gm.path("_pending/brief.md")
+        auto_written = True
+    if out_path:
+        try:
+            os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+            with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(full_text)
+        except OSError:
+            if not auto_written:
+                raise
+            out_path = os.path.join(tempfile.gettempdir(), "hogwarts_brief.md")
+            with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(full_text)
+        kb = len(full_text.encode("utf-8")) / 1024.0
+        try:
+            rel_p = os.path.relpath(out_path, os.path.dirname(gm.DOC)).replace("\\", "/")
+            if rel_p.startswith(".."):
+                rel_p = out_path.replace("\\", "/")
+        except ValueError:
+            rel_p = out_path.replace("\\", "/")
+        print("=== brief.py 精要儀表板（完整簡報 %.1f KB 已寫入 %s，防終端截斷）===" % (kb, rel_p))
+        for sl in summary_lines:
+            print(sl)
+        print("★ 完整人物卡／知情盲區／語氣切換／語感範本／規則摘錄已存至：%s" % rel_p)
+        print("★ 動筆前請直接用 Read 一次讀完 %s（零截斷；加 --stdout 可強制印終端）。" % rel_p)
+    else:
+        real_stdout.write(full_text)
+
+
+def _run_brief(a, summary_lines):
     state = gm.read("04_state.md")
     cur_mode = gm.mode(state)
     DUE = DUE_SUMMER if cur_mode == "暑假" else DUE_TERM
@@ -159,11 +200,30 @@ def main():
 
     sec("現在（04_state）")
     body = state.split("## 存檔點", 1)[1] if "## 存檔點" in state else state
+    # 去重砍肥：## 梗暫停（已由 rhythm_check＋下方暫停提醒處理）與 ## 節奏（下方節奏提醒已附間隔重印）不重複傾倒
+    body = re.sub(r"\n## 梗暫停\n.*?(?=\n## )", "\n", body, flags=re.S)
+    body = re.sub(r"\n## 節奏[^\n]*\n.*?(?=\n## )", "\n", body, flags=re.S)
+    if a.cast and not a.last:
+        # --cast 模式把〈待選〉與〈等玩家決定〉非 @停 的長清單摺疊（--last 仍印全清單）
+        body = re.sub(r"\n## 待選[^\n]*\n.*?(?=\n## )", "\n", body, flags=re.S)
+        m_w = re.search(r"\n## 等玩家決定[^\n]*\n(.*)$", body, re.S)
+        if m_w:
+            kept_w = [l for l in m_w.group(1).split("\n") if l.startswith("@停")][:2]
+            cnt_w = sum(1 for l in m_w.group(1).split("\n") if l.startswith("- "))
+            rep_w = "\n## 等玩家決定（摘要，全文見 --last）\n" + "\n".join(kept_w) + (f"\n（尚有 {cnt_w} 項待議項目）" if cnt_w else "")
+            body = body[:m_w.start()] + rep_w
+        # 常駐限制單行超長時適度裁切，並略去搬檔註記行，保留重點
+        body = "\n".join(
+            gm.clip(l, 180) if l.startswith("- 【") else l
+            for l in body.split("\n")
+            if not l.startswith("> ★")
+        )
     if pend:
         # L614：有未存回合時，04_state 的舊〈現在〉與〈待選〉已被 _pending 取代，隱藏免干擾
         body = re.sub(r"\n## 現在\n.*?(?=\n## )", "\n（舊〈現在〉已由下方未存回合取代）\n", body, flags=re.S)
         body = re.sub(r"\n## 待選[^\n]*\n.*?(?=\n## )", "\n", body, flags=re.S)
     print("## 存檔點" + body.rstrip())
+    summary_lines.append("狀態：@模式 %s｜日期 %s｜最後回合 #%d｜未存 %d 回" % (cur_mode, gm.fmt(today) if today else "?", last, len(pend)))
     if pend:
         sec("★未存回合（doc/_pending｜04 還停在 #%d，下面以未存回合為準）" % last)
         for n, f, dl in pend:
@@ -189,8 +249,11 @@ def main():
     # ---------- 強制中斷點（L583）＋滿月＋在途信 ----------
     for d, why in gm.stops(state):
         if today >= d:
+            msg = "★★★ 停！遊戲時間 %s 已到中斷點 %s：%s" % (gm.fmt(today), gm.fmt(d), gm.clip(why, 80))
+            summary_lines.append(msg)
             print("\n" + "★" * 30 + "\n★★★ 停！遊戲時間 %s 已經到中斷點 %s：%s\n★★★ 不准寫下一回合。先停下來跟玩家討論，討論完把 04〈等玩家決定〉那行 @停 刪掉。\n" % (gm.fmt(today), gm.fmt(d), why) + "★" * 30 + "\n")
         elif (d - today).days <= 10:
+            summary_lines.append("★中斷點快到：%s（還有 %d 天）：%s" % (gm.fmt(d), (d - today).days, gm.clip(why, 70)))
             print("\n★ 中斷點快到了：%s（還有 %d 天）：%s → 下一兩回合不要跳過這天，停在它前面\n" % (gm.fmt(d), (d - today).days, why))
     fm = gm.full_moon_near(today)
     if fm:
@@ -365,93 +428,163 @@ def main():
 
     sec("前三回合的骨架（開場、視角、收尾、地點至少兩項不同）")
     for n, head, i, j in rs[-3:]:
-        print(gm.clip(head, 260))
+        print(gm.clip(head, 160))
 
+    if near or overdue:
+        summary_lines.append("近期排程：%s" % "、".join("[%s]%s" % (c["id"], c["when"]) for c in (overdue + near)[:6]))
     if not a.no_roll:
         sec("抽（roll_round.py）")
         cmd = [sys.executable, "-X", "utf8", "-I", gm.path("roll_round.py")] + (["--ida"] if a.ida else [])
         out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8").stdout
         k = out.find("== 意外")
-        print(out[k:].rstrip() if k >= 0 else out.rstrip())
+        rolled = out[k:].rstrip() if k >= 0 else out.rstrip()
+        print(rolled)
+        m_acc = re.search(r"抽到：([^\n]+)", rolled)
+        if m_acc:
+            summary_lines.append("意外：" + gm.clip(m_acc.group(1), 80))
 
     # ---------- 在場的人 ----------
-    cast = [ALIAS.get(x.strip(), x.strip()) for x in a.cast.split(",") if x.strip()]
+    cast = list(dict.fromkeys(gm.canon_name(x) for x in a.cast.split(",") if x.strip()))
     if cast:
+        summary_lines.append("在場人（POV=%s）：%s" % (a.pov, "、".join(cast)))
         now = gm.read("11_now.md")
         reg = gm.read("02_registry.md")
         sec("在場的人：近況（11_now）")
         m = re.search(r"^## 一、.*?\n(.*?)^## 二", now, re.M | re.S)
         if m and ("Idalie" in cast):
-            print(m.group(1).strip())
+            for l in m.group(1).strip().split("\n"):
+                print(gm.clip(l, 240))
+        cast_set = set(cast)
         for line in section_of(now, "二、這陣子").split("\n"):
             hm = re.match(r"^- \*\*(.+?)\*\*", line)
-            if hm and (any(c in hm.group(1) for c in cast) or "想做的" in hm.group(1)):
-                print(line)
-        sec("在場的人：最近知情（提到他們的片段）")
-        for line in section_of(now, "三、最近知情").split("\n"):
-            if not line.startswith("- **#"):
+            if not hm:
                 continue
+            rname = hm.group(1).strip()
+            rcanon = gm.canon_name(rname)
+            if rcanon in cast_set or any(c == rname or (len(c) >= 2 and c in rname) for c in cast) or "想做的" in rname:
+                print(gm.clip(line, 200))
+        sec("在場的人：最近知情（最近 4 回合提到他們的片段）")
+        kn_lines = [l for l in section_of(now, "三、最近知情").split("\n") if l.startswith("- **#")][:4]
+        for line in kn_lines:
             tag = line.split("：", 1)[0]
             frs = [f for f in line.split("｜") if any(c in f or (c == "Idalie" and "Ida" in f) for c in cast) or "Ellery" in f]
             if frs:
-                print(tag + "：" + "｜".join(f.split("：", 1)[-1] if f.startswith("- **#") else f for f in frs))
-        sec("在場的人：長期知情表（主視角：%s｜有在場人或 POV 盲區的列）" % a.pov)
-        pov_name = ALIAS.get(a.pov, a.pov)
-        pov_blind, cast_rows = [], []
+                print(gm.clip(tag + "：" + "｜".join(f.split("：", 1)[-1] if f.startswith("- **#") else f for f in frs), 200))
+        sec("在場的人：長期知情表（主視角：%s｜所有在場人的盲區＋未公開私密列）" % a.pov)
+        pov_name = gm.canon_name(a.pov)
+        pov_blind, other_blind, cast_rows = [], [], []
+        all_cast_keys = []
+        for c in cast + [pov_name]:
+            all_cast_keys.extend(gm.REGISTRY_KEYS.get(c, [c]))
+            if c == "Idalie":
+                all_cast_keys.append("Ida")
+        all_cast_keys = list(dict.fromkeys(all_cast_keys))
+        pov_keys = list(dict.fromkeys(gm.REGISTRY_KEYS.get(pov_name, [pov_name]) + (["Ida"] if pov_name == "Idalie" else [])))
         for line in section_of(now, "四、長期知情表").split("\n"):
             if not line.startswith("|") or line.startswith("|---") or line.startswith("| 事實"):
                 continue
             cells = line.split("|")
-            others = [c for c in cast if c not in ("Ellery", "Idalie")]
-            is_blind = len(cells) > 3 and (pov_name in cells[3] or (pov_name == "Idalie" and "Ida" in cells[3]))
-            touches_cast = any(c in line or (c == "Idalie" and "Ida" in line) for c in cast)
-            is_public_done = len(cells) > 2 and "全校" in cells[2] and not is_blind
-            if is_blind and touches_cast:
-                pov_blind.append(gm.clip(line, 300))
-            elif not is_public_done and any(c in line for c in others):
-                cast_rows.append(gm.clip(line, 300))
+            if len(cells) < 4:
+                continue
+            c_know, c_unk = cells[2].strip(), cells[3].strip()
+            no_blind_left = c_unk in ("—", "-", "無", "")
+            is_pov_blind = any(k in c_unk for k in pov_keys)
+            touches_cast = any(k in line for k in all_cast_keys)
+            if is_pov_blind and touches_cast:
+                pov_blind.append(gm.clip(line, 260))
+                continue
+            other_keys = [k for k in all_cast_keys if k not in pov_keys]
+            if any(k in c_unk for k in other_keys):
+                other_blind.append(gm.clip(line, 260))
+                continue
+            # 已無盲區或全校皆知之舊年列不重複傾倒，只留仍在場相關且仍有盲區的私密列
+            if not no_blind_left and "全校" not in c_know and any(k in line for k in other_keys):
+                cast_rows.append(gm.clip(line, 260))
         if pov_blind:
             print("【POV 護欄｜%s 不知道（玩家看過也不能露口風）】" % pov_name)
-            for row in pov_blind:
-                print(row)
-        for row in cast_rows:
-            print(row)
+            for row in pov_blind[:6]:
+                print(gm.clip(row, 180))
+        if other_blind:
+            print("【同場其他人不知道（別讓他們脫口講出或假裝知道）】")
+            for row in other_blind[:6]:
+                print(gm.clip(row, 180))
+        for row in cast_rows[:2]:
+            print(gm.clip(row, 180))
         sec("在場的人：人物卡與稱呼（02_registry｜自動換算 %d–%d 學年年級）" % (gm.YEAR_START, gm.YEAR_START + 1))
         def _grade_hint(line):
             m_en = re.search(r"(19[89]\d)\s*入學", line)
             return (" 〔今年：%s〕" % gm.cohort_grade(int(m_en.group(1)))) if m_en else ""
-        # L614：展開複合稱呼，並相容 | ★**名字** 表格列（原正規式漏掉所有家族與配角卡）
-        EXP = {"爸／媽": ["Julian", "Cordelia"], "Graham／Linda": ["Graham", "Linda"],
-               "Roz": ["Roz", "Rosalind"], "Fred、George": ["Fred", "George"],
-               "真澄": ["真澄", "東雲真澄"], "麥教授": ["麥教授", "McGonagall"]}
         card_keys = []
-        for c in cast + ["Ellery"]:
-            card_keys.extend(EXP.get(c, [c]))
+        base_cast = cast + (["Ellery"] if (pov_name == "Ellery" and "Ellery" not in cast) else [])
+        for c in base_cast:
+            card_keys.extend(gm.REGISTRY_KEYS.get(c, [c]))
+        card_keys = list(dict.fromkeys(card_keys))
         NON_PERSON = {"外型", "杖", "頭髮", "香味", "經痛", "隨身", "身高", "房子", "人情", "立場",
-                      "家裡", "鉤子", "寒假", "睡覺會打呼", "喃喃自語＝法文", "代理行的人（用法）", "大人", "群眾", "其他"}
+                      "家裡", "鉤子", "寒假", "睡覺會打呼", "喃喃自語＝法文", "代理行的人（用法）", "群眾", "其他"}
         voice_sec = section_of(reg, "〇之四、人設語氣與對象切換表")
-        reg_cards = reg.replace(voice_sec, "") if voice_sec else reg
-        for line in reg_cards.split("\n"):
-            hm = re.match(r"^\| ★*\*\*(.+?)\*\*", line)
+        # 預設僅印 〇人物卡＋〇之二稱呼＋〇之三升一年＋配角條列卡（加 --lore 才展開 一～七 長背景表），大幅瘦身防截斷
+        core_card_text = "\n".join([
+            section_of(reg, "〇、人物卡"),
+            section_of(reg, "〇之二、稱呼表"),
+            section_of(reg, "〇之三、升一年"),
+        ])
+        lore_text = reg.replace(voice_sec, "") if voice_sec else reg
+        scan_tbl = lore_text if a.lore else core_card_text
+        adult_keys = {"麥教授", "McGonagall", "Flitwick", "Snape", "Lupin", "海格", "Hagrid", "鄧不利多", "Dumbledore",
+                      "媽", "Cordelia", "爸", "Julian", "Molly", "Arthur", "Pince", "Pomfrey", "Sprout"}
+        want_adult_row = bool(set(card_keys) & adult_keys)
+        printed_labels = set()
+        for line in scan_tbl.split("\n"):
+            hm = re.match(r"^\| ★*\*\*?(.+?)\*\*?\s*\|", line)
             if not hm:
                 continue
             label = hm.group(1).strip()
-            if label in NON_PERSON:
+            if label in NON_PERSON or label in ("人", "叫 →", "欄"):
+                continue
+            if label == "大人":
+                if want_adult_row:
+                    print(gm.clip(line, 320))
+                    printed_labels.add("大人")
                 continue
             if any((len(k) >= 2 and (k == label or k in label or label in k)) for k in card_keys):
-                print(gm.clip(line, 900) + _grade_hint(line))
-        # 2026/11/16：配角的卡在 02 是條列格式（- ★**Lisa Turpin**：…），以前漏印 → Lisa 只會畫畫
+                print(gm.clip(line, 300) + _grade_hint(line))
+                printed_labels.add(label)
+        # 若有主要配角在 〇、人物卡 沒有列（如家族／歐陸／代理行角色：Astoria, Hélène, Edmund, Sam, Graham, Linda, Solène, 真澄, Aurélien, Odile, Hollis, Garnier, Pipeau 等），補印其在 一～七 的核心列（限長 300 字）
+        missing_cards = [c for c in cast if c not in ("Ellery", "Idalie") and not any(
+            any(k in pl or pl in k for k in gm.REGISTRY_KEYS.get(c, [c]) if len(k) >= 2)
+            for pl in printed_labels if pl != "大人"
+        )]
+        if missing_cards and not a.lore:
+            m_keys = [k for c in missing_cards for k in gm.REGISTRY_KEYS.get(c, [c])]
+            got_m = {}
+            for line in lore_text.split("\n"):
+                hm = re.match(r"^\| ★*\*\*(.+?)\*\*", line)
+                if not hm:
+                    continue
+                label = hm.group(1).strip()
+                if label in NON_PERSON or label == "大人":
+                    continue
+                for k in m_keys:
+                    if len(k) >= 2 and (k == label or k in label):
+                        if got_m.get(k, 0) < 1:
+                            print(gm.clip(line, 300) + _grade_hint(line))
+                            got_m[k] = 1
+                        break
+        # 配角條列格式（- ★**Lisa Turpin**：… 或 〇之三／九 名冊裡的 Agnes／Lupin 等）
         minor = [c for c in cast if c not in ("Ellery", "Idalie")]
         got = {}
-        for line in reg_cards.split("\n"):
+        for line in lore_text.split("\n"):
             hm = re.match(r"^- ★*\*\*(.+?)\*\*", line)
             if not hm:
                 continue
             for c in minor:
-                key = c.split("、")[0].split(" ")[-1] if c.startswith("Robert") else c.split("、")[0]
-                if key in hm.group(1) and got.get(c, 0) < 3:
-                    got[c] = got.get(c, 0) + 1
-                    print(gm.clip(line, 700) + _grade_hint(line))
+                keys_c = gm.REGISTRY_KEYS.get(c, [c])
+                if any(k in hm.group(1) for k in keys_c if len(k) >= 2) or any(
+                    k in line for k in keys_c if c in ("Lupin", "Agnes", "Wood", "Hilliard") and len(k) >= 2
+                ):
+                    if got.get(c, 0) < 2:
+                        got[c] = got.get(c, 0) + 1
+                        print(gm.clip(line, 340) + _grade_hint(line))
                     break
         # L617：依在場人自動載入〈〇之四、人設語氣與對象切換表〉，寫前直接對照身分×年紀×說話對象
         if voice_sec:
@@ -478,7 +611,7 @@ def main():
         if c_all & {"Idalie", "Daphne", "Astoria", "真澄", "東雲真澄", "Aurélien", "Hélène", "Edmund",
                     "Draco", "Pansy", "Lucius", "Narcissa", "Odile", "Hollis", "Garnier", "Solène", "Armand", "Ernie"}:
             bg_hints.append("- 【純血宅／純血巫師】小精靈與魔法家務、油燈蠟燭、貓頭鷹呼嚕網；無電器耗材／開關插頭／麻瓜郵局公車與名牌衣價直覺（Ida 僅知卡帶幾鎊）。")
-        if c_all & {"Julian", "Cordelia", "Roz", "Rosalind", "Pemberton"}:
+        if c_all & {"Julian", "Cordelia", "爸", "媽", "Roz", "Rosalind", "Pemberton"}:
             bg_hints.append("- 【Marlowe 家（L605）】除呼嚕網與緊急防護外走麻瓜日常不用魔法；Julian 知情仍用麻瓜框架看世界，Pemberton 太太會腦補成劍橋實驗。")
         if c_all & {"Tracey", "Graham", "Linda", "Sam"}:
             bg_hints.append("- 【Davis 家／半血】店與家全麻瓜日常（收銀機、電視、黑膠）；Linda／Sam 用麻瓜框架看事；Tracey 11 歲才進魔法界，對純血禮數與家族史有盲區。")
@@ -490,23 +623,22 @@ def main():
             print("\n【出身與場域常識提醒（01_world 七之二｜L619）】")
             for bh in bg_hints:
                 print(bh)
-        # 2026/11/16：最近三次出場做了什麼（避免同一個人每次都做同一件事）
-        sec("在場的人：最近三次出場（同樣的動作／說法／互動類型別再用）")
+        # 2026/11/16：最近兩次出場做了什麼（避免同一個人每次都做同一件事）
+        sec("在場的人：最近出場（同樣的動作／說法／互動類型別再用）")
         lines_l, rs_l = gm.rounds(pending=True)
         for c in minor:
-            keys = [k for k in re.split(r"[、／]", c) if k] + [k for k, v in ALIAS.items() if v == c and re.match(r"[A-Za-z]", k)]
-            keys = [k.split(" ")[-1] if k.startswith("Robert") else k for k in keys]
+            keys = list(dict.fromkeys(gm.REGISTRY_KEYS.get(c, [c]) + [k for k in re.split(r"[、／]", c) if k]))
             hits = []
             for n, head, i, j in reversed(rs_l):
                 body = lines_l[i + 1:j]
                 cut = next((x for x, l in enumerate(body) if l.startswith("▶待選")), len(body))
                 found = [l.strip() for l in body[:cut] if any(k in l for k in keys) and l.strip()]
                 if found:
-                    hits.append("#%d：%s" % (n, " ／ ".join(gm.clip(f, 70) for f in found[:2])))
-                if len(hits) >= 3:
+                    hits.append("#%d：%s" % (n, gm.clip(found[0], 55)))
+                if len(hits) >= 2:
                     break
             print("- %s｜%s" % (c, "｜".join(hits) if hits else "（最近沒出場）"))
-        sec("玩家回饋裡提到他們的話（cold/feedback_log，最新在前，最多 6 句）")
+        sec("玩家回饋裡提到他們的話（cold/feedback_log，最新在前，最多 3 句）")
         fb = gm.read("cold/feedback_log.md").split("\n")
         hits = []
         for line in reversed(fb):
@@ -515,8 +647,8 @@ def main():
             tag = line[2:].split("：", 1)[0]
             for f in line.split("｜"):
                 if any(c in f or (c == "Idalie" and "Ida" in f) for c in cast if c != "Ellery"):
-                    hits.append("%s｜%s" % (gm.clip(tag, 22), gm.clip(f.split("：", 1)[-1] if f.startswith("- ") else f, 200)))
-        for h in hits[:6]:
+                    hits.append("%s｜%s" % (gm.clip(tag, 20), gm.clip(f.split("：", 1)[-1] if f.startswith("- ") else f, 100)))
+        for h in hits[:3]:
             print("- " + h)
         topics = suggest_topics(pools_t, pdelta, cur_mode, cast, pov_name)
         if topics:
@@ -525,7 +657,7 @@ def main():
                 print("【%s｜%s已演 %d/%d 條】" % (label, mode_tag, done_cnt, tot_cnt))
                 if picks:
                     for p in picks:
-                        print("  - " + gm.clip(p, 220))
+                        print("  - " + gm.clip(p, 200))
                 else:
                     print("  （本池未演條目已全部消化，可補新素材）")
 
@@ -545,7 +677,7 @@ SAMPLES = {
     "family": ("05_log_y2.md", 22830, 22890, "#395 劍橋家庭與鄰居白描"),
     "greengrass": ("05_log_y2.md", 1790, 1845, "#235 Greengrass 家與騎馬白描"),
     "london_home": ("05_log_y2.md", 28028, 28103, "#408 倫敦 de Valombre 家平實白描"),
-    "school": ("05_log_y2.md", 118456, 118510, "#649 群戲短對白與平實口氣"),
+    "school": ("05_log_y2.md", 118456, 118514, "#649 群戲短對白與平實口氣"),
 }
 
 
@@ -558,7 +690,7 @@ def print_voice_sample(kind, cast, pov, cur_mode, has_mail=False):
             kind = "london_home"
         elif pov == "Idalie" or cset & {"Daphne", "Astoria", "Hélène", "Edmund"}:
             kind = "greengrass" if cur_mode == "暑假" else "school"
-        elif cset & {"爸／媽", "Roz"}:
+        elif cset & {"爸", "媽", "Roz"}:
             kind = "family"
         elif cur_mode == "暑假":
             kind = "letter"
@@ -595,18 +727,31 @@ def core_rules_text():
     keep = []
     # 2026/11/17 玩家：「人物不能都一直願意或有時間服務我們」→ 加 場景要換／找人可能撲空、不要什麼都太順
     for pat in (r"立體", r"NPC 不是話題鸚鵡", r"場景要換、找人可能撲空", r"不要什麼都太順",
-                r"\*\*Ellery × Idalie\*\*", r"記性強弱看四件事", r"動物偏好"):
+                r"\*\*Ellery × Idalie\*\*", r"記性強弱看四件事", r"巫師場域常識守門", r"動物偏好"):
+        m = re.search(r"^- .*%s.*$" % pat, st, re.M)
+        if m:
+            keep.append(m.group(0))
+    for pat in (r"大場面與魔法細節", r"雙視角"):
         m = re.search(r"^- .*%s.*$" % pat, st, re.M)
         if m:
             keep.append(m.group(0))
     if keep:
-        parts.append("## style〈四〉角色（立體、不當鸚鵡、會撲空、不太順、兩人不制式、記性 L444）\n" + "\n".join(keep))
+        parts.append("## style〈四、五〉角色、場域常識與雙視角\n" + "\n".join(keep))
     return "\n\n".join(parts)
 
 
+def brief_rules_reminder():
+    """精簡操作提醒（~1.5KB）：保留每回合關鍵守門防止長對話忘記，同時避免重複灌入 13KB 原文造成截斷；完整規則見 style.md 與 hook。"""
+    return """- **動筆前兩問**：①在場每人的身分／職業／關係碰到當前局勢會有什麼真實第一反應？②有沒有「第一次／以前／誰做過」沒查證？
+- **文風白描（L611/L622）**：皇冠譯本短句骨幹（旁白均句長 20–26 字、單段 ≤120 字、主詞優先是人、普通動詞看走說拿放坐）；行為先於台詞、放 1–2 筆短五感錨點；禁中國用語／譯製管家腔／網路詞／言情貴族腔／「直」字／數數報時／「不是X是Y」。
+- **對白與書信（L612/L617/L620/L623）**：依人設×年紀×對象切口氣；排程引號句禁原樣硬塞；書信只抓 1–2 焦點、講完事實就停、不發誓不週報；不寫反駁三拍與字幕短句。
+- **不死板與立體（L424/L447）**：抽到意外必演、骨架跟前三回至少兩項不同；配角有自己的事、會撲空拒答不太順；GM 自創動物不出貓優先用狗（L617）。
+- **場域與雙視角（L524/L608）**：純血宅無麻瓜電器與地址、Marlowe 家日常不用魔法（L605）；Ellery 段「她」＝Ida（首提寫名）、Idalie 段多女同場明確寫名；家書真澄末行日文、法文翻中文放〈〉。"""
+
+
 def print_core_rules():
-    sec("每回合必看：style.md 判斷型規則摘錄（全文仍要在重開時整檔讀 00_rules、style）")
-    print(core_rules_text())
+    sec("每回合必看：精煉守門提醒（完整條文與範文見 00_rules.md、style.md 與 hook）")
+    print(brief_rules_reminder())
 
 
 if __name__ == "__main__":

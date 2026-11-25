@@ -287,6 +287,9 @@ def check_calendar(valid, seeds):
             elif span[1] < LAST_PLAYED:
                 (err if kind == "硬" else warn)(
                     f"10_calendar:{i} {cid}（{kind}）日期 {when} 已經過了還在排程裡：演了就 done，不演就 drop 或 move")
+        elif span and span[1] < LAST_PLAYED:
+            (err if kind == "硬" else warn)(
+                f"10_calendar:{i} {cid}（{kind}）日期 {when} 已經過了還在排程裡：演了就 done，不演就 drop 或 move")
         for mm in re.finditer(r"(\d{1,2})/(\d{1,2})（([一二三四五六日])）", text):
             d = gm.mkdate(int(mm.group(1)), int(mm.group(2)))
             if gm.wd(d) != mm.group(3):
@@ -307,6 +310,32 @@ def check_calendar(valid, seeds):
     for mline, arr in gm.in_transit_mail(st):
         if arr and arr + dt.timedelta(days=3) < LAST_PLAYED:
             warn(f"04_state 在途信已過預計到達日（{arr}）超過三天還沒收掉（mail-）：{gm.clip(mline, 60)}")
+    # 檢查 @暫停 的鍵名都對應得到 @梗（避免像「領帶梗 vs 領帶」脫鉤失效）
+    gag_keys = set(re.findall(r"^@梗 (.+?): ", st, re.M))
+    for pkey in re.findall(r"^@暫停 (.+?): ", st, re.M):
+        if pkey not in gag_keys:
+            err(f"04_state @暫停「{pkey}」找不到對應的 @梗「{pkey}」（rhythm_check 會失效）")
+    # 檢查 11_now〈二、這陣子〉沒有同名／別名分裂的重複角色列
+    now_lines = read("11_now.md")
+    in_s2, seen_now = False, {}
+    for ln_i, l in enumerate(now_lines, 1):
+        if l.startswith("## 二、這陣子"):
+            in_s2 = True
+            continue
+        if in_s2 and l.startswith("## "):
+            break
+        if in_s2:
+            m = re.match(r"^- \*\*(.+?)\*\*", l)
+            if not m:
+                continue
+            rname = m.group(1).strip()
+            if "想做的" in rname or rname.startswith("（"):
+                continue
+            cn = gm.canon_name(rname)
+            if cn in seen_now:
+                err(f"11_now:{ln_i} 角色列「{rname}」與第 {seen_now[cn][0]} 行「{seen_now[cn][1]}」對應同一個規範名「{cn}」（請合併）")
+            else:
+                seen_now[cn] = (ln_i, rname)
     # 預算：熱檔長回去就提醒（省成本靠的是這些檔一直很小）
     for name, cap in (("04_state.md", 6000), ("00_rules.md", 14000), ("style.md", 16000), ("10_calendar.md", 30000)):
         size = sum(len(x) + 1 for x in read(name))

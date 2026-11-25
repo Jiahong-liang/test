@@ -378,3 +378,174 @@ def split_top(s, seps=",，、"):
 
 def clip(s, n):
     return s if len(s) <= n else s[:n] + "…"
+
+
+# ---------- 角色別名正規化（單一來源：brief / save / check_draft / check_consistency 共用）----------
+PERSON_ALIAS = {
+    "Ida": "Idalie", "她": "Idalie",
+    "Rosalind": "Roz", "Rosalind Marlowe": "Roz",
+    "Julian": "爸", "Julian Marlowe": "爸", "Julian（爸）": "爸",
+    "Cordelia": "媽", "Cordelia Marlowe": "媽", "Cordelia（媽）": "媽",
+    "東雲真澄": "真澄", "東雲夫人": "真澄", "媽（Ida）": "真澄",
+    "Greengrass": "Daphne", "Daphne Greengrass": "Daphne",
+    "Davis": "Tracey", "Tracey Davis": "Tracey",
+    "Astoria Greengrass": "Astoria",
+    "Hélène Greengrass": "Hélène", "Edmund Greengrass": "Edmund",
+    "Graham Davis": "Graham", "Linda Davis": "Linda", "Sam Davis": "Sam",
+    "Solène Aubry": "Solène", "Aurélien de Valombre": "Aurélien",
+    "Odile Ferrand": "Odile",
+    "Malfoy": "Draco", "Draco Malfoy": "Draco",
+    "Narcissa Malfoy": "Narcissa", "Lucius Malfoy": "Lucius",
+    "Parkinson": "Pansy", "Pansy Parkinson": "Pansy",
+    "Bulstrode": "Millicent", "Millicent Bulstrode": "Millicent",
+    "Farley": "Gemma", "Gemma Farley": "Gemma",
+    "Clearwater": "Penelope", "Penelope Clearwater": "Penelope",
+    "Robert Hilliard": "Hilliard", "Hilliard": "Hilliard",
+    "Eddie": "Eddie Carmichael",
+    "Fred": "Fred、George", "George": "Fred、George", "雙胞胎": "Fred、George", "Fred／George": "Fred、George",
+    "McGonagall": "麥教授", "Dumbledore": "鄧不利多", "Hagrid": "海格",
+    "Remus Lupin": "Lupin", "Pince 女士": "Pince", "Filch／Mrs. Norris": "Filch",
+    "Ernie Macmillan": "Ernie", "Lisa Turpin": "Lisa", "Mandy Brocklehurst": "Mandy",
+    "Morag MacDougal": "Morag", "Megan Jones": "Megan", "Hannah Abbott": "Hannah",
+    "Susan Bones": "Susan", "Katie Bell": "Katie", "Lee Jordan": "Lee",
+    "Luna Lovegood": "Luna", "Agnes Fairweather": "Agnes", "Cassandra Selwyn": "Cassandra",
+    "Blaise Zabini": "Blaise", "Cho Chang": "Cho", "Marietta Edgecombe": "Marietta",
+    "Lavender Brown、Parvati Patil": "Lavender、Parvati",
+    "Lavender Brown": "Lavender、Parvati", "Lavender": "Lavender、Parvati",
+    "Angelina Johnson": "Angelina", "Oliver Wood": "Wood", "Percy Weasley": "Percy",
+    "Neville Longbottom": "Neville", "Ginny Weasley": "Ginny", "Ron Weasley": "Ron",
+    "Harry Potter": "Harry", "Hermione Granger": "Hermione", "Cedric Diggory": "Cedric",
+    "Justin Finch-Fletchley": "Justin", "Padma Patil": "Padma",
+    "Michael Corner": "Michael", "Terry Boot": "Terry", "Anthony Goldstein": "Anthony",
+    "Stephen Cornfoot": "Stephen",
+}
+
+# 02_registry 查卡片與語氣表時展開的鍵（單人→對應卡片主詞）
+REGISTRY_KEYS = {
+    "爸": ["Julian", "爸"],
+    "媽": ["Cordelia", "媽"],
+    "Roz": ["Roz", "Rosalind"],
+    "Fred、George": ["Fred", "George"],
+    "真澄": ["真澄", "東雲真澄"],
+    "麥教授": ["麥教授", "McGonagall"],
+    "鄧不利多": ["鄧不利多", "Dumbledore"],
+    "海格": ["海格", "Hagrid"],
+    "Hilliard": ["Hilliard", "Robert Hilliard"],
+    "Gemma": ["Gemma", "Farley"],
+    "Eddie Carmichael": ["Eddie", "Carmichael"],
+}
+
+
+def canon_name(name):
+    s = name.strip()
+    return PERSON_ALIAS.get(s, s)
+
+
+# ---------- 統一場景解析器（rhythm_check / check_draft 共用；覆蓋率 100%）----------
+MUGGLE_PLACE_RE = re.compile(r"劍橋|Marlowe\s*家|麻瓜|唱片行|Half Note|女貞路|小惠因區|倫敦街|破釜|車站|市場")
+WIZ_PLACE_RE = re.compile(
+    r"de Valombre|倫敦大宅|倫敦分行|巴黎|南法|祖母家|Greengrass|外公家|Macmillan|"
+    r"斜角巷|活米村|霍格華茲|大廳|交誼廳|寢室|圖書館|教室|地窖|溫室|天文塔|琴房|房間|走廊|球場|湖|醫療廂房|貓頭鷹棚|馬廄|陋居"
+)
+
+
+def _classify_scene(place, pov, is_ida, is_elsewhere, cur_mode):
+    has_muggle = bool(MUGGLE_PLACE_RE.search(place))
+    has_wiz = bool(WIZ_PLACE_RE.search(place))
+    if has_muggle and has_wiz:
+        domain = "mixed"
+    elif has_muggle:
+        domain = "muggle"
+    elif has_wiz or is_ida or (cur_mode != "暑假" and not has_muggle):
+        domain = "wizard"
+    else:
+        domain = "unknown"
+    is_marlowe_home = (not is_ida and not is_elsewhere and bool(re.search(r"劍橋|Marlowe\s*家", place)))
+    return domain, is_marlowe_home
+
+
+def parse_scenes(text, cur_mode=None):
+    """將回合全文切成場景列表（不含待選區；開頭無標頭段依 ### 標題地點自動建場，零掉字）。
+    回傳 list[dict]: {place, pov, is_ida, is_elsewhere, domain, is_marlowe_home, body}
+    """
+    cur_mode = cur_mode or mode()
+    cut = text.split("▶待選")[0]
+    cut = cut.split("**▶待選")[0]
+    raw_lines = cut.split("\n")
+
+    # 從頂部標題抽初始地點（開頭沒有 〔...〕 或 ── 時使用）
+    top_place = ""
+    for l in raw_lines[:5]:
+        m = re.match(r"^### #\d+ ｜ (.+)$", l.strip())
+        if m:
+            seg0 = m.group(1).split("→")[0]
+            seg0 = re.split(r"（(?![一二三四五六日]）)", seg0)[0].strip()
+            top_place = seg0
+            break
+
+    scenes_out = []
+    cur = None  # (place, pov, is_ida, is_elsewhere)
+    buf = []
+
+    def flush():
+        nonlocal cur, buf
+        if cur is not None:
+            body = "\n".join(buf).strip()
+            if body:
+                place, pov, is_ida, is_elsewhere = cur
+                domain, is_mh = _classify_scene(place, pov, is_ida, is_elsewhere, cur_mode)
+                scenes_out.append({
+                    "place": place, "pov": pov, "is_ida": is_ida, "is_elsewhere": is_elsewhere,
+                    "domain": domain, "is_marlowe_home": is_mh, "body": body,
+                })
+        buf = []
+
+    n_lines = len(raw_lines)
+    for idx, line in enumerate(raw_lines):
+        s = line.strip()
+        if s.startswith("### #") or s.startswith("▶"):
+            continue
+        m_ida = re.match(r"^── *(Idalie|Daphne)｜(.+?) *──$", s)
+        m_bar = (not m_ida) and re.match(r"^── *(.+?) *──$", s)
+        m_brk = re.match(r"^〔([^〕]+)〕(.{0,60})$", s)
+        if m_ida:
+            flush()
+            cur = (m_ida.group(2).strip(), m_ida.group(1), True, False)
+            continue
+        if m_bar:
+            flush()
+            place = m_bar.group(1).strip()
+            is_el = "同時" in place
+            cur = (place, "elsewhere" if is_el else "Ellery", False, is_el)
+            continue
+        if m_brk:
+            flush()
+            place = (m_brk.group(1) + m_brk.group(2)).strip()
+            is_el = "同時" in place
+            cur = (place, "elsewhere" if is_el else "Ellery", False, is_el)
+            continue
+        if s == "---":
+            # 若分隔線後無新標頭，但由 Idalie/同時段切回第一人稱劍橋段（如 #667），自動切場
+            nxt = ""
+            for j in range(idx + 1, min(idx + 5, n_lines)):
+                if raw_lines[j].strip():
+                    nxt = raw_lines[j].strip()
+                    break
+            if nxt and not nxt.startswith(("──", "〔", "▶")) and cur is not None and (cur[2] or cur[3]):
+                if "劍橋" in nxt or (re.search(r"(?:^|[，。！？])我", nxt) and "Idalie" not in nxt):
+                    flush()
+                    cur = ("劍橋・Marlowe 家" if "劍橋" in nxt else (top_place or "Ellery 段"), "Ellery", False, False)
+                    continue
+            if cur is not None:
+                buf.append(line)
+            continue
+        if not s and cur is None:
+            continue
+        if cur is None:
+            is_ida0 = ("Idalie" in top_place or "Daphne" in top_place)
+            is_el0 = "同時" in top_place
+            pov0 = "Idalie" if is_ida0 else ("elsewhere" if is_el0 else "Ellery")
+            cur = (top_place or "主場", pov0, is_ida0, is_el0)
+        buf.append(line)
+    flush()
+    return scenes_out

@@ -163,9 +163,16 @@ def main():
     log = gm.log_text(pending=True)
     for n, f, dl in gm.pending_rounds():
         if n > gm.last_saved() and dl:
-            m = re.search(r"^accident:\s*(\d)", gm.read(dl), re.M)
+            dtxt = gm.read(dl)
+            m = re.search(r"^accident:\s*(\d)", dtxt, re.M)
             if m:
                 pools = pools.replace("★**已用打勾**", "★**已用打勾**｜#%d %s （未存）" % (n, m.group(1)), 1)
+            mi = re.search(r"^ida:\s*(.+)$", dtxt, re.M)
+            if mi and mi.group(1).strip() != "無":
+                parts = pools.split("## 九、Idalie 的主動出手池", 1)
+                if len(parts) == 2:
+                    parts[1] = parts[1].replace("★**已用打勾**", "★**已用打勾**｜#%d %s（未存）" % (n, mi.group(1).strip()), 1)
+                    pools = "## 九、Idalie 的主動出手池".join(parts)
 
     print("== 前三回合（模式：%s｜骨架要至少兩項不同）==" % cur_mode)
     for num, head in last_rounds(log):

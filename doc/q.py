@@ -72,7 +72,7 @@ def main():
 
     if len(a.terms) == 1:
         t = a.terms[0]
-        if re.fullmatch(r"L\d{3}", t):
+        if re.fullmatch(r"L\d{3,4}", t):
             rows = gm.ledger_rows()
             print("%s\n%s" % rows[t] if t in rows else "找不到 " + t)
             return

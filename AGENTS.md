@@ -8,4 +8,4 @@
 2. 執行以下兩支腳本確認最新進度與檔案健康（若 `python` 為 pyenv shim 找不到版本，改用 `python3`）：
    - `python3 -X utf8 -I doc/brief.py --last`（輸出現在、階段外顯、在途信、排程、滿月與最後回合全文；有 `doc/_pending/` 未存回合時以其為準）
    - `python3 -X utf8 -I doc/check_consistency.py`（須為 `ERROR 0`）
-3. 確認無誤後，若玩家只說「繼續之前進度」未指定選項，先簡短回報目前進度並原樣列出最後一回合待選（或依玩家已指定的選項直接跑戲）；動筆前必跑 `brief.py --cast ...`（含 `--sample` 舊 log 語感範本，Idalie 側加 `--pov Idalie`），定稿前必跑 `check_draft.py` 逐條過完 `[事實斷言]`、`[世界觀]` 與 `[判斷型]`，其餘一律遵守 `doc/00_rules.md`〈每回合〉與〈存檔〉流程（寄收信用 `mail+:`／`mail-:`；討論定案當場落檔並 commit／push）。
+3. 確認無誤後，若玩家只說「繼續之前進度」未指定選項，先簡短回報目前進度並原樣列出最後一回合待選（或依玩家已指定的選項直接跑戲）；動筆前必跑 `brief.py --cast ...`（超過 7.5 KB 會自動寫入 `doc/_pending/brief.md` 防截斷，務必用 Read 一次讀完；Idalie 側加 `--pov Idalie`），定稿前必跑 `check_draft.py <草稿> <check.out>` 看完終端全模組儀表板並逐條核對 `[事實斷言]`、`[世界觀]`、`[判斷型]` 與 `[歷史反查 fact_probe]`，其餘一律遵守 `doc/00_rules.md`〈每回合〉與〈存檔〉流程（寄收信用 `mail+:`／`mail-:`；討論定案當場落檔並 commit／push）。

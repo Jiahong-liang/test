@@ -35,24 +35,8 @@ PLACE_CAT = [('房間', r'那個房間|房間'), ('掃帚間', r'掃帚間'), ('
 
 
 def scenes(text):
-    """[(地點, 是否Idalie段, 是否同時別處, 內文)]；待選之後不算。"""
-    text = text.split('▶待選')[0]
-    out, cur, buf = [], None, []
-    for line in text.split('\n'):
-        s = line.strip()
-        m1 = re.match(r'^〔([^〕]+)〕(.{0,40})$', s)
-        m2 = re.match(r'^── *Idalie｜(.+?) ──$', s)
-        if m1 or m2:
-            if cur is not None:
-                out.append(cur + ('\n'.join(buf),))
-            place = (m1.group(1) + m1.group(2)) if m1 else m2.group(1)
-            cur = (place, bool(m2), '同時' in place)
-            buf = []
-        elif cur is not None and not s.startswith('### #') and not s.startswith('▶玩家選'):
-            buf.append(line)
-    if cur is not None:
-        out.append(cur + ('\n'.join(buf),))
-    return out
+    """[(地點, 是否Idalie段, 是否同時別處, 內文)]；改吃 gm.parse_scenes，零掉字、不漏無標頭開頭段。"""
+    return [(s['place'], s['is_ida'], s['is_elsewhere'], s['body']) for s in gm.parse_scenes(text)]
 
 
 def quotes(text):

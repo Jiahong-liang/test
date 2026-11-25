@@ -37,11 +37,12 @@ SUBJECT_TEACHER = {
     '奇獸': 'Hagrid',
     '占卜': 'Trelawney',
     '算命': 'Vector',
+    '古代魔文': 'Babbling',
+    '麻瓜研究': 'Burbage',
 }
 KNOWN_TEACHERS = set(SUBJECT_TEACHER.values()) | {'Quirrell', 'Lockhart', 'Kettleburn', 'Hooch', 'Pomfrey', 'Pince', 'Filch', 'Dumbledore'}
 
-# 00_rules 梗限量：動態合併 04_state @梗（單一來源，不再雙頭維護）
-BASE_GAGS = ['奶奶', '肉桂', '岩餅', '耳罩', '耳屎', '布丁', '薯條', '紅筆', '副歌']
+# 梗限量統一交由 rhythm_check.py 讀 04_state @梗（單一來源，不再雙頭維護）
 GAG_WINDOW = 8
 
 # 英文大寫開頭、但不是人名的常見字
@@ -93,12 +94,13 @@ def check_subjects(draft):
 
 
 def check_gags(draft, turns):
+    # 04_state @梗 統一由 rhythm_check.py 檢核（單一來源）；此處僅保留最小經典字面梗（不在 @梗 裡者）
     warns = []
     if not turns:
         return warns
     last_n = max(turns)
     recent = [n for n in turns if n > last_n - GAG_WINDOW]
-    for kw in BASE_GAGS:
+    for kw in ('奶奶', '肉桂', '岩餅', '耳罩', '耳屎', '布丁', '薯條', '紅筆', '副歌'):
         if kw not in draft:
             continue
         hits = [n for n in sorted(recent) if kw in turns[n]]

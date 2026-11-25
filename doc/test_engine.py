@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""霍格華茲文字模擬器引擎自動化回歸測試套件（2026/11/25 建立）。
+
+用法：
+    python3 -X utf8 -I doc/test_engine.py
+
+覆蓋 5 組核心契約，防止「改 A 壞 B／補一塊少一塊」：
+  1. 場景解析、rhythm_check、world_check、oil_check、guard、register_check、pronoun_check、check_facts 回歸測試
+  2. fact_probe 自動歷史碰撞反查實測（#655/#661/#663 真實吃書地雷句）
+  3. 真實歷史正負樣本回測（#668/#669 零誤報、#664/#667 壞特徵必抓）
+  4. brief.py 體積、防終端截斷寫檔、SAMPLES 完整性與主要角色覆蓋率
+  5. 資料契約（PERSON_ALIAS 零循環、q.py L1000、save.py 別名歸併、check_consistency ERROR 0 / WARN 0）
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import brief  # noqa: E402
+import check_draft  # noqa: E402
+import check_facts  # noqa: E402
+import gm  # noqa: E402
+import rhythm_check  # noqa: E402
+
+PASS, FAIL = 0, 0
+
+
+def check(cond, name, detail=""):
+    global PASS, FAIL
+    if cond:
+        PASS += 1
+        print(f"  [PASS] {name}")
+    else:
+        FAIL += 1
+        print(f"  [FAIL] {name}" + (f" -> {detail}" if detail else ""))
+
+
+def test_1_scenes_and_guards():
+    print("\n=== 1. 場景解析與守門回歸（必抓＋零誤報） ===")
+    # 1a. 05_log_y3 全回合 gm.parse_scenes 覆蓋率（不再丟棄開頭無標頭段）
+    lines, rs = gm.rounds("05_log_y3.md")
+    dropped = []
+    for n, head, i, j in rs:
+        txt = "\n".join(lines[i:j])
+        full_p = re.sub(r"\s+", "", check_draft.prose_only(txt))
+        seen_p = re.sub(r"\s+", "", "\n".join(s["body"] for s in gm.parse_scenes(txt, "暑假")))
+        # 允許極小標頭差異（如 ── 標頭被抽離），覆蓋率必 >= 92%
+        ratio = len(seen_p) / max(len(full_p), 1)
+        if ratio < 0.92:
+            dropped.append(f"#{n}({ratio:.0%})")
+    check(not dropped, "05_log_y3 全 18 回合 parse_scenes 覆蓋率 ≥92%", str(dropped))
+
+    # 1b. 無 〔...〕 開頭場景內藏 @暫停 領帶 → rhythm_check 必抓
+    draft_nohdr = (
+        "### #670 ｜ 8/14（六）上午・劍橋家廚房\n"
+        "▶玩家選：1\n\n"
+        "早上起來我看見椅背上掛著那條領帶，突然想起開學快到了。\n\n"
+        "▶待選（#670 結尾）：\n1. 吃早餐\n"
+    )
+    f = rhythm_check.features(670, "### #670 ｜ 8/14（六）上午・劍橋家廚房", draft_nohdr)
+    ws = rhythm_check.check(f, [])
+    check(any("「領帶」暫停中" in w for w in ws), "無標頭開頭段藏 @暫停 領帶 → rhythm_check 必抓", str(ws))
+
+    # 1c. Idalie 段後接 〔8/13 劍橋・Marlowe 家廚房〕 出現揮魔杖 → world_check 必抓 L605；劍橋電風扇 → 0 誤報
+    draft_world = (
+        "### #670 ｜ 8/14（六）倫敦大宅 → 劍橋家\n\n"
+        "── Idalie｜倫敦郊區 de Valombre 大宅｜8/14（六）上午 ──\n"
+        "Idalie 走進客廳，吹著電風扇看報紙。\n\n"
+        "〔8/14（六）下午・劍橋・Marlowe 家廚房〕\n"
+        "廚房裡的舊電風扇喀喀轉著。媽順手揮魔杖把盤子洗乾淨。\n\n"
+        "〔8/14（六）傍晚・外公家・Macmillan 宅〕\n"
+        "外公家客廳也開著電風扇。\n\n"
+        "── Idalie｜Greengrass 家 → The Half Note｜8/14（六）晚間 ──\n"
+        "牆角放了一台冷氣。\n\n"
+        "▶待選（#670 結尾）：\n1. 繼續\n"
+    )
+    ww = check_draft.world_check(draft_world)
+    check(any("倫敦郊區 de Valombre 大宅" in x and "電風扇" in x for x in ww), "純血大宅電風扇 → world_check 必抓", str(ww))
+    check(any("L605" in x and "揮魔杖" in x for x in ww), "Idalie 段後接劍橋家揮魔杖 → world_check 必抓 L605", str(ww))
+    check(not any("「電風扇」" in x and "劍橋" in x for x in ww), "劍橋麻瓜家出現電風扇 → world_check 0 誤報", str(ww))
+    check(any("外公家" in x and "電風扇" in x for x in ww), "暑假外公家（純血宅）出現電風扇 → world_check 必抓", str(ww))
+    check(any("混場" in x and "冷氣" in x for x in ww), "混場標頭出現麻瓜電器 → world_check 標混場不靜默跳過", str(ww))
+
+    # 1d. 降噪與精準守門契約
+    draft_clean = (
+        "### #670 ｜ 8/14（六）上午・劍橋家廚房\n\n"
+        "〔8/14（六）上午・劍橋・Marlowe 家廚房〕\n"
+        "「等開學帶你去蜂蜜公爵。」Roz 說，「Eli，快吃吐司。」\n"
+        "「我覺得是培根啦。」爸笑著說。\n\n"
+        "── Idalie｜倫敦郊區 de Valombre 大宅｜8/14（六）下午 ──\n"
+        "「Daphne 明天會來嗎？」Tracey 問。\n"
+        "Idalie 把茶杯放下。她坐回椅子上翻書。\n\n"
+        "▶待選（#670 結尾）：\n1. 繼續\n"
+    )
+    check(len(check_draft.oil_check(draft_clean)) == 0, "「蜂蜜公爵」→ oil_check 0 誤報")
+    check(len(check_draft.guard(draft_clean)) == 0, "劍橋家人叫 Eli ＋ Idalie 段叫 Daphne → guard 0 誤報", str(check_draft.guard(draft_clean)))
+    check(len(check_draft.register_check(draft_clean)) == 0, "爸講「啦」→ register_check 0 誤報", str(check_draft.register_check(draft_clean)))
+    check(len(check_draft.pronoun_check(draft_clean)) == 0, "Idalie 獨處段用「她」→ pronoun_check 0 誤報", str(check_draft.pronoun_check(draft_clean)))
+
+    draft_bad = (
+        "### #670 ｜ 8/14（六）上午・劍橋家廚房\n\n"
+        "〔8/14（六）上午・劍橋・Marlowe 家廚房〕\n"
+        "「等一下啦，不要急。」媽說。\n"
+        "「我今天在街上看到 Daphne。」我說。\n"
+        "他不想一個人扛，背挺得筆直，只講了幾句漂亮話。\n\n"
+        "── Idalie｜倫敦郊區 de Valombre 大宅｜8/14（六）下午 ──\n"
+        "「Eli，你最近好嗎？」Idalie 小聲說。\n"
+        "Idalie 看著 Daphne 把信放下，她轉頭看了一眼窗外。\n\n"
+        "▶待選（#670 結尾）：\n1. 繼續\n"
+    )
+    gb = check_draft.guard(draft_bad)
+    rb = check_draft.register_check(draft_bad)
+    pb = check_draft.pronoun_check(draft_bad)
+    check(any("Ellery 段對白叫 Daphne" in x for x in gb), "Ellery 段對白叫 Daphne → guard 必抓", str(gb))
+    check(any("Idalie 段對話出現 Eli" in x for x in gb), "暑假 Idalie 段叫 Eli → guard 必抓", str(gb))
+    check(any("媽" in x and "輕浮語氣詞" in x for x in rb), "媽對白出現「啦」→ register_check 必抓", str(rb))
+    check(any("Ida段歧義" in x for x in pb), "Idalie 段同段前 40 字接他女後用「她」→ pronoun_check 必抓", str(pb))
+    for bw in ("一個人扛", "背挺得筆直", "漂亮話"):
+        check(bw in check_draft.BANNED, f"BANNED 包含「{bw}」")
+    subj_w = check_facts.check_subjects("今天上古代魔文的時候 Snape 教授走進來講課。")
+    check(any("古代魔文" in w and "Babbling" in w for w in subj_w), "check_facts 抓古代魔文錯老師（Babbling）", str(subj_w))
+
+
+def test_2_fact_probe():
+    print("\n=== 2. fact_probe 真實歷史碰撞實測（#655/#661/#663 地雷句） ===")
+    draft_traps = (
+        "### #670 ｜ 8/14（六）測試\n\n"
+        "Astoria 盯著黑色隨身聽，好像第一次看到這種麻瓜東西。\n"
+        "我在信裡寫：謝謝妳二月幫我買譜。\n"
+        "Roz 看到報紙說：「這不是你朋友 Weasley 他們家嗎？」\n\n"
+        "▶待選（#670 結尾）：\n1. 繼續\n"
+    )
+    fp = check_draft.fact_probe(draft_traps)
+    joined = "\n".join(fp)
+    check("Astoria" in joined and "隨身聽" in joined, "fact_probe 命中 Astoria × 隨身聽歷史原文", joined[:200])
+    check("二月" in joined and "譜" in joined, "fact_probe 命中 二月 × 譜 歷史原文", joined[:200])
+    check("Roz" in joined and ("Weasley" in joined or "Percy" in joined or "Fred" in joined),
+          "fact_probe 命中 Roz × Weasley 歷史原文", joined[:200])
+
+
+def test_3_historical_samples():
+    print("\n=== 3. 真實歷史正負樣本回測 ===")
+    lines, rs = gm.rounds("05_log_y3.md")
+    by_n = {n: "\n".join(lines[i:j]) for n, _, i, j in rs}
+    for good_n in (668, 669):
+        t = by_n[good_n]
+        errs = (check_draft.guard(t) + check_draft.world_check(t) + check_draft.oil_check(t) +
+                check_draft.prose_metrics(t) + check_draft.register_check(t) + check_draft.pronoun_check(t))
+        check(len(errs) == 0, f"正樣本 #{good_n} 核心守門 0 誤報", str(errs))
+        jj = check_draft.judgment_check(t)
+        self_hits = [x for x in jj if x.startswith("[舊原話]")]
+        # #669 只有 1 處合法回扣「一筆從里昂來的貨」；絕不該出現大量自我碰撞
+        check(len(self_hits) <= 2, f"正樣本 #{good_n} [舊原話] 無自我碰撞（實際 {len(self_hits)}）", str(self_hits[:3]))
+
+    # 負樣本特徵必抓
+    check(any("頷首" in x for x in check_draft.oil_check(by_n[667])), "負樣本 #667 必抓「頷首」")
+    check(len(check_draft.prose_metrics(by_n[667])) >= 5, "負樣本 #667 必抓長句／長段結構超標")
+    check(any("早飯" in x for x in check_draft.guard(by_n[664])), "負樣本 #664 必抓中國用語「早飯」")
+
+
+def test_4_brief_contract():
+    print("\n=== 4. brief.py 容量、防截斷與角色覆蓋契約 ===")
+    cmd_full = [sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
+                "--cast", "Idalie,Daphne,Tracey,Astoria,Sam,Hélène", "--pov", "Idalie", "--no-roll", "--stdout"]
+    r_full = subprocess.run(cmd_full, capture_output=True, text=True, encoding="utf-8")
+    check(r_full.returncode == 0, "brief.py --cast --stdout 執行成功", r_full.stderr)
+    kb = len(r_full.stdout.encode("utf-8")) / 1024.0
+    check(kb < 42.0, f"6 人大場簡報體積 {kb:.1f} KB < 42 KB（遠低於舊版 90 KB，Read 單次零截斷）")
+    check("同場其他人不知道" in r_full.stdout or "POV 護欄" in r_full.stdout, "長期知情表含盲區護欄")
+
+    # 預設模式自動寫檔防終端截斷
+    cmd_auto = [sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
+                "--cast", "Idalie,Daphne,Tracey,Astoria,Sam,Hélène", "--pov", "Idalie", "--no-roll"]
+    r_auto = subprocess.run(cmd_auto, capture_output=True, text=True, encoding="utf-8")
+    check(r_auto.returncode == 0, "brief.py 預設自動防截斷模式執行成功", r_auto.stderr)
+    check(len(r_auto.stdout.encode("utf-8")) < 4500, f"預設終端摘要僅 {len(r_auto.stdout.encode('utf-8'))} bytes < 4.5 KB")
+    m_p = re.search(r"已存至：(\S+)", r_auto.stdout)
+    check(bool(m_p), "終端明確印出完整簡報檔路徑", r_auto.stdout[:300])
+    if m_p:
+        fp = m_p.group(1)
+        abs_p = fp if os.path.isabs(fp) else os.path.join(os.path.dirname(HERE), fp)
+        check(os.path.isfile(abs_p) and os.path.getsize(abs_p) > 8000, f"寫出的完整簡報檔存在且完整：{fp}")
+
+    # 兩人獨處 Ellery POV 必印 Idalie 的盲區
+    cmd_pair = [sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
+                "--cast", "Ellery,Idalie", "--pov", "Ellery", "--no-roll", "--stdout"]
+    r_pair = subprocess.run(cmd_pair, capture_output=True, text=True, encoding="utf-8")
+    check("同場其他人不知道" in r_pair.stdout, "兩人獨處（Ellery POV）必印 Idalie 盲區")
+
+    # SAMPLES 完整不截斷在半句逗號
+    for k, (fn, s_ln, e_ln, lab) in brief.SAMPLES.items():
+        ls = gm.read(fn).split("\n")
+        ex = "\n".join(ls[s_ln - 1:min(e_ln, len(ls))]).strip()
+        check(bool(ex) and not ex.endswith(("，", "、", "：")), f"SAMPLES[{k}] 結尾完整（不截斷半句）", ex[-25:])
+
+    # 35+ 主要角色在 11_now 與 02_registry 均撈得到
+    now2 = brief.section_of(gm.read("11_now.md"), "二、這陣子")
+    now_keys = {gm.canon_name(m.group(1).strip()) for l in now2.split("\n") for m in [re.match(r"^- \*\*(.+?)\*\*", l)] if m}
+    must_now = ["Ellery", "Idalie", "Daphne", "Tracey", "Astoria", "爸", "媽", "Roz", "真澄", "Aurélien",
+                "Solène", "Hélène", "Edmund", "Graham", "Linda", "Sam", "Pipeau", "Odile", "Hollis",
+                "Garnier", "Draco", "Pansy", "Millicent", "Harry", "Ron", "Hermione", "Ginny", "Percy",
+                "Fred、George", "Ernie", "Michael", "Terry", "Anthony", "Lupin", "麥教授", "Snape", "Flitwick", "Agnes"]
+    miss_now = [c for c in must_now if c not in now_keys]
+    check(not miss_now, f"38 位主要角色在 11_now〈二〉100% 撈得到", str(miss_now))
+
+    # 檢查原本漏撈的 Lupin / 麥教授 / Agnes
+    cmd_spec = [sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
+                "--cast", "Lupin,麥教授,Agnes", "--no-roll", "--no-rules", "--sample", "none", "--stdout"]
+    r_spec = subprocess.run(cmd_spec, capture_output=True, text=True, encoding="utf-8")
+    sec_card = r_spec.stdout.split("人物卡與稱呼")[1].split("\n========")[0] if "人物卡與稱呼" in r_spec.stdout else ""
+    check("Lupin" in sec_card and "麥教授" in sec_card and "Agnes" in sec_card,
+          "brief.py --cast 撈得到 Lupin、麥教授、Agnes 的 02_registry 卡片", sec_card[:240])
+
+
+def test_5_data_and_consistency():
+    print("\n=== 5. 資料契約、別名歸併與 check_consistency ===")
+    # PERSON_ALIAS 無循環、全部對應到終端規範名
+    bad_al = [f"{k}->{v}" for k, v in gm.PERSON_ALIAS.items() if v in gm.PERSON_ALIAS and gm.PERSON_ALIAS[v] != v]
+    check(not bad_al, "gm.PERSON_ALIAS 無循環／鏈式衝突", str(bad_al))
+
+    # 別名正規化驗證（save.py 依賴）
+    for raw, want in [("東雲真澄", "真澄"), ("Malfoy", "Draco"), ("McGonagall", "麥教授"),
+                      ("Remus Lupin", "Lupin"), ("Julian", "爸"), ("Cordelia", "媽"), ("Fred", "Fred、George")]:
+        check(gm.canon_name(raw) == want, f"canon_name({raw}) == {want}")
+
+    # q.py 支援 L628 與 L1000 格式
+    rq = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("q.py"), "L628"], capture_output=True, text=True, encoding="utf-8")
+    check("L628" in rq.stdout and "Tracey" in rq.stdout, "q.py L628 查詢正常")
+    qsrc = gm.read("q.py")
+    check(r'L\d{3,4}' in qsrc, "q.py 支援四位數帳本編號 L1000+")
+
+    # check_draft 帶輸出檔時終端印出全模組儀表板
+    fd, dpath = tempfile.mkstemp(suffix=".md")
+    os.close(fd)
+    fd2, opath = tempfile.mkstemp(suffix=".out")
+    os.close(fd2)
+    try:
+        open(dpath, "w", encoding="utf-8").write("### #670 ｜ 8/14（六）上午・劍橋家\n\n早上喝茶。\n\n▶待選（#670 結尾）：\n1. 繼續\n")
+        rc = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("check_draft.py"), dpath, opath],
+                            capture_output=True, text=True, encoding="utf-8")
+        check("全模組儀表板" in rc.stdout and "fact_probe" in rc.stdout and "world" in rc.stdout and "rhythm" in rc.stdout,
+              "check_draft.py 輸出檔模式終端顯示全模組儀表板", rc.stdout)
+    finally:
+        for p in (dpath, opath):
+            if os.path.exists(p):
+                os.remove(p)
+
+    # check_consistency.py 必須 ERROR 0 / WARN 0
+    r_con = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("check_consistency.py")],
+                           capture_output=True, text=True, encoding="utf-8")
+    check(r_con.returncode == 0 and "ERROR 0｜WARN 0" in r_con.stdout,
+          "check_consistency.py 回傳 ERROR 0｜WARN 0", r_con.stdout[-400:])
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    test_1_scenes_and_guards()
+    test_2_fact_probe()
+    test_3_historical_samples()
+    test_4_brief_contract()
+    test_5_data_and_consistency()
+    print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
+    return 1 if FAIL else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
