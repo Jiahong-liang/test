@@ -449,11 +449,13 @@ def _run_brief(a, summary_lines):
     for n, head, i, j in rs[-3:]:
         print(gm.clip(head, 160))
 
+    cast = list(dict.fromkeys(gm.canon_name(x) for x in a.cast.split(",") if x.strip()))
     if near or overdue:
         summary_lines.append("近期排程：%s" % "、".join("[%s]%s" % (c["id"], c["when"]) for c in (overdue + near)[:6]))
     if not a.no_roll:
         sec("抽（roll_round.py）")
-        cmd = [sys.executable, "-X", "utf8", "-I", gm.path("roll_round.py")] + (["--ida"] if a.ida else [])
+        need_ida = a.ida or ("Idalie" in cast) or (a.pov == "Idalie")
+        cmd = [sys.executable, "-X", "utf8", "-I", gm.path("roll_round.py")] + (["--ida"] if need_ida else [])
         out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8").stdout
         k = out.find("== 隨機中大型變局")
         if k < 0:
@@ -479,7 +481,6 @@ def _run_brief(a, summary_lines):
             summary_lines.append("意外：" + gm.clip(m_acc.group(1), 80))
 
     # ---------- 在場的人 ----------
-    cast = list(dict.fromkeys(gm.canon_name(x) for x in a.cast.split(",") if x.strip()))
     if cast:
         summary_lines.append("在場人（POV=%s）：%s" % (a.pov, "、".join(cast)))
         now = gm.read("11_now.md")

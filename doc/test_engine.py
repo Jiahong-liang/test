@@ -186,12 +186,14 @@ def test_4_brief_contract():
     check(kb < 45.0, f"6 人大場簡報體積 {kb:.1f} KB < 45 KB（Read 單次 46080B 零截斷）")
     check("同場其他人不知道" in r_full.stdout or "POV 護欄" in r_full.stdout, "長期知情表含盲區護欄")
 
-    # 帶 roll 時 brief.py 必帶出 L647 隨機中大型變局檢定區塊
+    # 帶 roll 時 brief.py 必帶出 L647 隨機中大型變局檢定區塊，且 Idalie 在場自動抽〈九〉Ida 出手池
     cmd_roll = [sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
                 "--cast", "Ellery,Idalie", "--stdout"]
     r_roll = subprocess.run(cmd_roll, capture_output=True, text=True, encoding="utf-8")
     check(r_roll.returncode == 0 and "隨機中大型變局" in r_roll.stdout,
           "brief.py 預設帶出 roll_round 隨機中大型變局區塊", r_roll.stderr)
+    check("Ida 暗中出手" in r_roll.stdout,
+          "brief.py 只要 Idalie 在場即自動帶 --ida 抽〈九〉出手池", r_roll.stderr)
 
     # 預設模式自動寫檔防終端截斷
     cmd_auto = [sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
