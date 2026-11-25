@@ -728,6 +728,8 @@ def main():
     da = dialogue_audit(text)
     report.append('==== 對白逐句口語自審（L645｜脫離旁白逐句檢查：像不像台灣人講話＋此人此時講這句合不合理）====')
     report.append('\n'.join(da) if da else '無對白')
+    import secrets
+    report.append(f'[CHECK_END: {secrets.token_hex(2).upper()}]（讀到這行才算整檔讀完；已查必抄此碼）')
 
     full = '\n'.join(report) + '\n'
     sys.stdout.reconfigure(encoding='utf-8')

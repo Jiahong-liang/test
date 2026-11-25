@@ -692,6 +692,8 @@ def _run_brief(a, summary_lines):
     print("\n（查證：python -X utf8 -I doc/q.py 關鍵字 ／ L428 ／ 種433 ／ C045 ／ #498｜Idalie 側簡報加 --pov Idalie）")
     if not a.no_rules:
         print_core_rules()
+    import secrets
+    print("\n[BRIEF_END: %s]（讀到這行才算整檔讀完；已查必抄此碼）" % secrets.token_hex(2).upper())
 
 
 SAMPLES = {
