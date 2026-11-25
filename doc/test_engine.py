@@ -127,6 +127,16 @@ def test_1_scenes_and_guards():
     o_cn = check_draft.oil_check(draft_cn_nob)
     check(any("可不是嗎" in x for x in g_cn) and any("令嬡" in x for x in g_cn) and any("果然有魄力" in x for x in o_cn),
           "大陸貴族譯製腔（可不是嗎／令嬡／果然有魄力）→ guard＋oil 必抓", str(g_cn + o_cn))
+    draft_oil_struct = (
+        "### #670 ｜ 8/15（日）傍晚・倫敦\n\n"
+        "A 穿著淺綠長袍，B 穿著藍禮服，C 穿著黑外衣，D 穿著深藍套裝。\n"
+        "她淡淡說了一句，淡淡看了他一眼，又淡淡補了一句，露出一種果然如此的神情，語氣冷硬。\n"
+        "「這樣真的沒問題嗎？」他問。\n"
+    )
+    o_st = check_draft.oil_check(draft_oil_struct)
+    da_st = check_draft.dialogue_audit(draft_oil_struct)
+    check(any("穿搭目錄" in x for x in o_st) and any("副詞偷懶" in x for x in o_st) and any("露出一種" in x for x in o_st) and len(da_st) == 1,
+          "結構油膩（穿搭目錄／淡淡過量／情緒標籤）＋對白獨立抽檢 → oil＋dialogue_audit 必抓", str(o_st))
 
 
 def test_2_fact_probe():

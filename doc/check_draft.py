@@ -37,10 +37,10 @@ CN_WORDS = ['挺', '瞧', '咱們', '玩意兒', '撂', '蔫', '嘟囔', '巴巴
             # L617：台灣日常口語補漏
             '早飯', '午飯', '晚飯', '行啊', '成吧', '沒準', '得了吧', '可不是嘛', '可不是嗎',
             '哪兒', '這會兒', '那會兒', '一會兒', '別介', '聽到了沒', '大叔',
-            # L644：#670 補漏——大陸貴族譯製腔／古裝老爺腔／書面大陸詞
+            # L644/L645：#670 補漏——大陸貴族譯製腔／古裝老爺腔／書面大陸詞
             '賞臉', '請便', '失禮了', '失禮、', '多謝', '令嬡', '令尊', '省心', '說起來',
             '如今', '有魄力', '鬧停課', '爭得不可開交', '天花亂墜', '有沒有榮幸', '是我打擾了',
-            '少說也有', '向來', '叨擾', '有勞', '告辭', '久違', '見笑']
+            '少說也有', '向來', '叨擾', '有勞', '告辭', '久違', '見笑', '約莫', '非說', '體統']
 
 MODERN_SLANG = ['笑死', '傻眼', '超扯', '太扯', '超狂', '好扯', '破防', '躺平', '扯爆', '爽爆',
                 '誇張死', '無言', '太神了', '超爽', '賊笑', '欠揍', '笑到飆淚', '笑到拍桌',
@@ -170,10 +170,19 @@ def oil_check(text):
         r'眼眸|臉龐|冷峻|清冷|白皙的|修長[^。，\n]{0,4}影|儀態(?:端正|沉穩|優雅)|優雅地|從容地|沉穩地|'
         r'頷首|欠身|眉頭[^。，\n]{0,4}蹙|眉心[^。，\n]{0,4}(?:蹙|鎖)|神色沉靜|奇異的?溫度|孤獨感|'
         r'嚴絲合縫|一如既往|波瀾|端詳|撲面而來|亮澄澄|低沉平緩|微涼潮氣|垂墜俐落|氣質比|'
-        r'家主與夫人|的氣度|這顏色襯妳|果然有魄力|照樣這麼講究'
+        r'家主與夫人|的氣度|這顏色襯妳|果然有魄力|照樣這麼講究|'
+        r'(?:語氣|神色|神情)(?:冷硬|溫和|沒有起伏|帶著|柔和|窘迫|淡然|沉靜|不動|沒動)|'
+        r'露出一種[^。，\n]{1,10}(?:神情|表情|笑容)|彷彿[^。，\n]{1,18}(?:毫無干係|沒察覺|沒聽見)|'
+        r'交換了一個[^。，\n]{1,10}眼神|掩著嘴|輕笑兩聲|視線滑|滴水不漏|暖融融|薄而垂順|卸下架勢|清脆俐落'
     )
     for k in re.finditer(oil_pat, body):
-        out.append(f'[油膩/言情貴族腔] 「{k.group(0)}」（L621：改用 #408/#235 平實白描動作，去言情／古裝形容詞） … {ctx(k, body)}')
+        out.append(f'[油膩/言情貴族腔] 「{k.group(0)}」（L621/L645：改用 #408/#235 平實白描動作，去網文套語與情緒標籤） … {ctx(k, body)}')
+    wardrobe = list(re.finditer(r'穿著[^。，\n]{1,14}(?:長袍|禮服|外衣|套裝|正裝)', body))
+    if len(wardrobe) >= 4:
+        out.append(f'[油膩/穿搭目錄] 本回出現 {len(wardrobe)} 次「穿著…」報幕，禁止每出場一人就報穿搭，只留 1–2 處有戲細節')
+    dandan = list(re.finditer(r'淡淡', body))
+    if len(dandan) >= 3:
+        out.append(f'[油膩/副詞偷懶] 本回出現 {len(dandan)} 次「淡淡」，改寫具體動作或刪掉副詞')
     for k in re.finditer(r'「[^」]*(?<!蜂蜜)公爵(?!夫人)[^」]*」', body):
         if re.search(r'報紙|社交版|週刊|頭銜', k.group(0)):
             continue
@@ -644,6 +653,20 @@ def prose_metrics(text):
         out.append(f'[文風結構/長段] 純旁白單段 {len(p)} 字（基準 ≤120 字，請拆分或改對白，L622）… {p[:36]}…')
     return out
 
+def dialogue_audit(text):
+    """L645：抽取全篇所有對白（不含旁白），供交稿前逐句朗讀檢查：像不像台灣人講話＋當下邏輯合不合理。"""
+    body = prose_only(text)
+    out = []
+    idx = 0
+    for line in body.split('\n'):
+        qs = re.findall(r'「[^」]+」|〈[^〉]+〉', line)
+        if not qs:
+            continue
+        idx += 1
+        out.append(f'{idx:02d}. ' + ' ／ '.join(qs))
+    return out
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__ or '用法：check_draft.py 草稿.md [輸出檔]'); sys.exit(2)
@@ -702,6 +725,9 @@ def main():
     fp = fact_probe(text)
     report.append('==== 歷史反查（fact_probe｜自動比對 02／11／recap，防未知的未知吃書）====')
     report.append('\n'.join(fp) if fp else '無命中')
+    da = dialogue_audit(text)
+    report.append('==== 對白逐句口語自審（L645｜脫離旁白逐句檢查：像不像台灣人講話＋此人此時講這句合不合理）====')
+    report.append('\n'.join(da) if da else '無對白')
 
     full = '\n'.join(report) + '\n'
     sys.stdout.reconfigure(encoding='utf-8')
@@ -718,7 +744,7 @@ def main():
         print(f'check_facts：{cf_warn}｜tic_scan：' + ('、'.join(f'{k} {v}' for k, v in counts.items()) or '無'))
         print(f'禁用詞：{len(hits)}｜提示：{len(hh)}｜節奏輪替(rhythm)：{len(rhy_lines)}')
         print(f'設定守門：guard {len(g_guard)}｜world {len(g_world)}｜oil {len(g_oil)}｜prose {len(g_prose)}｜label {len(g_label)}｜register {len(g_reg)}')
-        print(f'判斷型：{jn}（含 pronoun {len(p_pron)}）｜歷史反查(fact_probe)：{fp_n} 條')
+        print(f'判斷型：{jn}（含 pronoun {len(p_pron)}）｜歷史反查(fact_probe)：{fp_n} 條｜對白自審：{len(da)} 行')
         print(f'全文：{sys.argv[2]}')
     else:
         print(full)
