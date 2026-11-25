@@ -122,6 +122,11 @@ def test_1_scenes_and_guards():
         check(bw in check_draft.BANNED, f"BANNED 包含「{bw}」")
     subj_w = check_facts.check_subjects("今天上古代魔文的時候 Snape 教授走進來講課。")
     check(any("古代魔文" in w and "Babbling" in w for w in subj_w), "check_facts 抓古代魔文錯老師（Babbling）", str(subj_w))
+    draft_cn_nob = "### #670 ｜ 8/15（日）傍晚・倫敦\n\n「可不是嗎，令嬡果然有魄力，請便，失禮了。」\n"
+    g_cn = check_draft.guard(draft_cn_nob)
+    o_cn = check_draft.oil_check(draft_cn_nob)
+    check(any("可不是嗎" in x for x in g_cn) and any("令嬡" in x for x in g_cn) and any("果然有魄力" in x for x in o_cn),
+          "大陸貴族譯製腔（可不是嗎／令嬡／果然有魄力）→ guard＋oil 必抓", str(g_cn + o_cn))
 
 
 def test_2_fact_probe():
