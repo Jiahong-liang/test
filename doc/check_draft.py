@@ -76,6 +76,7 @@ def guard(text):
 
     m = re.search(r'^### #(\d+) ｜ (\d{1,2})/(\d{1,2})（(.)）', text, re.M)
     day = None
+    draft_is_summer = (cur_mode == '暑假') or (m is not None and int(m.group(2)) in (7, 8))
     if m:
         mo, da = int(m.group(2)), int(m.group(3))
         day = gm.near_date(mo, da)
@@ -88,7 +89,7 @@ def guard(text):
             mine = tt.get(real, '').split('｜')[0]
             all_subjs = ['變形學', '魔法史', '符咒學', '藥草學', '天文學', '魔藥學', '黑魔法防禦術',
                          '奇獸飼育學', '算命學', '占卜學', '古代魔文', '麻瓜研究']
-            for subj in ([] if (cur_mode == '暑假' or '暑假' in tt.get(real, '')) else all_subjs):
+            for subj in ([] if (draft_is_summer or '暑假' in tt.get(real, '')) else all_subjs):
                 if subj in body and subj not in tt.get(real, ''):
                     k = re.search(subj, body)
                     out.append(f'[課表] 禮拜{real}沒有{subj}（那天：{mine or "沒課"}）；只是提到就略過 … {ctx(k, body)}')
@@ -96,8 +97,8 @@ def guard(text):
             pass
     else:
         out.append('[標題] 第一行不是「### #N ｜ M/D（週）…」（存檔前要補）')
-    scenes = gm.parse_scenes(text, cur_mode)
-    if cur_mode == '暑假':
+    scenes = gm.parse_scenes(text, '暑假' if draft_is_summer else cur_mode)
+    if draft_is_summer:
         st_txt = gm.read('04_state.md')
         if '「情侶」那兩個字信裡不寫' in st_txt:
             for k in re.finditer(r'情侶', body):
