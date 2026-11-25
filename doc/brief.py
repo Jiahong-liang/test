@@ -70,7 +70,8 @@ def suggest_topics(pools_text, pdelta, cur_mode, cast, pov_name):
     GROUP_C = {"Roz", "爸", "媽", "爸／媽", "Ernie", "Michael", "Terry", "Anthony", "Stephen", "Padma",
                "Lisa", "Agnes", "Hilliard", "Robert Hilliard", "Penelope", "Luna"}
     has_ida = "Idalie" in cast
-    has_dorm = has_ida and any(c in cast for c in ("Daphne", "Tracey", "Millicent"))
+    has_astoria_grp = any(c in cast for c in ("Astoria", "Nora", "Toby", "Bea", "Callum", "Felix"))
+    has_dorm = (has_ida and any(c in cast for c in ("Daphne", "Tracey", "Millicent"))) or has_astoria_grp
     has_couple = has_ida and (pov_name == "Ellery" or "Ellery" in cast)
     has_c = any(c in GROUP_C for c in cast) or (not has_ida and pov_name == "Ellery" and bool(cast))
     if not (has_dorm or has_couple or has_c):
@@ -412,6 +413,24 @@ def _run_brief(a, summary_lines):
         if key in DUE and gap is not None and gap + 1 >= DUE[key]:
             flag = "  ← ★這回合該有了（門檻 %d 回合）" % DUE[key]
         print("%s：%s（隔 %s 回合）%s" % (key, val, gap, flag))
+        if key == "時事" and gap is not None and gap + 1 >= DUE.get("時事", 4):
+            # L637：時事快到期時自動從 07_pools 抽 2 條未勾選時事＋1 條社交版八卦參考（極簡不撐爆簡報）
+            news_cands = [l.strip() for l in sec10.split("\n")
+                          if re.match(r"^\d+\.\s*〔", l.strip()) and "☑" not in l]
+            if cur_mode == "學期":
+                y3_news = [l for l in news_cands if int(l.split(".", 1)[0]) >= 125 or "長線" in l]
+                news_cands = y3_news or news_cands
+            soc_sec = section_of(pools_t, "十之四、純血名門・社交版")
+            soc_cands = [l.strip() for l in soc_sec.split("\n")
+                         if l.startswith("|") and any(k in l for k in ("1993/9", "1993/10", "1993/11", "1993/12", "1994/", "三年級")) and "☑" not in l]
+            picks_n = random.sample(news_cands, min(2, len(news_cands))) if news_cands else []
+            picks_s = random.sample(soc_cands, min(1, len(soc_cands))) if soc_cands else []
+            if picks_n or picks_s:
+                print("  【隨機時事／社交參考（不硬塞，亦可現場自由發想）】")
+                for pn in picks_n:
+                    print("    · " + gm.clip(pn, 95))
+                for ps in picks_s:
+                    print("    · 社交：" + gm.clip(ps, 95))
     recent = rs[-25:]
     seen = {}
     for n, head, i, j in recent:
