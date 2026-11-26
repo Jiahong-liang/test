@@ -158,6 +158,9 @@ def guard(text):
         w = body[max(0, k.start() - 40):min(len(body), k.end() + 40)]
         if re.search(r'床簾|床上|床邊|寢室裡|翻身|打呼|被子', w) and re.search(r'女生寢室|她們的寢室|三個人的寢室|Tracey|Daphne|Idalie', w):
             out.append(f'[寢室] Pansy、Millicent 不住 Idalie／Daphne／Tracey 那間（02 寢室配置）；是在講她們自己那間就略過 … {ctx(k, body)}')
+    # 2026/11/26 玩家（L766）：〈Yesterday〉換〈Michelle〉暗號必實現（種856、C235）
+    for k in re.finditer(r'Yesterday', body):
+        out.append(f'[Yesterday] C235 起他唱給她聽（或任何人面前）第三句完一定換成〈Michelle〉；不准唱完整首給她聽、不准寫成他學不會（L766、種856） … {ctx(k, body)}')
     for w in CN_WORDS:
         for k in re.finditer(w, body):
             out.append(f'[用語] {w} … {ctx(k, body)}')
