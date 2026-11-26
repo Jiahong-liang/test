@@ -247,7 +247,8 @@
 - ★1993/3–6｜**Graham 的手寫和弦譜**（非時事，偶爾）——☑#484 3/11 夜 Bill Evans〈Waltz for Debby〉（原寫 3/10 前後）→ Nina Simone〈My Baby Just Cares for Me〉→ Brubeck〈Take Five〉→ Monk〈'Round Midnight〉（L215）
 - 1993/7｜Take That〈Pray〉第一首冠軍——暑假 Daphne 終於不藏了
 - ★〔長線｜Tracey 帶坑〕Queen〈Bohemian Rhapsody〉（1991 底重發冠軍＋1992《反斗智多星》甩頭）、ABBA Gold（1992/9）、Jamiroquai〈Too Young to Die〉（1993/3）、Annie Lennox〈Why〉、Tasmin Archer〈Sleeping Satellite〉（1992/10 冠軍）、4 Non Blondes〈What's Up〉（1993 夏）——每月最多一首，Tracey 唱走音、Ida 在琴上拉回來
-- ★〔長線｜以後〕**Radiohead**（★★L434：一定要演到）：4/7–8 剪報鋪線 → 1993 七月底 The Half Note 她自己買《Pablo Honey》（Sam 不講）→ 1993/9〈Creep〉重發（Sam 預言成真）→ 1995/3《The Bends》→ 1997/6《OK Computer》＝Ida 自己的、最深｜**Oasis**：1994/4〈Supersonic〉→ 1994/8《Definitely Maybe》冠軍（Tracey 瘋）→ 1995/8 Blur 對 Oasis → 1996/2〈Don't Look Back in Anger〉冠軍（鋼琴開頭，Ida 真的掉進去）→ 1996/8 Knebworth（待談）（L215）
+- ★〔長線｜以後〕**Radiohead**（★★L434：一定要演到）：4/7–8 剪報鋪線 → 1993 七月底 The Half Note 她自己買《Pablo Honey》（Sam 不講）→ 1993/9〈Creep〉重發（Sam 預言成真）→ 1995/3《The Bends》→ 1997/6《OK Computer》＝Ida 自己的、最深｜**Oasis**：1994/4〈Supersonic〉→ 1994/8《Definitely Maybe》冠軍（Tracey 瘋）→ 1995/8 Blur 對 Oasis → 1996/2〈Don't Look Back in Anger〉冠軍（鋼琴開頭，Ida 真的掉進去）→ 1996/8 Knebworth（待談）（L215；★L717：Oasis＝跟 Tracey 一起的，不算她最私人）
+- ★〔長線｜以後〕**Portishead**：1994/8《Dummy》＝Ida 自己的第二個（L717）｜**Tori Amos**：1994/1〈Cornflake Girl〉、《Under the Pink》＝Ida 死不承認（L717）｜日本爵士、city pop＝三、四年級放假她自己在二手盤挑（02 Idalie 音樂線⑥）
 - 巫師｜Celestina、古怪姊妹（巫師無線電收得到）——Tracey 知道 Celestina 唱片是爸的以後，有一種奇妙的驕傲
 
 ### 從二年級留下來的（長線／暑假還會用｜2026/11/23 整理時從各月抽出來，其他二年級各月已搬 `06_archive_y2`〈時事池〉）
