@@ -11,9 +11,8 @@
   - **A4 回英國**：魔法部檔案「失蹤，推定死亡」→ 失蹤銷案（L696）；他的魔杖還他＋麒麟杖揭曉（L671、L690、種667 兩根麒麟杖）
   - **A5 Aurélien**：知道他活著（L677）→ 重逢後的反應；Thibault de Cressac 怎麼收場（L714、L719）；小報登過兩人一對＝他記憶回來、回英國後 Roz、Julian、Daphne 早看過，要處理
   - **A6 六-13 Ida 最大的「自己的決定」**（L702 留到重逢後；方向參考：選他對抗父親／放棄繼承人身分用 Aliénor 簽字；不預設）
-  - **A7 零星**：Tracey 1999/6 底畢業回家聽 Sam 放 FIP 卡帶 → 發現 Ida 是午夜鋼琴手（L715）｜1999/8 日本世界盃她去不去（L705；Roz 有機會入選英格蘭隊 L704）
+  - **A7 零星**：Tracey 1999/6 底畢業回家聽 Sam 放 FIP 卡帶 → 發現 Ida 是午夜鋼琴手（L715）｜1999/8 日本世界盃她去不去（L705；Roz 有機會入選英格蘭隊 L704）｜Daphne 想當治療師有沒有如願（L730）
 - **C. 1998/5–1999/6 那一年還沒定的（L721 補；GM 盤點：03 六-10⑧ 幾乎沒寫）**
-  - **C5 摯友各自那一年**：Daphne、Tracey 回校重讀（七年級怎麼過、畢業後打算）｜Astoria 五年級、1999 O.W.L.｜Solène 在巴黎做什麼｜Greengrass 家戰後（Edmund 副司長在 Kingsley 新政權底下）
   - **C6 Marlowe 家那一年**：Julian（麻瓜、物理系教授）、Cordelia（緘默人）、Roz（哈比隊、英格蘭國家隊選拔 L704、跟 Wood）各自怎麼過
   - **C7 原作人物那一年（這局改了死亡名單：Harry、Ron、Ginny 都死了）**：Hermione 回校重讀、Weasley 家、Neville、Luna 等；雷院室友 Anthony、Michael、Terry 重讀；要不要用〔同時・別處〕帶、帶多少
   - **C8 輸的那一邊**：Malfoy 家、Pansy、de Montclair 家與 Armand（站佛地魔那邊）戰後審判與下場
