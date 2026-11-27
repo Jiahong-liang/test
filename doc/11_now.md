@@ -164,7 +164,7 @@
 | 事實 | 誰知道 | 誰不知道 |
 |---|---|---|
 | ★★★**「他父親是我父親的朋友」是假的** | Idalie、Ellery、Daphne、Tracey、Roz、★Harry（#114，答應不拆穿）｜★★**9/7 起史萊哲林全院**（Cassandra 念信，#281）→ Daphne 估下禮拜全校 | 其他學院（還在傳）｜Ron（還信，還沒聽到）｜Julian｜★Idalie 不知道 Harry 知道 |
-| ★★**Aurélien 聽過這句**（★1991/12 部裡晚宴 Lucius 順口提 →「小孩子的話」換話題〔2026/11/3 補〕｜1992/7 Selwyn 太太在宴會上開玩笑 → 同一句「小孩子的話」） | Aurélien｜Lucius（12 月那次）｜Selwyn 夫婦→Cassandra→9/7 起史院全體（7 月那次）｜Idalie（只知道 7 月那次，六-43；★不知道 12 月 Lucius 早就講過） | Ellery 不知道 12 月那次；7 月那次 #282 才從 Idalie 口中知道 |
+| ★★**Aurélien 聽過這句**（★1991/12 部裡晚宴 Lucius 順口提 →「小孩子的話」換話題〔2026/11/3 補〕｜1992/7 Selwyn 太太在宴會上開玩笑 → 同一句「小孩子的話」） | Aurélien｜Lucius（12 月那次）｜Selwyn 夫婦→Cassandra→9/7 起史院全體（7 月那次）｜Idalie（只知道 7 月那次，六-43（06_archive_y2）；★不知道 12 月 Lucius 早就講過） | Ellery 不知道 12 月那次；7 月那次 #282 才從 Idalie 口中知道 |
 
 ### Idalie 那邊（Ellery 不知道的）
 | 事實 | 誰知道 | 誰不知道 |
@@ -172,7 +172,7 @@
 | ★**她為 Tracey 撕掉自己最好的那份作業** | Idalie（玩家）｜Daphne（？） | Tracey、Ellery |
 | ★**隱形斗篷那一下是故意的** | Idalie（玩家） | Ellery 不確定 |
 | ★**母親的信裡寫了他**／「替我謝謝他」 | Idalie、真澄 | Ellery |
-| ★**Armand de Montclair**（院子裡等到天黑） | Idalie、Daphne｜Tracey（只聽到「有人在院子裡等過」；★#551 從 Solène 的法文信上認出 Armand 這個名字，問「這個 Armand 是誰？」→「沒有誰」，兩件事還沒連起來，L293 1994 才連） | Ellery（六-35 Daphne 只說「她在法國，看她祖母」，不提 Armand） |
+| ★**Armand de Montclair**（院子裡等到天黑） | Idalie、Daphne｜Tracey（只聽到「有人在院子裡等過」；★#551 從 Solène 的法文信上認出 Armand 這個名字，問「這個 Armand 是誰？」→「沒有誰」，兩件事還沒連起來，L293 1994 才連） | Ellery（六-35（06_archive_y2） Daphne 只說「她在法國，看她祖母」，不提 Armand） |
 | ★**Solène** | Idalie、Tracey、Daphne（#186 起就知道是布斯巴頓室友、好朋友）｜Ellery（#248：室友、陪她過冬天、說他字醜） | — |
 | ★**她在布斯巴頓讀過一年、會飛** | Daphne、Tracey、大人圈｜Ellery（知道布斯巴頓有朋友、知道她「多讀一年」） | — |
 | ★**她是法日混血（臉就看得出來）、母親是日本人** | ★全校（看得出來＋名人家族的常識）｜★Ellery（2026/10/30 玩家校正：一開始就知道；月台看到真澄更確定） | — |
