@@ -40,7 +40,7 @@ def roulette(pools):
     last = int(latest[1]) if latest and int(latest[1]) != 0 else None
     last_round = latest[0] if last else None
     ex = ""
-    m = re.search(r"二年級的樣子（舉例，不限）：(.+)", sec)
+    m = re.search(r"[一二三四五六七]年級的樣子（舉例，不限）：(.+)", sec)  # ★L877：哪個年級的例子都抓
     if m:
         ex = m.group(1)
     return types, last, last_round, ex

@@ -49,7 +49,7 @@ import gm  # noqa: E402
 KNOWN = {"state", "options", "done", "drop", "move", "cal", "now", "rel", "know", "seeds", "close", "ledger",
          "ledger_done", "count", "accident", "wildcard", "ida", "news", "topic", "pause+", "pause-", "limit-", "mail+", "mail-", "feedback",
          "edit", "insert", "audit", "lesson"}
-NO_EDIT = {"05_log_y1.md", "05_log_y2.md", gm.CUR_LOG}  # log 只能由回合全文接上去
+NO_EDIT = set(gm.LOGS)  # log 只能由回合全文接上去（★L877：所有年級的 log，從檔名推）
 MOVED_TO = {"10_calendar.md": "cold/calendar_done.md", "12_seeds.md": "cold/seeds_done.md", "09_ledger.md": "cold/09_ledger_done.md"}
 
 
@@ -636,6 +636,13 @@ def main():
     apply_edits(fs, [v for _, _, v in D("insert")], "insert", msgs)
 
     # ---------- 落檔 ----------
+    # ★L877：edit／insert 把熱檔某行接得太長或把分段斷開 → 寫之前自動修（只插換行／拿掉空行，不改字）
+    for f in fs.changed():
+        if f in gm.HOT:
+            fixed, n_fix = gm.split_long_lines(fs.cur[f])
+            if n_fix:
+                fs.cur[f] = fixed
+                msgs.append("%s：超長行／斷開的分段自動修了 %d 處（只插換行）" % (f, n_fix))
     changed = fs.changed()
     print("存檔 %s：會更新 %s" % (span, "、".join(changed)))
     for m in msgs:

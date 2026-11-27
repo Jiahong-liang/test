@@ -603,10 +603,10 @@ _PROBE_CHARS = list(dict.fromkeys(_PROBE_CHARS))
 
 
 def fact_probe(text):
-    """自動歷史碰撞反查：抽草稿高風險斷言句，以雙詞共現掃 02_registry／11_now／08_recap_y2，直接貼歷史原文對照。"""
+    """自動歷史碰撞反查：抽草稿高風險斷言句，以雙詞共現掃 02_registry／11_now／各年級 08_recap，直接貼歷史原文對照。"""
     body = prose_only(text)
     ref_lines = []
-    for fname in ('02_registry.md', '11_now.md', '08_recap_y2.md', '08_recap_y1.md'):
+    for fname in ['02_registry.md', '11_now.md'] + gm.RECAPS:  # ★L877：recap 從檔名推，新年級自動加進來
         if not gm.exists(fname):
             continue
         for ln, line in enumerate(gm.read(fname).split('\n'), 1):

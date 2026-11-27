@@ -5,21 +5,113 @@ import re
 
 DOC = os.path.dirname(os.path.abspath(__file__))
 WEEK = "一二三四五六日"
+# ---------- 檔案登記（★L877：唯一一份；別的程式都從這裡推，不要在別處另抄清單）----------
+# HOT＝還在改的檔（q.py 先搜、check_consistency 查帳本 ID 與超長行）。新增一個還在改的檔＝只加在這裡；
+# 沒登記的 .md 會被 check_consistency 抓出來（unregistered_docs）。
 HOT = ["04_state.md", "10_calendar.md", "11_now.md", "12_seeds.md", "09_ledger.md",
        "02_registry.md", "01_world.md", "03_design.md", "07_pools.md", "style.md", "00_rules.md",
        "cold/postwar_agenda.md"]  # ★L876：戰後議程討論時常改，q.py 熱檔一起搜
-COLD = ["cold/09_ledger_done.md", "cold/calendar_done.md", "cold/know_log.md", "cold/feedback_log.md",
-        "cold/04_state_v1.md", "cold/03_design_v1.md", "06_archive_y2.md", "06_archive_y1.md",
-        "08_recap_y1.md", "08_recap_y2.md", "cold/07_pools_log.md", "cold/seeds_done.md", "cold/11_now_y2end.md",
-        "cold/02_registry_y1.md", "cold/debts_y1y2.md"]
-# ★2026/11/23 二年級結束換檔（L582）：寫入只寫 CUR_LOG；y1、y2 凍結只查。
-# LIVE＝近期回合的上下文（brief／check_draft／rhythm 看前幾回合用），y2 留到三年級跑一陣子再拿掉。
-CUR_LOG = "05_log_y3.md"
-LIVE = ["05_log_y2.md", CUR_LOG]
-LOGS = [CUR_LOG, "05_log_y2.md", "05_log_y1.md"]
-YEAR_START = 1993  # 現在這個學年 9 月那一年（三年級＝1993）；下次換年級時改
-if os.path.isdir(os.path.join(DOC, "memory_backup")):
-    COLD += ["memory_backup/" + f for f in sorted(os.listdir(os.path.join(DOC, "memory_backup"))) if f.endswith(".md")]
+
+# ---------- 學年與 log（★L877：從檔名自動推，換年級不用改程式）----------
+# 換年級＝新建 doc/05_log_y{N}.md（先空著也可以），下面全部跟著變：CUR_LOG＝最大的 N、LIVE＝最後兩年、
+# YEAR_START＝那一年 9 月的西元年。FIRST_YEAR 是故事常數（Ellery 1991/9 入學），不用改。
+FIRST_YEAR = 1991
+LOG_RE = re.compile(r"^05_log_y(\d+)\.md$")
+RECAP_RE = re.compile(r"^08_recap_y(\d+)\.md$")
+ARCHIVE_RE = re.compile(r"^06_archive_y(\d+)\.md$")
+
+
+def school_year_start(n):
+    """N 年級那一學年 9 月的西元年（一年級＝FIRST_YEAR）。"""
+    return FIRST_YEAR + n - 1
+
+
+def derive_logs(names):
+    """純函式（可單獨測）：由 doc/ 底下的檔名推出 (CUR_LOG, LIVE, LOGS, YEAR_START)。"""
+    ns = sorted({int(m.group(1)) for x in names for m in [LOG_RE.match(x)] if m})
+    if not ns:
+        raise SystemExit("doc/ 底下找不到任何 05_log_y{N}.md")
+    logs = ["05_log_y%d.md" % k for k in reversed(ns)]
+    live = ["05_log_y%d.md" % k for k in ns[-2:]]
+    return logs[0], live, logs, school_year_start(ns[-1])
+
+
+def year_num(name, pat=LOG_RE):
+    m = pat.match(os.path.basename(name))
+    return int(m.group(1)) if m else None
+
+
+def derive_cold(root):
+    """冷檔（只查不改）：cold/ 底下沒列在 HOT 的（*_done 先）、06_archive、08_recap（新的先）、memory_backup。"""
+    def mds(sub):
+        d = os.path.join(root, sub)
+        return sorted(f for f in os.listdir(d) if f.endswith(".md")) if os.path.isdir(d) else []
+    cold = ["cold/" + f for f in mds("cold") if "cold/" + f not in HOT]
+    cold.sort(key=lambda f: (not f.endswith("_done.md"), f))
+    top = mds("")
+    for pat in (ARCHIVE_RE, RECAP_RE):
+        cold += sorted((f for f in top if pat.match(f)), key=lambda f: -year_num(f, pat))
+    cold += ["memory_backup/" + f for f in mds("memory_backup")]
+    return cold
+
+
+def unregistered_docs(root=None):
+    """doc/ 底下的 .md 沒有歸到 HOT／冷檔／log 的（新檔忘了登記）。_pending 是暫存，不算。"""
+    root = root or DOC
+    known = set(HOT) | set(derive_cold(root))
+    out = []
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [x for x in dns if x not in ("_pending", "__pycache__", ".git")]
+        for f in fns:
+            if not f.endswith(".md"):
+                continue
+            rel = os.path.relpath(os.path.join(dp, f), root).replace(os.sep, "/")
+            if rel not in known and not LOG_RE.match(rel):
+                out.append(rel)
+    return sorted(out)
+
+
+CUR_LOG, LIVE, LOGS, YEAR_START = derive_logs(os.listdir(DOC))
+CUR_YEAR = year_num(CUR_LOG)
+COLD = derive_cold(DOC)
+RECAPS = [f for f in COLD if RECAP_RE.match(f)]  # 各年級總結，新的先（fact_probe 用）
+# 凍結檔＝以前年級的 log／總結（不查日期、不准 edit）
+FROZEN = {f for f in os.listdir(DOC) if (year_num(f) or CUR_YEAR) < CUR_YEAR or (year_num(f, RECAP_RE) or CUR_YEAR) < CUR_YEAR}
+
+# ---------- 長條目格式（★L876、L877：一個｜分段一行）----------
+LONG_LINE = 2000  # Read 類工具一行約 2000 字就截斷（Claude、Gemini 都是）
+SEG = "｜"
+
+
+def is_table_row(line):
+    return line.lstrip().startswith("|")
+
+
+def split_long_lines(text, limit=None):
+    """只插換行、不改內容：非表格、不在 ``` 區塊裡、超過 limit 字的行，在每個｜前面換行；
+    以｜開頭的行前面若是空行（而且再前面有內容）就把空行拿掉，讓它接回上一段。回傳 (新文字, 動了幾處)。"""
+    limit = limit or LONG_LINE
+    out, n, fence = [], 0, False
+    for line in text.split("\n"):
+        if line.lstrip().startswith("```"):
+            fence = not fence
+            out.append(line)
+            continue
+        pieces = [line]
+        if not fence and not is_table_row(line) and len(line) > limit and SEG in line[1:]:
+            cut = [i for i, ch in enumerate(line) if ch == SEG and i > 0]
+            pieces = [line[a:b] for a, b in zip([0] + cut, cut + [len(line)])]
+            n += 1
+        for p in pieces:
+            if not fence and p.startswith(SEG) and out and not out[-1].strip():
+                k = len(out)
+                while k > 0 and not out[k - 1].strip():
+                    k -= 1
+                if k > 0:
+                    del out[k:]
+                    n += 1
+            out.append(p)
+    return "\n".join(out), n
 
 
 def path(name):
@@ -96,12 +188,14 @@ def near_date(mo, da):
 
 
 def header_dates():
-    """{回合號: 日期}：y2 用舊規則（9–12＝1992、其餘 1993）；CUR_LOG 從 y2 最後一天往後接。
+    """{回合號: 日期}：LIVE 的 log 依序往後接（★L877：不再寫死檔名與年份）。
+    每個 N 年級 log 的起點＝school_year_start(N) 那年 6/1（暑假前；有上一個檔就從它最後一天接）。
     ★暑假雙線穿插（Ellery 側與 Ida 側日期可能相差一兩週）→ 容許往回最多 45 天，且 prev 只往前推不倒退。"""
     out, prev = {}, None
     for name in LIVE:
         if not exists(name):
             continue
+        floor = dt.date(school_year_start(year_num(name) or CUR_YEAR), 6, 1)
         for line in read(name).split("\n"):
             m = HEAD_RE.match(line)
             if not m:
@@ -109,17 +203,14 @@ def header_dates():
             ds = [(int(a), int(b)) for a, b in re.findall(r"(\d{1,2})/(\d{1,2})（", line)] or [(int(m.group(2)), int(m.group(3)))]
             got = []
             for mo, da in ds:
-                if name == "05_log_y2.md":
-                    d = dt.date(1992 if mo >= 9 else 1993, mo, da)
-                else:
-                    base = prev or dt.date(YEAR_START, 6, 26)
-                    cands = []
-                    for y in (base.year - 1, base.year, base.year + 1):
-                        try:
-                            cands.append(dt.date(y, mo, da))
-                        except ValueError:
-                            pass
-                    d = next((x for x in cands if x >= base - dt.timedelta(days=45)), cands[-1])
+                base = prev or floor
+                cands = []
+                for y in (base.year - 1, base.year, base.year + 1):
+                    try:
+                        cands.append(dt.date(y, mo, da))
+                    except ValueError:
+                        pass
+                d = next((x for x in cands if x >= base - dt.timedelta(days=45)), cands[-1])
                 got.append(d)
             out[int(m.group(1))] = max(got)
             prev = max(prev, max(got)) if prev else max(got)
@@ -319,19 +410,65 @@ def in_transit_mail(text=None):
     return out
 
 
-# 1993/9–1994/6 真實英國滿月日（Meeus 天文算式，英國當地時間 BST/GMT；三年級 Lupin 參考用）
-FULL_MOONS = [
-    dt.date(1993, 9, 1), dt.date(1993, 9, 30), dt.date(1993, 10, 30), dt.date(1993, 11, 29),
-    dt.date(1993, 12, 28), dt.date(1994, 1, 27), dt.date(1994, 2, 26), dt.date(1994, 3, 27),
-    dt.date(1994, 4, 25), dt.date(1994, 5, 25), dt.date(1994, 6, 23),
-]
+# ---------- 滿月（★L877：改成算的，任何年份都能用；原本只寫死 1993/9–1994/6）----------
+# Meeus《Astronomical Algorithms》第 49 章（主要週期項，誤差幾分鐘），換成英國當地日期（GMT／BST）。
+LUPIN_FROM = dt.date(1993, 9, 1)  # 故事常數：Lupin 到校那天起才提醒滿月
+
+
+def _full_moon_jde(k):
+    import math
+    k = k + 0.5
+    T = k / 1236.85
+    jde = 2451550.09766 + 29.530588861 * k + 0.00015437 * T ** 2 - 0.000000150 * T ** 3 + 0.00000000073 * T ** 4
+    E = 1 - 0.002516 * T - 0.0000074 * T ** 2
+    r = math.radians
+    M = r(2.5534 + 29.10535670 * k - 0.0000014 * T ** 2 - 0.00000011 * T ** 3)
+    Mp = r(201.5643 + 385.81693528 * k + 0.0107582 * T ** 2 + 0.00001238 * T ** 3 - 0.000000058 * T ** 4)
+    F = r(160.7108 + 390.67050284 * k - 0.0016118 * T ** 2 - 0.00000227 * T ** 3 + 0.000000011 * T ** 4)
+    Om = r(124.7746 - 1.56375588 * k + 0.0020672 * T ** 2 + 0.00000215 * T ** 3)
+    s = math.sin
+    jde += (-0.40614 * s(Mp) + 0.17302 * E * s(M) + 0.01614 * s(2 * Mp) + 0.01043 * s(2 * F)
+            + 0.00734 * E * s(Mp - M) - 0.00515 * E * s(Mp + M) + 0.00209 * E * E * s(2 * M)
+            - 0.00111 * s(Mp - 2 * F) - 0.00057 * s(Mp + 2 * F) + 0.00056 * E * s(2 * Mp + M)
+            - 0.00042 * s(3 * Mp) + 0.00042 * E * s(M + 2 * F) + 0.00038 * E * s(M - 2 * F)
+            - 0.00024 * E * s(2 * Mp - M) - 0.00017 * s(Om) - 0.00007 * s(Mp + 2 * M)
+            + 0.00004 * s(2 * Mp - 2 * F) + 0.00004 * s(3 * M) + 0.00003 * s(Mp + M - 2 * F)
+            + 0.00003 * s(2 * Mp + 2 * F) - 0.00003 * s(Mp + M + 2 * F) + 0.00003 * s(Mp - M + 2 * F)
+            - 0.00002 * s(Mp - M - 2 * F) - 0.00002 * s(3 * Mp + M) + 0.00002 * s(4 * Mp))
+    return jde
+
+
+def _uk_local(utc):
+    """UTC → 英國當地時間：BST＝三月最後一個禮拜日 01:00 UTC 到十月最後一個禮拜日 01:00 UTC。"""
+    def last_sunday(y, mo):
+        d = dt.date(y, mo, 31)
+        return d - dt.timedelta(days=(d.weekday() + 1) % 7)
+    y = utc.year
+    on = dt.datetime.combine(last_sunday(y, 3), dt.time(1))
+    off = dt.datetime.combine(last_sunday(y, 10), dt.time(1))
+    return utc + dt.timedelta(hours=1) if on <= utc < off else utc
+
+
+def full_moons(start, end):
+    """[start, end] 之間的滿月（英國當地日期）。"""
+    out = []
+    k = int((start.year + (start.timetuple().tm_yday - 1) / 365.25 - 2000) * 12.3685) - 2
+    while True:
+        jd = _full_moon_jde(k)
+        utc = dt.datetime(2000, 1, 1, 12) + dt.timedelta(days=jd - 2451545.0)
+        day = _uk_local(utc).date()
+        if day > end:
+            return out
+        if day >= start:
+            out.append(day)
+        k += 1
 
 
 def full_moon_near(d, window=2):
-    """若 d 在滿月前後 window 天內且已進入三年級學期（1993/9/1 起），回傳 (滿月日, 天數差)。"""
-    if not d or d < dt.date(1993, 9, 1):
+    """若 d 在滿月前後 window 天內（而且 Lupin 已經到校，LUPIN_FROM 起），回傳 (滿月日, 天數差)。"""
+    if not d or d < LUPIN_FROM:
         return None
-    for fm in FULL_MOONS:
+    for fm in full_moons(d - dt.timedelta(days=window + 1), d + dt.timedelta(days=window + 1)):
         diff = (fm - d).days
         if -window <= diff <= window:
             return fm, diff

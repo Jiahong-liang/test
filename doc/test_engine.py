@@ -10,10 +10,14 @@
   3. 真實歷史正負樣本回測（#668/#669 零誤報、#664/#667 壞特徵必抓）
   4. brief.py 體積、防終端截斷寫檔、SAMPLES 完整性與主要角色覆蓋率
   5. 資料契約（PERSON_ALIAS 零循環、q.py L1000、save.py 別名歸併、check_consistency ERROR 0 / WARN 0）
-  6. 長條目一個｜分段一行、超長行守門、議程進帳本引用檢查與 q.py 熱檔（L876）
+  6. 長條目格式、自動修、檔案登記、q.py 覆蓋、學年推導、滿月（L876／L877；不綁現在的劇情內容）
+  7. 換年級模擬：暫存複本新建下一年 log，整套工具照跑（L877）
+  8. save.py 存檔自動拆超長行：暫存複本真的存一次（L877）
 """
+import datetime as dt
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -41,8 +45,10 @@ def check(cond, name, detail=""):
 
 def test_1_scenes_and_guards():
     print("\n=== 1. 場景解析與守門回歸（必抓＋零誤報） ===")
-    # 1a. 05_log_y3 全回合 gm.parse_scenes 覆蓋率（不再丟棄開頭無標頭段）
-    lines, rs = gm.rounds("05_log_y3.md")
+    # 1a. 現在這一年 log 全回合 gm.parse_scenes 覆蓋率（★L877：檔名從 gm 推；新年級剛開始沒回合就看上一年）
+    lines, rs = gm.rounds(gm.CUR_LOG)
+    if not rs:
+        lines, rs = gm.rounds(gm.LIVE[0])
     dropped = []
     for n, head, i, j in rs:
         txt = "\n".join(lines[i:j])
@@ -52,7 +58,7 @@ def test_1_scenes_and_guards():
         ratio = len(seen_p) / max(len(full_p), 1)
         if ratio < 0.92:
             dropped.append(f"#{n}({ratio:.0%})")
-    check(not dropped, "05_log_y3 全 18 回合 parse_scenes 覆蓋率 ≥92%", str(dropped))
+    check(rs and not dropped, f"近期 log 全 {len(rs)} 回合 parse_scenes 覆蓋率 ≥92%", str(dropped))
 
     # 1b. 無 〔...〕 開頭場景內藏 @暫停 臉紅耳朵紅 → rhythm_check 必抓（領帶已於 #674 合法解禁）
     draft_nohdr = (
@@ -159,8 +165,11 @@ def test_2_fact_probe():
 
 def test_3_historical_samples():
     print("\n=== 3. 真實歷史正負樣本回測 ===")
-    lines, rs = gm.rounds("05_log_y3.md")
-    by_n = {n: "\n".join(lines[i:j]) for n, _, i, j in rs}
+    # ★L877：歷史樣本 #664–#669 從所有年級的 log 找（不綁檔名，換年級後照樣找得到）
+    by_n = {}
+    for _name in gm.LOGS:
+        _lines, _rs = gm.rounds(_name)
+        by_n.update({n: "\n".join(_lines[i:j]) for n, _, i, j in _rs})
     for good_n in (668, 669):
         t = by_n[good_n]
         errs = (check_draft.guard(t) + check_draft.world_check(t) + check_draft.oil_check(t) +
@@ -339,82 +348,113 @@ def test_5_data_and_consistency():
           "check_consistency.py 回傳 ERROR 0｜WARN 0", r_con.stdout[-400:])
 
 
+def _q(*terms):
+    r = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("q.py")] + list(terms) + ["--hot", "--max", "300", "--ctx", "100000"],
+                       capture_output=True, text=True, encoding="utf-8")
+    return r.stdout
+
+
 def test_6_long_entries_and_sweep():
-    """L876：長條目一個｜分段一行、超長行守門、議程進檢查與搜尋。"""
-    print("\n=== 6. 長條目分段、超長行守門、議程覆蓋（L876） ===")
+    """L876／L877：長條目一個｜分段一行、自動修、守門、登記處、q.py 覆蓋。全部不綁現在的劇情內容。"""
+    print("\n=== 6. 長條目格式、自動修、檔案登記、q.py 覆蓋（L876／L877） ===")
+    import contextlib
+    import io
     import check_consistency as cc
+    import q as qmod
+    L, S = gm.LONG_LINE, gm.SEG
 
-    # 6a 真實檔案：沒有超長行、沒有斷開的｜分段
-    real = [m for n in cc.LINE_FILES if os.path.exists(gm.path(n)) for m in cc.line_issues(n, cc.read(n))]
-    check(not real, "熱檔＋議程＋帳本沒有超過 2000 字的非表格行、沒有斷開的｜分段", str(real[:3]))
+    # 6a 真實資料：熱檔沒有格式問題、沒有沒登記的檔、fmt_docs 沒東西可修
+    real = [m for n in cc.LINE_FILES if gm.exists(n) for m in cc.line_issues(n, cc.read(n))]
+    check(not real, f"熱檔沒有超過 {L} 字的非表格行、沒有斷開的｜分段", str(real[:3]))
+    check(gm.unregistered_docs() == [], "doc/ 底下沒有沒登記的 .md", str(gm.unregistered_docs()))
+    rf = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("fmt_docs.py")], capture_output=True, text=True, encoding="utf-8")
+    check(rf.returncode == 0 and "共 0 處" in rf.stdout, "fmt_docs.py（只檢查）在現有資料上 0 處", rf.stdout[-300:] + rf.stderr[-300:])
 
-    # 6b 守門必抓／零誤報（邊界值）
-    L = cc.LONG_LINE
+    # 6b line_issues 必抓／零誤報（邊界值都從 gm.LONG_LINE 算）
+    head = "10. 開頭"
     cases = [
-        (["10. 開頭" + "字" * (L - len("10. 開頭"))], 0, "剛好 2000 字不抓"),
-        (["10. 開頭" + "字" * (L - len("10. 開頭") + 1)], 1, "2001 字必抓"),
-        (["| L999 | " + "字" * 4000 + " |"], 0, "表格列不抓"),
-        (["   | L999 | " + "字" * 4000 + " |"], 0, "縮排的表格列不抓"),
-        (["10. 開頭", "｜第二段", "｜第三段"], 0, "緊接的分段不抓"),
-        (["10. 開頭", "", "｜斷開的分段"], 1, "空行斷開必抓"),
-        (["10. 開頭", "   ", "｜斷開的分段"], 1, "只有空白的行也算斷開"),
-        (["｜檔案第一行就是分段"], 1, "檔案開頭就是分段必抓"),
-        (["這行中間有｜不是行首"], 0, "行中間的｜不抓"),
+        ([head + "字" * (L - len(head))], 0, f"剛好 {L} 字不抓"),
+        ([head + "字" * (L - len(head) + 1)], 1, f"{L + 1} 字必抓"),
+        (["| L999 | " + "字" * (L * 2) + " |"], 0, "表格列不抓"),
+        (["   | L999 | " + "字" * (L * 2) + " |"], 0, "縮排的表格列不抓"),
+        (["```", "字" * (L * 2) + S + "x", "```"], 0, "``` 區塊裡不抓"),
+        (["```", "", S + "區塊裡", "```"], 0, "``` 區塊裡的｜行不算斷開"),
+        ([head, S + "第二段", S + "第三段"], 0, "緊接的分段不抓"),
+        ([head, "", S + "斷開的分段"], 1, "空行斷開必抓"),
+        ([head, "   ", S + "斷開的分段"], 1, "只有空白的行也算斷開"),
+        ([S + "檔案第一行就是分段"], 1, "檔案開頭就是分段必抓"),
+        (["這行中間有" + S + "不是行首"], 0, "行中間的｜不抓"),
     ]
     for lines, want, name in cases:
         got = cc.line_issues("x.md", lines)
         check(len(got) == want, f"line_issues：{name}", str(got))
 
-    # 6c 03 六-10 已拆成一段一行，戰後各塊都在這一條裡
-    lines03 = gm.read("03_design.md").split("\n")
-    starts = [i for i, l in enumerate(lines03) if l.startswith("10. ★**七年級線怎麼收尾**")]
-    check(len(starts) == 1, "03 六-10 開頭那一行只有一行", str(starts))
-    k = starts[0] if starts else 0
-    j = k + 1
-    while j < len(lines03) and lines03[j].startswith("｜"):
-        j += 1
-    region = "\n".join(lines03[k:j])
-    check(j - k > 1000, f"03 六-10 一段一行（{j - k} 行）")
-    check(all(t in region for t in ("定案（L648", "★（L818", "★（L873", "★（L875")), "戰後各塊（L648／L818／L873／L875）都在六-10 這一條裡")
-    check(max(len(l) for l in lines03) <= L, "03 最長一行不超過上限", str(max(len(l) for l in lines03)))
+    # 6c gm.split_long_lines：只插換行、可還原、冪等、不碰表格／``` 區塊／沒有｜的行
+    body = head + "字" * (L - len(head) - 5)
+    long1 = body + S + "第二段" + S + "第三段"
+    check(len(long1) > L, "測試資料確實超長")
+    new1, n1 = gm.split_long_lines(long1)
+    check(new1.split("\n") == [body, S + "第二段", S + "第三段"] and n1 == 1, "超長行在每個｜前換行", repr(new1[-30:]))
+    check(new1.replace("\n" + S, S) == long1, "拆完去掉插入的換行＝原文")
+    check(gm.split_long_lines(new1) == (new1, 0), "再跑一次不再動（冪等）")
+    check(not cc.line_issues("x.md", new1.split("\n")), "拆完的整段過得了 line_issues")
+    long2 = S + "字" * L + S + "x"
+    check(gm.split_long_lines(long2)[0].split("\n") == [S + "字" * L, S + "x"], "以｜開頭的超長行：開頭那個｜不切出空行")
+    for txt, name in [("| a | " + "字" * (L * 2) + S + "b |", "表格列"),
+                      ("```\n" + "字" * (L * 2) + S + "b\n```", "``` 區塊"),
+                      ("字" * (L * 2), "沒有｜的超長行"),
+                      ("短的" + S + "一行", "沒超長的行"),
+                      ("\n" + S + "檔案開頭前面只有空行", "檔案開頭的空行")]:
+        check(gm.split_long_lines(txt) == (txt, 0), f"split_long_lines 不動：{name}")
+    check(gm.split_long_lines("a\n\n" + S + "b") == ("a\n" + S + "b", 1), "分段前的空行拿掉、接回上一段")
+    check(gm.split_long_lines("a\n  \n\n" + S + "b") == ("a\n" + S + "b", 1), "分段前連續好幾行空白一起拿掉")
+    check(gm.split_long_lines("a\r\n" + S + "b") == ("a\r\n" + S + "b", 0), "CRLF 文字不會被拆壞")
 
-    # 6d 03 換行一律 CRLF（沒有混到單獨的 LF 或 CR）
-    raw = open(gm.path("03_design.md"), encoding="utf-8", newline="").read()
-    check(raw.count("\r\n") == raw.count("\n") == raw.count("\r"), "03 換行全是 CRLF")
+    # 6d q.py：每個熱檔都搜得到、行號正確（從檔案自己挑字串，不寫死內容）
+    for name in [n for n in gm.HOT if gm.exists(n)]:
+        lines = gm.read(name).split("\n")
+        # 挑一段沒有空白、｜、|、* 的字（q.py 會把｜當分段、空白當多個關鍵字）
+        pick = next(((i + 1, l.strip()[4:20]) for i, l in reversed(list(enumerate(lines)))
+                     if len(l.strip()) >= 30 and not re.search(r"[\s｜|*]", l.strip()[4:20])), None)
+        if pick is None:
+            check(True, f"q.py：{name} 沒有夠長的行，略過")
+            continue
+        ln, term = pick
+        check(f"{name}:{ln}  " in _q(term), f"q.py --hot 搜得到 {name}、行號正確（第 {ln} 行）", term)
+    # 6e q.py 一行最多印三段：一段一行之後每段都看得到（用假檔驗證機制）
+    fake = {"x_one.md": S.join(["前言"] + ["第%d段 關鍵A 關鍵B" % k for k in range(1, 6)]),
+            "x_split.md": "前言\n" + "\n".join(S + "第%d段 關鍵A 關鍵B" % k for k in range(1, 6))}
+    orig = (gm.read, gm.exists)
+    try:
+        gm.read = lambda n: fake[n] if n in fake else orig[0](n)
+        gm.exists = lambda n: n in fake or orig[1](n)
+        outs = {}
+        for f in fake:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                qmod.search(["關鍵A", "關鍵B"], [f], 50, 200)
+            outs[f] = buf.getvalue().count(f + ":")
+    finally:
+        gm.read, gm.exists = orig
+    check(outs["x_one.md"] == 3 and outs["x_split.md"] == 5, "q.py：擠在一行只看得到三段、一段一行五段全看得到", str(outs))
 
-    # 6e q.py 給得出戰後段落的精確行號（以前整條一行只回報第 112 行、每行最多印三段）
-    def q(*terms):
-        r = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("q.py")] + list(terms) + ["--hot", "--max", "300"],
-                           capture_output=True, text=True, encoding="utf-8")
-        return r.stdout
-    out = q("上一次，是我說的")
-    ln = sorted({int(m.group(1)) for m in re.finditer(r"^03_design\.md:(\d+)  ", out, re.M)})
-    check(len(ln) >= 3 and all(k < x <= j for x in ln), "q.py「上一次，是我說的」在 03 回報 3 個以上不同行號、都在六-10 裡", str(ln))
-    out2 = q("Daphne", "七月")
-    n2 = len(re.findall(r"^03_design\.md:\d+  ", out2, re.M))
-    check(n2 > 3, "q.py 多詞搜尋在 03 不再被「每行最多三段」卡住", str(n2))
-
-    # 6f q.py 熱檔搜得到議程
-    check("cold/postwar_agenda.md" in gm.HOT and gm.exists("cold/postwar_agenda.md"), "gm.HOT 含議程、檔案存在")
-    check("cold/postwar_agenda.md:" in q("我記得她追出來"), "q.py --hot 搜得到議程內容")
-
-    # 6g 帳本 ID 引用檢查涵蓋議程（假資料注入，檢查完還原）
+    # 6f 帳本 ID 引用檢查涵蓋每一個 REF_FILES（逐檔注入假 ID）
     orig_read, orig_err = cc.read, list(cc.ERR)
     try:
-        cc.ERR.clear()
-        cc.read = lambda name: ["議程引用 L9999 與 L0001、log L1526 不算"] if name == "cold/postwar_agenda.md" else []
-        cc.check_ledger_refs({"L0001"})
-        bad = list(cc.ERR)
+        for name in cc.REF_FILES:
+            cc.ERR.clear()
+            cc.read = lambda n, name=name: (["引用 L9999；y4 L1234 與 log L1526 是行號不算"] if n == name else [])
+            cc.check_ledger_refs({"L0001"})
+            check(len(cc.ERR) == 1 and name in cc.ERR[0] and "L9999" in cc.ERR[0], f"check_ledger_refs 查 {name}（行號引用不誤報）", str(cc.ERR))
     finally:
         cc.read = orig_read
         cc.ERR[:] = orig_err
-    check(len(bad) == 1 and "postwar_agenda" in bad[0] and "L9999" in bad[0], "check_ledger_refs 抓得到議程裡不存在的 L 編號（log 行號不誤報）", str(bad))
-
-    # 6h 清單裡的檔不在也不會壞（換年度搬檔時）
+    check(set(cc.REF_FILES) == set(gm.HOT) - {"09_ledger.md"} and set(cc.LINE_FILES) == set(gm.HOT),
+          "check_consistency 的檔案清單全部從 gm.HOT 推（沒有另抄一份）")
     orig_ref = list(cc.REF_FILES)
     try:
         cc.REF_FILES.append("cold/__不存在__.md")
-        cc.read = lambda name: (_ for _ in ()).throw(AssertionError(name)) if "不存在" in name else []
+        cc.read = lambda n: (_ for _ in ()).throw(AssertionError(n)) if "不存在" in n else []
         ok = True
         try:
             cc.check_ledger_refs(set())
@@ -424,11 +464,158 @@ def test_6_long_entries_and_sweep():
         cc.REF_FILES[:] = orig_ref
         cc.read = orig_read
         cc.ERR[:] = orig_err
-    check(ok, "REF_FILES 裡的檔不存在就跳過、不讀")
+    check(ok, "清單裡的檔不在就跳過、不讀")
 
-    # 6i 規則寫在 00_rules（換模型也照得到）
+    # 6g 檔案登記：新檔沒登記會被抓，cold／log／recap／archive／_pending 自動歸類
+    tmp = tempfile.mkdtemp(prefix="gm_reg_")
+    try:
+        for rel in ["新檔.md", "cold/新冷檔.md", "05_log_y9.md", "06_archive_y5.md", "08_recap_y4.md",
+                    "_pending/1.md", "memory_backup/m.md", "notes.txt"] + [h for h in gm.HOT]:
+            p = os.path.join(tmp, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "w", encoding="utf-8").write("x")
+        check(gm.unregistered_docs(tmp) == ["新檔.md"], "unregistered_docs 只抓沒登記的新檔", str(gm.unregistered_docs(tmp)))
+        cold = gm.derive_cold(tmp)
+        check("cold/新冷檔.md" in cold and "08_recap_y4.md" in cold and "06_archive_y5.md" in cold and "memory_backup/m.md" in cold,
+              "derive_cold 自動收進 cold/、recap、archive、memory_backup", str(cold))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    # 6h 學年從檔名推（純函式，假檔名）
+    D = gm.derive_logs
+    check(D(["05_log_y1.md", "05_log_y2.md", "05_log_y3.md", "x.md"]) ==
+          ("05_log_y3.md", ["05_log_y2.md", "05_log_y3.md"], ["05_log_y3.md", "05_log_y2.md", "05_log_y1.md"], gm.FIRST_YEAR + 2),
+          "derive_logs：三年級")
+    check(D(["05_log_y4.md", "05_log_y3.md", "05_log_y2.md", "05_log_y1.md"])[0::3] == ("05_log_y4.md", gm.FIRST_YEAR + 3),
+          "derive_logs：新建 y4 就換到四年級")
+    check(D(["05_log_y9.md", "05_log_y10.md"])[0] == "05_log_y10.md", "derive_logs：y10 排在 y9 後面（數字排序）")
+    check(D(["05_log_y1.md"])[1] == ["05_log_y1.md"], "derive_logs：只有一年時 LIVE 就一個檔")
+    try:
+        D(["x.md"])
+        raised = False
+    except SystemExit:
+        raised = True
+    check(raised, "derive_logs：一個 log 都沒有 → 明確報錯")
+    check((gm.CUR_LOG, gm.LIVE, gm.LOGS, gm.YEAR_START) == D(os.listdir(gm.DOC)), "gm 的現況就是從 doc/ 檔名推出來的")
+    check(all((gm.year_num(f) or gm.year_num(f, gm.RECAP_RE)) < gm.CUR_YEAR for f in gm.FROZEN) and gm.CUR_LOG not in gm.FROZEN,
+          "FROZEN＝以前年級的 log／recap，不含現在的 log", str(sorted(gm.FROZEN)))
+    check(gm.cohort_grade(gm.FIRST_YEAR) == "一二三四五六七"[gm.CUR_YEAR - 1] + "年級", "Ellery 那一屆的年級＝現在 log 的年級")
+
+    # 6i 回合日期：每個 LIVE log 的日期都落在它那一學年（暑假前 6/1 到隔年 9/30）
+    hd = gm.header_dates()
+    bad = []
+    for name in gm.LIVE:
+        if not gm.exists(name):
+            continue
+        n = gm.year_num(name)
+        lo, hi = dt.date(gm.school_year_start(n), 5, 15), dt.date(gm.school_year_start(n) + 1, 9, 30)
+        for r, _, _, _ in gm.rounds(name)[1]:
+            if r in hd and not (lo <= hd[r] <= hi):
+                bad.append((name, r, hd[r].isoformat()))
+    check(not bad, "header_dates：每回合日期都落在自己那一學年", str(bad[:3]))
+
+    # 6j 滿月用算的：對得上天文紀錄、任何年份都有
+    fixtures = [dt.date(1993, 9, 1), dt.date(1993, 9, 30), dt.date(1993, 10, 30), dt.date(1993, 11, 29), dt.date(1993, 12, 28),
+                dt.date(1994, 1, 27), dt.date(1994, 2, 26), dt.date(1994, 3, 27), dt.date(1994, 4, 25), dt.date(1994, 5, 25),
+                dt.date(1994, 6, 23), dt.date(1996, 4, 4), dt.date(1998, 5, 11), dt.date(1999, 7, 28), dt.date(2000, 1, 21)]
+    got = set(gm.full_moons(dt.date(1993, 8, 1), dt.date(2000, 2, 1)))
+    check(all(f in got for f in fixtures), "full_moons 對得上 1993–2000 的實際滿月", str([f for f in fixtures if f not in got]))
+    ms = gm.full_moons(dt.date(1990, 1, 1), dt.date(2010, 12, 31))
+    check({(b - a).days for a, b in zip(ms, ms[1:])} <= {29, 30} and 255 <= len(ms) <= 262, "1990–2010 每個月都有滿月、間隔 29–30 天", str(len(ms)))
+    check(gm.full_moon_near(gm.LUPIN_FROM - dt.timedelta(days=1)) is None and gm.full_moon_near(dt.date(1996, 4, 4)) == (dt.date(1996, 4, 4), 0),
+          "full_moon_near：Lupin 到校前不提醒、之後任何年份都提醒")
+
+    # 6k 規則寫在 00_rules（換模型也照得到）
     rules = gm.read("00_rules.md")
-    check("一個｜分段一行" in rules and "--hot --max 300" in rules and "L876" in rules, "00_rules〈討論劇情〉5 寫了分段格式與全檔掃描")
+    check("一個｜分段一行" in rules and "--hot --max 300" in rules and "fmt_docs.py" in rules, "00_rules〈討論劇情〉5 寫了分段格式、全檔掃描、自動修工具")
+
+
+def test_7_year_switch_simulation():
+    """L877：在 doc 的暫存複本裡新建下一年級的 log，整套工具照跑、日期與年級跟著換，舊的不受影響。"""
+    print("\n=== 7. 換年級模擬（暫存複本，不動真的檔） ===")
+    nxt = gm.CUR_YEAR + 1
+    ys = gm.school_year_start(nxt)
+    first_old = min(n for n, _, _, _ in gm.rounds(gm.CUR_LOG)[1]) if gm.rounds(gm.CUR_LOG)[1] else None
+    d0 = dt.date(ys, 7, 1)
+    tmp = tempfile.mkdtemp(prefix="gm_year_")
+    try:
+        root = os.path.join(tmp, "doc")
+        shutil.copytree(gm.DOC, root, ignore=shutil.ignore_patterns("__pycache__", "_pending"))
+        new_log = "05_log_y%d.md" % nxt
+        rnum = max(gm.header_dates()) + 1
+        open(os.path.join(root, new_log), "w", encoding="utf-8").write(
+            "### #%d ｜ %d/%d（%s）上午・測試（換年級模擬）\n▶玩家選：1\n\n測試。\n" % (rnum, d0.month, d0.day, gm.WEEK[d0.weekday()]))
+        probe = ("import sys, json; sys.path.insert(0, %r); import gm; hd = gm.header_dates(); "
+                 "print(json.dumps([gm.CUR_LOG, gm.YEAR_START, gm.LIVE, hd.get(%d).isoformat() if hd.get(%d) else None, "
+                 "hd.get(%r).isoformat() if %r is not None and hd.get(%r) else None]))") % (root, rnum, rnum, first_old, first_old, first_old)
+        r = subprocess.run([sys.executable, "-X", "utf8", "-I", "-c", probe], capture_output=True, text=True, encoding="utf-8")
+        import json
+        cur, y, live, dnew, dold = json.loads(r.stdout.strip().split("\n")[-1]) if r.returncode == 0 else (None,) * 5
+        check(cur == new_log and y == ys, f"新建 {new_log} → CUR_LOG、YEAR_START 自動換成 {ys}", r.stderr[-300:])
+        check(live == [gm.CUR_LOG, new_log], "LIVE＝上一年＋新的一年", str(live))
+        check(dnew == d0.isoformat(), f"新年級第一回合日期＝{d0}", str(dnew))
+        if first_old is not None:
+            check(dold == gm.header_dates()[first_old].isoformat(), "上一年的日期不受影響", f"{dold} vs {gm.header_dates()[first_old]}")
+        for script, args in [("check_consistency.py", []), ("brief.py", ["--last", "--no-roll"]), ("q.py", ["L876"]), ("fmt_docs.py", [])]:
+            rr = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, script)] + args,
+                                capture_output=True, text=True, encoding="utf-8", cwd=tmp)
+            check("Traceback" not in rr.stderr and rr.returncode in (0, 1), f"換年級後 {script} 照跑、沒有噴 Traceback", rr.stderr[-400:])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_8_save_autofix():
+    """L877：save.py 用 insert 塞進一條超長（含｜）的行、再用 edit 接長某一行 → 存檔時自動拆開、字一個不少、check_consistency 0 錯。暫存複本上真的存一次。"""
+    print("\n=== 8. save.py 存檔自動拆超長行（暫存複本真的存一次） ===")
+    L, S = gm.LONG_LINE, gm.SEG
+    hd = gm.header_dates()
+    n_new = max(hd) + 1
+    d = max(hd.values())  # 同一天（不往後推日期，免得踩到真實排程的日期檢查）
+    lines = gm.read("03_design.md").split("\n")
+    cnt = {}
+    for l in lines:
+        k = l.strip()[:24]
+        cnt[k] = cnt.get(k, 0) + 1
+    # 錨點從檔案自己挑：一行開頭 24 字在全檔只出現一次、不含 | 和 =>（save 的分隔符）
+    anchors = [l.strip()[:24] for l in lines if len(l.strip()) >= 24 and not gm.is_table_row(l)
+               and cnt[l.strip()[:24]] == 1 and "|" not in l[:24] and "=>" not in l[:24]
+               and sum(l.strip()[:24] in x for x in lines) == 1]
+    check(len(anchors) >= 2, "03_design 挑得到兩個唯一錨點", str(len(anchors)))
+    if len(anchors) < 2:
+        return
+    a_ins, a_edit = anchors[0], anchors[-1]
+    big = "測試長條目" + "".join(S + "第%d段 " % k + "字" * 300 for k in range(1, 9))
+    tail = "".join(S + "接長%d " % k + "字" * 300 for k in range(1, 9))
+    tmp = tempfile.mkdtemp(prefix="gm_save8_")
+    try:
+        root = os.path.join(tmp, "doc")
+        shutil.copytree(gm.DOC, root, ignore=shutil.ignore_patterns("__pycache__", "_pending"))
+        draft = os.path.join(tmp, "d.md")
+        delta = os.path.join(tmp, "x.delta.md")
+        open(draft, "w", encoding="utf-8").write(
+            "### #%d ｜ %d/%d（%s）深夜・測試（存檔自動拆行）\n▶玩家選：1\n\n測試。\n\n▶待選（#%d 結尾）：\n1. 測試\n"
+            % (n_new, d.month, d.day, gm.WEEK[d.weekday()], n_new))
+        open(delta, "w", encoding="utf-8").write(
+            "state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n- 地點：測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()]) +
+            "insert:\n- 03_design.md | %s => %s\nedit:\n- 03_design.md | %s => %s\n"
+            "audit:\n- 種子：測試，不記\n- 手改：無\n" % (a_ins, big, a_edit, tail))
+        r = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "save.py"), draft, delta],
+                           capture_output=True, text=True, encoding="utf-8", cwd=tmp)
+        check(r.returncode == 0 and "Traceback" not in r.stderr, "save.py 存檔成功", (r.stdout[-600:] + r.stderr[-600:]))
+        check("自動修了" in r.stdout, "save.py 回報有自動拆行", r.stdout[-400:])
+        t = open(os.path.join(root, "03_design.md"), encoding="utf-8", newline="").read()
+        new_lines = t.replace("\r\n", "\n").split("\n")
+        check(max(len(l) for l in new_lines if not gm.is_table_row(l)) <= L, f"存完 03_design 沒有超過 {L} 字的行")
+        joined = t.replace("\r\n", "\n").replace("\n" + S, S)
+        check(big in joined and tail in joined, "插進去和接上去的字一個都沒少（去掉插入的換行可還原）")
+        nl_ok = ("\r\n" in t) == (gm.newline_of("03_design.md") == "\r\n") and ("\r\n" not in t or "\n" not in t.replace("\r\n", ""))
+        check(nl_ok, "03_design 的換行格式（CRLF／LF）沒被混掉")
+        rc = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "check_consistency.py")],
+                            capture_output=True, text=True, encoding="utf-8")
+        last = rc.stdout.strip().split("\n")[-1]
+        check("ERROR 0" in last and "WARN 0" in last, "存完 check_consistency ERROR 0／WARN 0", last)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main():
@@ -439,6 +626,8 @@ def main():
     test_4_brief_contract()
     test_5_data_and_consistency()
     test_6_long_entries_and_sweep()
+    test_7_year_switch_simulation()
+    test_8_save_autofix()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

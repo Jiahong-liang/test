@@ -167,9 +167,8 @@ def check_seeds():
 
 
 # ---------- 5. 帳本 ID 引用 ----------
-# ★（L876）戰後議程也在討論時改，一起查（檔案不在就跳過）
-REF_FILES = ["00_rules.md", "01_world.md", "02_registry.md", "03_design.md", "04_state.md", "07_pools.md",
-             "10_calendar.md", "11_now.md", "12_seeds.md", "style.md", "cold/postwar_agenda.md"]
+# ★（L877）查的檔＝gm.HOT（唯一登記處）扣掉帳本本身（帳本 ID 由 check_ledger 逐列驗）；檔案不在就跳過
+REF_FILES = [n for n in gm.HOT if n != "09_ledger.md"]
 
 
 def check_ledger_refs(valid):
@@ -178,31 +177,35 @@ def check_ledger_refs(valid):
             continue
         for i, line in enumerate(read(name), 1):
             for m in re.finditer(r"\bL(\d{3,4})\b", line):
-                # 排除 log 行號引用（如 log L1526、y2 L5510）
+                # 排除 log 行號引用（如 log L1526、y2 L5510；任何年級 yN 都算）
                 before = line[max(0, m.start() - 12):m.start()]
-                if re.search(r"(?:log|y[123]|第)\s*$", before, re.I):
+                if re.search(r"(?:log|y\d+|第)\s*$", before, re.I):
                     continue
                 lid = "L" + m.group(1)
                 if lid not in valid:
                     err(f"{name}:{i} 引用了不存在的帳本 ID {lid}")
 
 
-# ---------- 5-1. 超長行與斷開的｜分段（★L876）----------
-# 03 六-10 以前整條塞在一行（11 萬字），搜尋只回報「第 112 行」、編輯只能整行字串替換，修過好幾次自相矛盾。
-# 現在規則：長條目一個｜分段一行，新的一行以｜開頭、緊接在上一行後面（Markdown 照樣是同一段）。
-LONG_LINE = 2000  # Read 類工具一行約 2000 字就截斷（Claude、Gemini 都是）
-LINE_FILES = REF_FILES + ["09_ledger.md"]
+# ---------- 5-1. 超長行與斷開的｜分段（★L876、L877）----------
+# 03 六-10 以前整條塞在一行（11 萬字），搜尋只回報「第 112 行」、q.py 每行只印三段、編輯只能整行替換。
+# 規則：長條目一個｜分段一行，新的一行以｜開頭、緊接上一行（Markdown 照樣同一段）。上限與拆法在 gm（唯一一份）。
+LINE_FILES = list(gm.HOT)
+FIX_HINT = "跑 python3 -X utf8 -I doc/fmt_docs.py --write 自動修（只插換行／拿掉空行，不改字）"
 
 
 def line_issues(name, lines):
-    """回傳問題清單：非表格行超過 LONG_LINE 字；以｜開頭的分段前面是空行（跟上一段斷開）。"""
-    out = []
-    prev = None
+    """回傳問題清單：非表格、不在 ``` 區塊裡的行超過 gm.LONG_LINE 字；以｜開頭的分段前面沒有內容。"""
+    out, prev, fence = [], None, False
     for i, line in enumerate(lines, 1):
-        if not line.lstrip().startswith("|") and len(line) > LONG_LINE:
-            out.append(f"{name}:{i} 一行 {len(line)} 字（上限 {LONG_LINE}，表格列除外）→ 每個｜分段換一行（新行以｜開頭），不要接成一長行")
-        if line.startswith("｜") and (prev is None or not prev.strip()):
-            out.append(f"{name}:{i} 以｜開頭的分段前面沒有內容（空行或檔案開頭）＝跟上一段斷開了 → 刪掉空行、接回上一行後面")
+        if line.lstrip().startswith("```"):
+            fence = not fence
+            prev = line
+            continue
+        if not fence and not gm.is_table_row(line) and len(line) > gm.LONG_LINE:
+            how = FIX_HINT if gm.SEG in line[1:] else "這行沒有｜可以拆 → 手動分段或精簡"
+            out.append(f"{name}:{i} 一行 {len(line)} 字（上限 {gm.LONG_LINE}，表格列除外）→ {how}")
+        if not fence and line.startswith(gm.SEG) and (prev is None or not prev.strip()):
+            out.append(f"{name}:{i} 以｜開頭的分段前面沒有內容（空行或檔案開頭）＝跟上一段斷開了 → {FIX_HINT}")
         prev = line
     return out
 
@@ -212,6 +215,8 @@ def check_lines():
         if os.path.exists(os.path.join(DOC, name)):
             for msg in line_issues(name, read(name)):
                 warn(msg)
+    for name in gm.unregistered_docs():
+        warn(f"{name} 沒有登記（不在 gm.HOT、不是 cold／log／recap／archive）→ 還在改的檔加進 gm.HOT，只查的搬進 cold/；不然 q.py 搜不到、檢查也不會跑")
 
 
 # ---------- 6. 最後存檔一致 ----------
@@ -250,7 +255,7 @@ def check_pending():
 
 # ---------- 7. 回合引用超界 ----------
 def check_turn_refs():
-    for name in ["03_design.md", "04_state.md", "09_ledger.md", "10_calendar.md", "11_now.md", "12_seeds.md"]:
+    for name in [n for n in gm.HOT if gm.exists(n)]:  # ★L877：跟著 gm.HOT（原本漏了 00／01／02／07／style／議程）
         for i, line in enumerate(read(name), 1):
             for m in re.finditer(r"#(\d{2,4})\b", line):
                 n = int(m.group(1))
@@ -420,7 +425,7 @@ def check_deadlines():
 
 def main():
     files = sorted(glob.glob(os.path.join(DOC, "*.md")))
-    skip = {"05_log_y1.md", "08_recap_y1.md", "05_log_y2.md", "08_recap_y2.md"}  # 凍結的一、二年級檔不檢查日期
+    skip = gm.FROZEN  # ★L877：以前年級的 log／總結（從檔名推，不再寫死 y1、y2）不檢查日期
     for path in files:
         name = os.path.basename(path)
         if name in skip or name.startswith("06_archive"):
