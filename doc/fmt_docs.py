@@ -4,6 +4,7 @@
     python3 -X utf8 -I doc/fmt_docs.py            只檢查：列出會修哪些檔、幾處（不寫檔）
     python3 -X utf8 -I doc/fmt_docs.py --write    照上面修好寫回（保留每個檔原本的換行 CRLF／LF）
     python3 -X utf8 -I doc/fmt_docs.py --write 03_design.md   只修指定的檔
+    python3 -X utf8 -I doc/fmt_docs.py --cut 02_registry.md 唯一字串 小節名   表格列太長：最長那格搬到表格下方（L879）
 
 規則（唯一一份在 gm.split_long_lines）：非表格、不在 ``` 區塊裡、超過 gm.LONG_LINE 字的行，在每個｜前面換行；
 以｜開頭的分段前面是空行就把空行拿掉，讓它接回上一段。CRLF／LF 混用的檔統一成多數那種（L878）。
@@ -18,7 +19,26 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gm  # noqa: E402
 
 
+def cut(argv):
+    """fmt_docs.py --cut 檔名 唯一字串 小節名：存檔以外手改時，把太長的表格列最長那格搬到表格下方（同 save.py 的 tablecut）。"""
+    if len(argv) != 3:
+        print("用法：fmt_docs.py --cut 檔名 那一列裡唯一的一段字 小節名")
+        return 2
+    name, key, title = argv
+    if name in gm.LOGS or not gm.exists(name):
+        print("不能改或沒有這個檔：%s" % name)
+        return 2
+    old = gm.read(name)
+    new = gm.cut_table_cell(old, key, title)
+    assert re.sub(r"\s", "", new).count(re.sub(r"\s", "", key)) >= 1
+    gm.write(name, new)
+    print("%s：已搬到表格下方〈%s〉" % (name, title))
+    return 0
+
+
 def main(argv):
+    if argv[:1] == ["--cut"]:
+        return cut(argv[1:])
     write = "--write" in argv
     names = [a for a in argv if not a.startswith("--")] or [n for n in gm.HOT if gm.exists(n)]
     total = 0

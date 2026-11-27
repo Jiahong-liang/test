@@ -32,6 +32,8 @@
 #   edit:   - 檔名 | 那一行裡唯一的一段字 => 接在行尾的字          （例：10_calendar.md | [C115] => ｜★#597 她托 Tracey 押了）
 #           - 檔名 | 那一行裡唯一的一段字 ==> 整行換成這個
 #   insert: - 檔名 | 錨點那一行裡唯一的一段字 => 插在錨點下一行的新行   （加表格列、常駐限制、@梗、等玩家決定、02 稱呼…）
+#   tablecut: - 檔名 | 那一列裡唯一的一段字 => 小節名   ★L879：表格列超過 2000 字（表格不能換行）→ 最長那格搬到表格正下方〈小節名〉
+#           （存檔若會新造成拆不掉的超長行＝不准存，錯誤訊息會直接給這行怎麼寫；帳本列則改開新 L）
 #   audit:  - 種子：逐段掃過的結果（記成哪幾條；沒記的寫「不記，因為…」）
 #           - 手改：02_registry／03_design／07_pools 時事／04 常駐限制、等玩家決定／11_now〈四〉／style、00_rules 各改了什麼，沒有就寫「無」
 #           （--pending 時每回合的 delta 都要有這兩行，沒有就不存）
@@ -48,7 +50,7 @@ import gm  # noqa: E402
 
 KNOWN = {"state", "options", "done", "drop", "move", "cal", "now", "rel", "know", "seeds", "close", "ledger",
          "ledger_done", "count", "accident", "wildcard", "ida", "news", "topic", "pause+", "pause-", "limit-", "mail+", "mail-", "feedback",
-         "edit", "insert", "audit", "lesson"}
+         "edit", "insert", "audit", "lesson", "tablecut"}
 NO_EDIT = set(gm.LOGS)  # log 只能由回合全文接上去（★L877：所有年級的 log，從檔名推）
 MOVED_TO = {"10_calendar.md": "cold/calendar_done.md", "12_seeds.md": "cold/seeds_done.md", "09_ledger.md": "cold/09_ledger_done.md"}
 
@@ -197,6 +199,11 @@ def apply_edits(fs, items, kind, msgs):
         elif op == "==>":
             lines[i] = val
             msgs.append("edit %s：整行換掉「%s」" % (name, gm.clip(key, 30)))
+        elif gm.is_table_row(lines[i]) and lines[i].rstrip().endswith("|"):
+            # ★L879：表格列的「行尾」＝最後一格裡面（接在收尾的 | 前面）；接在 | 外面 Markdown 不顯示、搬格也搬不到
+            s = lines[i].rstrip()
+            lines[i] = s[:-1].rstrip() + val + " |"
+            msgs.append("edit %s：「%s」表格列最後一格尾巴接：%s" % (name, gm.clip(key, 30), gm.clip(val, 60)))
         else:
             lines[i] = lines[i] + val
             msgs.append("edit %s：「%s」行尾接：%s" % (name, gm.clip(key, 30), gm.clip(val, 60)))
@@ -634,6 +641,15 @@ def main():
     # ---------- 手改的檔（edit／insert），跟存檔一起落地 ----------
     apply_edits(fs, [v for _, _, v in D("edit")], "edit", msgs)
     apply_edits(fs, [v for _, _, v in D("insert")], "insert", msgs)
+    # ★L879：表格列太長 → 最長那格搬到表格正下方（gm.cut_table_cell，只搬不改字）
+    for v in [v for _, _, v in D("tablecut")]:
+        m = re.match(r"^([^|]+?)\s*\|\s*(.+?)\s*=>\s*(.+)$", v)
+        if not m:
+            raise SystemExit("tablecut 格式錯（檔名 | 那一列裡唯一的一段字 => 小節名）：%s" % v)
+        name, key, title = m.group(1).strip(), m.group(2), m.group(3).strip()
+        one_line(fs, name, key, "tablecut")  # 同 edit 的檢查：檔可改、key 唯一
+        fs.cur[name] = gm.cut_table_cell(fs.cur[name], key, title)
+        msgs.append("tablecut %s：「%s」那列最長的格搬到表格下方〈%s〉" % (name, gm.clip(key, 30), title))
 
     # ---------- 落檔 ----------
     # ★L877：edit／insert 把熱檔某行接得太長或把分段斷開 → 寫之前自動修（只插換行／拿掉空行，不改字）
@@ -643,6 +659,32 @@ def main():
             if n_fix:
                 fs.cur[f] = fixed
                 msgs.append("%s：超長行／斷開的分段自動修了 %d 處（只插換行）" % (f, n_fix))
+    # ★L879：這次存檔讓某行變成「拆不掉的超長行」（表格列、沒有｜的行）→ 不准存，當場給改法。
+    # 原本就超長的不擋（那是舊帳，check_consistency 會 WARN）；只擋這次新造成的，所以不會卡住正常存檔。
+    new_long = []
+    for f in fs.changed():
+        if f in gm.HOT:
+            before = set(gm.long_lines(fs.orig[f] or ""))
+            new_long += [(f, l) for l in gm.long_lines(fs.cur[f]) if l not in before]
+    if new_long:
+        tips = []
+        for f, l in new_long:
+            head = l.strip()[:40]
+            if f == "09_ledger.md" and gm.is_table_row(l):
+                lid = re.match(r"^\|\s*(L\d+)", l.strip())
+                tips.append("%s「%s…」%d 字：帳本列不搬格 → 這次的補充改開新的一列（ledger: - …｜引用 %s），原列不要再接"
+                            % (f, head, len(l), lid.group(1) if lid else "原 L"))
+            elif gm.is_table_row(l):
+                key = next((l[k:k + 16] for k in range(2, len(l) - 16, 7)
+                            if "|" not in l[k:k + 16] and "=>" not in l[k:k + 16]
+                            and sum(l[k:k + 16] in x for x in fs.cur[f].split("\n")) == 1), None)
+                tips.append("%s「%s…」%d 字：表格列不能換行 → delta 加\n    tablecut:\n    - %s | %s => %s細節\n  （那列最長的格會搬到表格正下方，格內留第一句＋指向；小節名可自己改）"
+                            % (f, head, len(l), f, key or "那一列裡唯一的一段字",
+                               re.sub(r"[★*]|（.*", "", l.split("|")[1]).strip()[:12] or "這格"))
+            else:
+                tips.append("%s「%s…」%d 字、沒有｜可拆 → 內容改用｜分段（每段一句一件事），或精簡" % (f, head, len(l)))
+        raise SystemExit("★這次存檔會造成讀檔工具讀不完的超長行（上限 %d 字）→ 一個檔都沒寫。照下面改 delta 再存：\n  " % gm.LONG_LINE
+                         + "\n  ".join(tips))
     changed = fs.changed()
     print("存檔 %s：會更新 %s" % (span, "、".join(changed)))
     for m in msgs:

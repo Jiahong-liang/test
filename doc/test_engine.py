@@ -12,7 +12,8 @@
   5. 資料契約（PERSON_ALIAS 零循環、q.py L1000、save.py 別名歸併、check_consistency ERROR 0 / WARN 0）
   6. 長條目格式、自動修、檔案登記、q.py 覆蓋、學年推導、滿月（L876／L877；不綁現在的劇情內容）
   7. 換年級模擬：暫存複本新建下一年 log，整套工具照跑（L877）
-  8. save.py 存檔自動拆超長行：暫存複本真的存一次（L877）
+  8. save.py 存檔自動拆超長行；新造成拆不掉的超長行不准存、照提示 tablecut 後存成功（L877／L879）
+  9. gm.cut_table_cell 表格列搬格純函式（L879）
 """
 import datetime as dt
 import os
@@ -378,6 +379,7 @@ def test_6_long_entries_and_sweep():
         (["| 欄 | " + "字" * (L * 2) + " |"], 1, "超長表格列也抓（L878：表格列不能換行，會被截斷）"),
         (["   | 欄 | " + "字" * (L * 2) + " |"], 1, "縮排的超長表格列也抓"),
         (["| 欄 | " + "字" * (L - 10) + " |"], 0, "沒超長的表格列不抓"),
+        (["| 欄 | 內容 |｜接在外面"], 1, "表格列收尾的 | 後面還有字必抓（L879）"),
         (["```", "字" * (L * 2) + S + "x", "```"], 0, "``` 區塊裡不抓"),
         (["```", "", S + "區塊裡", "```"], 0, "``` 區塊裡的｜行不算斷開"),
         ([head, S + "第二段", S + "第三段"], 0, "緊接的分段不抓"),
@@ -611,7 +613,12 @@ def test_8_save_autofix():
     t_key = tkeys[0] if tkeys else None
     big = "測試長條目" + "".join(S + "第%d段 " % k + "字" * 300 for k in range(1, 9))
     tail = "".join(S + "接長%d " % k + "字" * 300 for k in range(1, 9))
+    t_tail = "".join(S + "表格補充%d " % k + "字" * 300 for k in range(1, 8))  # 像真的：好幾次 edit 接上去的補充
     tmp = tempfile.mkdtemp(prefix="gm_save8_")
+    led = gm.read("09_ledger.md").split("\n")
+    lkeys = [c for l in led if re.match(r"^\| L\d+ \|", l) and len(l) < L - 200
+             for c in [l.split("|")[2].strip()[:16]] if len(c) == 16 and "=>" not in c and sum(c in x for x in led) == 1]
+    l_key = lkeys[-1] if lkeys else None
     try:
         root = os.path.join(tmp, "doc")
         shutil.copytree(gm.DOC, root, ignore=shutil.ignore_patterns("__pycache__", "_pending"))
@@ -620,32 +627,82 @@ def test_8_save_autofix():
         open(draft, "w", encoding="utf-8").write(
             "### #%d ｜ %d/%d（%s）深夜・測試（存檔自動拆行）\n▶玩家選：1\n\n測試。\n\n▶待選（#%d 結尾）：\n1. 測試\n"
             % (n_new, d.month, d.day, gm.WEEK[d.weekday()], n_new))
-        open(delta, "w", encoding="utf-8").write(
-            "state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n- 地點：測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()]) +
-            "insert:\n- 03_design.md | %s => %s\nedit:\n- 03_design.md | %s => %s\n" % (a_ins, big, a_edit, tail) +
-            ("- 02_registry.md | %s => ｜表格列接長%s\n" % (t_key, "字" * L) if t_key else "") +
-            "audit:\n- 種子：測試，不記\n- 手改：無\n")
-        r = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "save.py"), draft, delta],
-                           capture_output=True, text=True, encoding="utf-8", cwd=tmp)
-        check(r.returncode == 0 and "Traceback" not in r.stderr, "save.py 存檔成功", (r.stdout[-600:] + r.stderr[-600:]))
-        check("自動修了" in r.stdout, "save.py 回報有自動拆行", r.stdout[-400:])
-        t = open(os.path.join(root, "03_design.md"), encoding="utf-8", newline="").read()
-        new_lines = t.replace("\r\n", "\n").split("\n")
-        check(max(len(l) for l in new_lines if not gm.is_table_row(l)) <= L, f"存完 03_design 沒有超過 {L} 字的行")
-        joined = t.replace("\r\n", "\n").replace("\n" + S, S)
-        check(big in joined and tail in joined, "插進去和接上去的字一個都沒少（去掉插入的換行可還原）")
-        nl_ok = ("\r\n" in t) == (gm.newline_of("03_design.md") == "\r\n") and ("\r\n" not in t or "\n" not in t.replace("\r\n", ""))
-        check(nl_ok, "03_design 的換行格式（CRLF／LF）沒被混掉")
+        head_part = ("state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n- 地點：測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()]) +
+                     "insert:\n- 03_design.md | %s => %s\nedit:\n- 03_design.md | %s => %s\n" % (a_ins, big, a_edit, tail) +
+                     ("- 02_registry.md | %s => %s\n" % (t_key, t_tail) if t_key else ""))
+        audit = "audit:\n- 種子：測試，不記\n- 手改：無\n"
+        save = lambda: subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "save.py"), draft, delta],  # noqa: E731
+                                      capture_output=True, text=True, encoding="utf-8", cwd=tmp)
+        snap = lambda: {f: open(os.path.join(root, f), "rb").read() for f in ("03_design.md", "02_registry.md", "09_ledger.md", gm.CUR_LOG)}  # noqa: E731
+        before = snap()
+
+        # 8a 第一次：表格列、帳本列都被接到超長 → 不准存、一個檔都沒寫、錯誤訊息直接給改法
+        open(delta, "w", encoding="utf-8").write(head_part + ("- 09_ledger.md | %s => ｜帳本列接長%s\n" % (l_key, "字" * L) if l_key else "") + audit)
+        r1 = save()
+        out1 = r1.stdout + r1.stderr
+        check(r1.returncode != 0 and "一個檔都沒寫" in out1 and "Traceback" not in out1, "新造成拆不掉的超長行 → save.py 不准存", out1[-500:])
+        check(snap() == before, "不准存時真的一個檔都沒動")
+        m = re.search(r"tablecut:\n\s*- (02_registry\.md \| .+? => .+)", out1)
+        check(bool(t_key) and bool(m), "錯誤訊息直接給出可用的 tablecut 那一行", out1[-500:])
+        if l_key:
+            check("帳本列不搬格" in out1 and "新的一列" in out1, "帳本列超長 → 提示改開新 L、不搬格", out1[-500:])
+
+        # 8b 照錯誤訊息改 delta（拿掉帳本那條、貼上 tablecut）→ 存檔成功
+        open(delta, "w", encoding="utf-8").write(head_part + ("tablecut:\n- %s\n" % m.group(1) if m else "") + audit)
+        r = save()
+        check(r.returncode == 0 and "Traceback" not in r.stderr, "照提示改完 save.py 存檔成功", (r.stdout[-600:] + r.stderr[-600:]))
+        check("自動修了" in r.stdout and ("tablecut 02_registry.md" in r.stdout or not t_key), "save.py 回報自動拆行與搬格", r.stdout[-400:])
+        for f in ("03_design.md", "02_registry.md"):
+            t = open(os.path.join(root, f), encoding="utf-8", newline="").read()
+            check(not gm.long_lines(t.replace("\r\n", "\n")), f"存完 {f} 沒有超過 {L} 字的行（含表格列）")
+            check(min(gm.newline_counts(t.encode("utf-8"))) == 0, f"{f} 的換行格式沒被混掉")
+        t3 = open(os.path.join(root, "03_design.md"), encoding="utf-8").read()
+        j3 = t3.replace("\n" + S, S)
+        check(big in j3 and tail in j3, "插進去和接上去的字一個都沒少（去掉插入的換行可還原）")
+        t2 = open(os.path.join(root, "02_registry.md"), encoding="utf-8").read()
+        flat2 = re.sub(r"\s", "", t2)
+        check(all(("表格補充%d" % k + "字" * 300) in flat2 for k in range(1, 8)), "搬出去的那格字一個都沒少（接上去的補充也在）")
         rc = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "check_consistency.py")],
                             capture_output=True, text=True, encoding="utf-8")
         last = rc.stdout.strip().split("\n")[-1]
-        want_warn = 1 if t_key else 0
-        check("ERROR 0" in last and ("WARN %d" % want_warn) in last, f"存完 check_consistency ERROR 0／WARN {want_warn}（只剩表格列超長那條）", last)
-        if t_key:
-            check(any(l.startswith("WARN") and "02_registry.md" in l and "表格正下方" in l for l in r.stdout.split("\n")),
-                  "save.py 存檔當下就印出「改到的表格列超長」提醒（不藏在背景）", r.stdout[-500:])
+        check("ERROR 0" in last and "WARN 0" in last, "存完 check_consistency ERROR 0／WARN 0", last)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_9_cut_table_cell():
+    """L879：gm.cut_table_cell 純函式——只搬不改字、表格後空一行、各種錯誤情況明確報錯。"""
+    print("\n=== 9. 表格列太長的搬格（gm.cut_table_cell｜L879） ===")
+    S = gm.SEG
+    long_cell = "第一句重點" + "".join(S + "第%d段" % k for k in range(2, 6))
+    base = ["### 設定", "", "| 欄 | |", "|---|---|", "| ★**外型**（L1） | " + long_cell + " |", "| **身高** | 158 |", "", "### 下一節", "內容"]
+    out = gm.cut_table_cell("\n".join(base), "第一句重點", "外型細節").split("\n")
+    row = next(l for l in out if l.startswith("| ★**外型**"))
+    check(row.startswith("| ★**外型**（L1） | 第一句重點｜★細節全文＝表格正下方〈外型細節〉") and row.endswith(" |"), "格內留第一句＋指向，表格格式不壞", row)
+    k = out.index("| **身高** | 158 |")
+    check(out[k + 1] == "" and out[k + 2].startswith("**〈外型細節〉**（上表「外型」那格搬出，一字不改）：第2段"), "搬出去的段落在表格最後一列後面、先空一行（不會被當成表格列）", str(out[k:k + 4]))
+    check(out[k + 3:k + 6] == [S + "第3段", S + "第4段", S + "第5段"] and out[k + 6] == "" and out[k + 7] == "### 下一節", "其餘每段一行、後面保留空行接下一節", str(out[k + 3:k + 8]))
+    flat = lambda ls: re.sub(r"\s", "", "".join(ls))  # noqa: E731
+    check(all(("第%d段" % n) in flat(out) for n in range(2, 6)) and flat(out).count("第一句重點") == 1, "字一個都沒少、也沒重複")
+    # 表格是檔案最後一段、後面沒有空行
+    out2 = gm.cut_table_cell("| a | " + long_cell + " |", "第一句重點", "X").split("\n")
+    check(out2[1] == "" and out2[2].startswith("**〈X〉**") and out2[-1] == S + "第5段", "表格在檔尾也接得上")
+    # 表格後面緊接文字（沒空行）→ 搬出的段落後補空行
+    out3 = gm.cut_table_cell("| a | " + long_cell + " |\n下一段文字", "第一句重點", "X").split("\n")
+    check(out3[-2:] == ["", "下一段文字"], "表格後面緊接文字 → 段落後補一個空行", str(out3[-3:]))
+    # 沒有｜的超長格：整格搬出、格內只留指向
+    out4 = gm.cut_table_cell("| a | 只有一段很長 |", "只有一段", "X").split("\n")
+    check(out4[0] == "| a | ★細節全文＝表格正下方〈X〉（表格列太長、讀檔會截斷，搬出去、一字不改） |" and out4[2].endswith("：只有一段很長"), "沒有｜的格整格搬出", str(out4))
+    # 搬最長那格（不是固定第二格）
+    out5 = gm.cut_table_cell("| a | 短 | " + long_cell + " |", "第一句重點", "X").split("\n")
+    check(out5[0].startswith("| a | 短 | 第一句重點｜★細節全文"), "搬的是最長那一格", out5[0])
+    for txt, key, why in [("| a | x |\n| b | x |", "x", "key 出現在兩列"), ("| a | x |", "不存在", "key 找不到"), ("普通一行 x", "x", "不是表格列")]:
+        try:
+            gm.cut_table_cell(txt, key, "X")
+            ok = False
+        except SystemExit:
+            ok = True
+        check(ok, f"cut_table_cell 明確報錯：{why}")
 
 
 def main():
@@ -658,6 +715,7 @@ def main():
     test_6_long_entries_and_sweep()
     test_7_year_switch_simulation()
     test_8_save_autofix()
+    test_9_cut_table_cell()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

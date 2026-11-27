@@ -209,6 +209,8 @@ def line_issues(name, lines):
             else:
                 how = FIX_HINT if gm.SEG in line[1:] else "這行沒有｜可以拆 → 手動分段或精簡"
             out.append(f"{name}:{i} 一行 {len(line)} 字（上限 {gm.LONG_LINE}；讀檔工具會截斷）→ {how}")
+        if not fence and gm.is_table_row(line) and not line.rstrip().endswith("|"):  # ★L879
+            out.append(f"{name}:{i} 表格列最後一個 | 後面還有字（Markdown 不顯示、搬格搬不到；多半是 edit 接在行尾）→ 把那段移到收尾的 | 前面")
         if not fence and line.startswith(gm.SEG) and (prev is None or not prev.strip()):
             out.append(f"{name}:{i} 以｜開頭的分段前面沒有內容（空行或檔案開頭）＝跟上一段斷開了 → {FIX_HINT}")
         prev = line

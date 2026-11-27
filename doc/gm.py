@@ -114,6 +114,49 @@ def split_long_lines(text, limit=None):
     return "\n".join(out), n
 
 
+def long_lines(text, limit=None):
+    """超過 limit 字、而且 split_long_lines 拆不掉的行（表格列、沒有｜的行；``` 區塊除外）。"""
+    limit = limit or LONG_LINE
+    out, fence = [], False
+    for line in text.split("\n"):
+        if line.lstrip().startswith("```"):
+            fence = not fence
+        elif not fence and len(line) > limit:
+            out.append(line)
+    return out
+
+
+def cut_table_cell(text, key, title):
+    """★L878：表格列太長（表格不能換行）→ 把最長那格搬到表格正下方。純函式，只搬不改字。
+    那格留第一個｜分段＋「見下方〈title〉」；搬出去的放在表格後面空一行的段落：
+    「**〈title〉**（上表「欄名」那格搬出，一字不改）：第二段」接著每個｜分段一行。
+    key＝那一列裡唯一的一段字。找不到、不只一列、不是表格列都報錯（SystemExit）。"""
+    lines = text.split("\n")
+    hit = [i for i, l in enumerate(lines) if key in l]
+    if len(hit) != 1:
+        raise SystemExit("tablecut：「%s」要剛好出現在一行，現在 %d 行" % (key, len(hit)))
+    i = hit[0]
+    row = lines[i]
+    if not is_table_row(row) or row.count("|") < 3:
+        raise SystemExit("tablecut：「%s」那一行不是表格列" % key)
+    cells = row.split("|")
+    c = max(range(1, len(cells) - 1), key=lambda k: len(cells[k]))
+    label = re.sub(r"[★*]|（.*", "", cells[1]).strip() or "那格"
+    segs = cells[c].strip().split(SEG)
+    keep, moved = (segs[:1], segs[1:]) if len(segs) > 1 else ([], segs)
+    pointer = "★細節全文＝表格正下方〈%s〉（表格列太長、讀檔會截斷，搬出去、一字不改）" % title
+    cells[c] = " " + SEG.join(keep + [pointer]) + " "
+    lines[i] = "|".join(cells)
+    j = i
+    while j + 1 < len(lines) and is_table_row(lines[j + 1]):
+        j += 1
+    block = ["", "**〈%s〉**（上表「%s」那格搬出，一字不改）：%s" % (title, label, moved[0])] + [SEG + s for s in moved[1:]]
+    if j + 1 < len(lines) and lines[j + 1].strip():
+        block.append("")
+    lines[j + 1:j + 1] = block
+    return "\n".join(lines)
+
+
 def path(name):
     return os.path.join(DOC, name)
 

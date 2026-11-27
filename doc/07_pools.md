@@ -358,7 +358,7 @@
 | 1993/5 | Edmund 在國際巫師聯合會的事（＝跨境運輸規章）｜★5 月上旬《預言家日報》：規章修訂、引倫敦分行 Hollis 一句（N2，03 六-70） | ★併進 Astoria 的信（「爸爸去開很無聊的會」；Hélène 的短箋夾同一封：Edmund 拒絕連署）｜N2＝Daphne 早餐念 |
 | 1993/5 中 | 小欄：Bulstrode 家的貓狸子混種在貓展得獎（C100，L464） | ③｜Idalie 段：Millicent 自己剪下來、Tracey「這隻是 Pudding 的親戚嗎？」｜☑ #561（阿姨家的貓、「表哥。」） |
 | 1993/6 | Lucius 被撤董事後的動作 | ③｜☑#639 6/22 晚餐 Padma 念早上《預言家日報》社交版：魔法部仲夏晚會跟 Fudge 握手、捐一大筆錢給魔法部什麼基金；Terry「不是才剛被踢出去？」Anthony「就是因為被踢出去，才要捐啊」；Draco 把報紙塞書包 |
-| 1993/6 | Cassandra Selwyn 訂婚 | ③｜☑#627 6/17 預言家日報社交版（Padma 念、史院七年級圍看；她翻到招考頁）｜暑假在家早餐 Aurélien「Selwyn 家找了個好人家」 |｜☑#654 Aurélien 早餐「Selwyn 家找了個好人家」
+| 1993/6 | Cassandra Selwyn 訂婚 | ③｜☑#627 6/17 預言家日報社交版（Padma 念、史院七年級圍看；她翻到招考頁）｜☑#654 暑假在家早餐 Aurélien「Selwyn 家找了個好人家」 |
 | 1993/6 底（☑#649） | 《女巫週刊》夏季號「東雲夫人的白」（W1） | 回家火車上 Tracey 剪進剪貼簿、Ellery 看到「……好白喔」（☑#649） |
 | 1993/7 | Malfoy 家小精靈的傳聞（原作 Dobby 那年） | Pipeau 在廚房聽來的 |
 | 1993 暑假 | Weasley 家埃及照片（原作）｜Black 逃獄｜Twilfitt and Tatting's｜de Rochefort 家｜de Valombre 家夏季宴會、巴黎巫師高級訂製週（N3） | ③｜她在家 |
