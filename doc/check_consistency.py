@@ -10,7 +10,8 @@ ERROR 會讓程式以非零狀態結束；WARN 需要人工看過再決定。
      「未演」不能早於最後已演的日期、「已演」不能晚於最後已演的日期
   3. 禁用說法（已作廢的舊寫法又冒出來）
   4. 種子（04 五）編號不重複
-  5. 帳本 ID 引用（L 三位數）是否存在
+  5. 帳本 ID 引用（L 三位數）是否存在（含 cold/postwar_agenda.md）
+  5-1. 超長行（非表格行 > 2000 字）與斷開的｜分段（L876）
   6. 04 一〈現在〉的「最後存檔」回合號是否等於 log 最大回合號
   7. 回合引用 #N 超過最大回合號（可能是未來計畫，要人工確認）
   8. 種子〔期限：…〕的排程都演完／日期過了；帳本「未演」列引用的排程都演完了（L567）
@@ -166,8 +167,15 @@ def check_seeds():
 
 
 # ---------- 5. 帳本 ID 引用 ----------
+# ★（L876）戰後議程也在討論時改，一起查（檔案不在就跳過）
+REF_FILES = ["00_rules.md", "01_world.md", "02_registry.md", "03_design.md", "04_state.md", "07_pools.md",
+             "10_calendar.md", "11_now.md", "12_seeds.md", "style.md", "cold/postwar_agenda.md"]
+
+
 def check_ledger_refs(valid):
-    for name in ["00_rules.md", "01_world.md", "02_registry.md", "03_design.md", "04_state.md", "07_pools.md", "10_calendar.md", "11_now.md", "12_seeds.md", "style.md"]:
+    for name in REF_FILES:
+        if not os.path.exists(os.path.join(DOC, name)):
+            continue
         for i, line in enumerate(read(name), 1):
             for m in re.finditer(r"\bL(\d{3,4})\b", line):
                 # 排除 log 行號引用（如 log L1526、y2 L5510）
@@ -177,6 +185,33 @@ def check_ledger_refs(valid):
                 lid = "L" + m.group(1)
                 if lid not in valid:
                     err(f"{name}:{i} 引用了不存在的帳本 ID {lid}")
+
+
+# ---------- 5-1. 超長行與斷開的｜分段（★L876）----------
+# 03 六-10 以前整條塞在一行（11 萬字），搜尋只回報「第 112 行」、編輯只能整行字串替換，修過好幾次自相矛盾。
+# 現在規則：長條目一個｜分段一行，新的一行以｜開頭、緊接在上一行後面（Markdown 照樣是同一段）。
+LONG_LINE = 2000  # Read 類工具一行約 2000 字就截斷（Claude、Gemini 都是）
+LINE_FILES = REF_FILES + ["09_ledger.md"]
+
+
+def line_issues(name, lines):
+    """回傳問題清單：非表格行超過 LONG_LINE 字；以｜開頭的分段前面是空行（跟上一段斷開）。"""
+    out = []
+    prev = None
+    for i, line in enumerate(lines, 1):
+        if not line.lstrip().startswith("|") and len(line) > LONG_LINE:
+            out.append(f"{name}:{i} 一行 {len(line)} 字（上限 {LONG_LINE}，表格列除外）→ 每個｜分段換一行（新行以｜開頭），不要接成一長行")
+        if line.startswith("｜") and (prev is None or not prev.strip()):
+            out.append(f"{name}:{i} 以｜開頭的分段前面沒有內容（空行或檔案開頭）＝跟上一段斷開了 → 刪掉空行、接回上一行後面")
+        prev = line
+    return out
+
+
+def check_lines():
+    for name in LINE_FILES:
+        if os.path.exists(os.path.join(DOC, name)):
+            for msg in line_issues(name, read(name)):
+                warn(msg)
 
 
 # ---------- 6. 最後存檔一致 ----------
@@ -398,6 +433,7 @@ def main():
     valid = check_ledger()
     seeds = check_seeds()
     check_ledger_refs(valid)
+    check_lines()
     check_calendar(valid, seeds)
     check_saved_turn()
     check_pending()

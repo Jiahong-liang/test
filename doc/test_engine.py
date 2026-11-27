@@ -10,6 +10,7 @@
   3. 真實歷史正負樣本回測（#668/#669 零誤報、#664/#667 壞特徵必抓）
   4. brief.py 體積、防終端截斷寫檔、SAMPLES 完整性與主要角色覆蓋率
   5. 資料契約（PERSON_ALIAS 零循環、q.py L1000、save.py 別名歸併、check_consistency ERROR 0 / WARN 0）
+  6. 長條目一個｜分段一行、超長行守門、議程進帳本引用檢查與 q.py 熱檔（L876）
 """
 import os
 import re
@@ -338,6 +339,98 @@ def test_5_data_and_consistency():
           "check_consistency.py 回傳 ERROR 0｜WARN 0", r_con.stdout[-400:])
 
 
+def test_6_long_entries_and_sweep():
+    """L876：長條目一個｜分段一行、超長行守門、議程進檢查與搜尋。"""
+    print("\n=== 6. 長條目分段、超長行守門、議程覆蓋（L876） ===")
+    import check_consistency as cc
+
+    # 6a 真實檔案：沒有超長行、沒有斷開的｜分段
+    real = [m for n in cc.LINE_FILES if os.path.exists(gm.path(n)) for m in cc.line_issues(n, cc.read(n))]
+    check(not real, "熱檔＋議程＋帳本沒有超過 2000 字的非表格行、沒有斷開的｜分段", str(real[:3]))
+
+    # 6b 守門必抓／零誤報（邊界值）
+    L = cc.LONG_LINE
+    cases = [
+        (["10. 開頭" + "字" * (L - len("10. 開頭"))], 0, "剛好 2000 字不抓"),
+        (["10. 開頭" + "字" * (L - len("10. 開頭") + 1)], 1, "2001 字必抓"),
+        (["| L999 | " + "字" * 4000 + " |"], 0, "表格列不抓"),
+        (["   | L999 | " + "字" * 4000 + " |"], 0, "縮排的表格列不抓"),
+        (["10. 開頭", "｜第二段", "｜第三段"], 0, "緊接的分段不抓"),
+        (["10. 開頭", "", "｜斷開的分段"], 1, "空行斷開必抓"),
+        (["10. 開頭", "   ", "｜斷開的分段"], 1, "只有空白的行也算斷開"),
+        (["｜檔案第一行就是分段"], 1, "檔案開頭就是分段必抓"),
+        (["這行中間有｜不是行首"], 0, "行中間的｜不抓"),
+    ]
+    for lines, want, name in cases:
+        got = cc.line_issues("x.md", lines)
+        check(len(got) == want, f"line_issues：{name}", str(got))
+
+    # 6c 03 六-10 已拆成一段一行，戰後各塊都在這一條裡
+    lines03 = gm.read("03_design.md").split("\n")
+    starts = [i for i, l in enumerate(lines03) if l.startswith("10. ★**七年級線怎麼收尾**")]
+    check(len(starts) == 1, "03 六-10 開頭那一行只有一行", str(starts))
+    k = starts[0] if starts else 0
+    j = k + 1
+    while j < len(lines03) and lines03[j].startswith("｜"):
+        j += 1
+    region = "\n".join(lines03[k:j])
+    check(j - k > 1000, f"03 六-10 一段一行（{j - k} 行）")
+    check(all(t in region for t in ("定案（L648", "★（L818", "★（L873", "★（L875")), "戰後各塊（L648／L818／L873／L875）都在六-10 這一條裡")
+    check(max(len(l) for l in lines03) <= L, "03 最長一行不超過上限", str(max(len(l) for l in lines03)))
+
+    # 6d 03 換行一律 CRLF（沒有混到單獨的 LF 或 CR）
+    raw = open(gm.path("03_design.md"), encoding="utf-8", newline="").read()
+    check(raw.count("\r\n") == raw.count("\n") == raw.count("\r"), "03 換行全是 CRLF")
+
+    # 6e q.py 給得出戰後段落的精確行號（以前整條一行只回報第 112 行、每行最多印三段）
+    def q(*terms):
+        r = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("q.py")] + list(terms) + ["--hot", "--max", "300"],
+                           capture_output=True, text=True, encoding="utf-8")
+        return r.stdout
+    out = q("上一次，是我說的")
+    ln = sorted({int(m.group(1)) for m in re.finditer(r"^03_design\.md:(\d+)  ", out, re.M)})
+    check(len(ln) >= 3 and all(k < x <= j for x in ln), "q.py「上一次，是我說的」在 03 回報 3 個以上不同行號、都在六-10 裡", str(ln))
+    out2 = q("Daphne", "七月")
+    n2 = len(re.findall(r"^03_design\.md:\d+  ", out2, re.M))
+    check(n2 > 3, "q.py 多詞搜尋在 03 不再被「每行最多三段」卡住", str(n2))
+
+    # 6f q.py 熱檔搜得到議程
+    check("cold/postwar_agenda.md" in gm.HOT and gm.exists("cold/postwar_agenda.md"), "gm.HOT 含議程、檔案存在")
+    check("cold/postwar_agenda.md:" in q("我記得她追出來"), "q.py --hot 搜得到議程內容")
+
+    # 6g 帳本 ID 引用檢查涵蓋議程（假資料注入，檢查完還原）
+    orig_read, orig_err = cc.read, list(cc.ERR)
+    try:
+        cc.ERR.clear()
+        cc.read = lambda name: ["議程引用 L9999 與 L0001、log L1526 不算"] if name == "cold/postwar_agenda.md" else []
+        cc.check_ledger_refs({"L0001"})
+        bad = list(cc.ERR)
+    finally:
+        cc.read = orig_read
+        cc.ERR[:] = orig_err
+    check(len(bad) == 1 and "postwar_agenda" in bad[0] and "L9999" in bad[0], "check_ledger_refs 抓得到議程裡不存在的 L 編號（log 行號不誤報）", str(bad))
+
+    # 6h 清單裡的檔不在也不會壞（換年度搬檔時）
+    orig_ref = list(cc.REF_FILES)
+    try:
+        cc.REF_FILES.append("cold/__不存在__.md")
+        cc.read = lambda name: (_ for _ in ()).throw(AssertionError(name)) if "不存在" in name else []
+        ok = True
+        try:
+            cc.check_ledger_refs(set())
+        except AssertionError:
+            ok = False
+    finally:
+        cc.REF_FILES[:] = orig_ref
+        cc.read = orig_read
+        cc.ERR[:] = orig_err
+    check(ok, "REF_FILES 裡的檔不存在就跳過、不讀")
+
+    # 6i 規則寫在 00_rules（換模型也照得到）
+    rules = gm.read("00_rules.md")
+    check("一個｜分段一行" in rules and "--hot --max 300" in rules and "L876" in rules, "00_rules〈討論劇情〉5 寫了分段格式與全檔掃描")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     test_1_scenes_and_guards()
@@ -345,6 +438,7 @@ def main():
     test_3_historical_samples()
     test_4_brief_contract()
     test_5_data_and_consistency()
+    test_6_long_entries_and_sweep()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 
