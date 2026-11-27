@@ -194,6 +194,8 @@ def test_4_brief_contract():
           "brief.py 預設帶出 roll_round 隨機中大型變局區塊", r_roll.stderr)
     check("Ida 暗中出手" in r_roll.stdout,
           "brief.py 只要 Idalie 在場即自動帶 --ida 抽〈九〉出手池", r_roll.stderr)
+    check("結果（07 九之二｜L864）" in r_roll.stdout and "delta 寫 ida: 招〔" in r_roll.stdout,
+          "brief.py 的 Ida 出手區塊帶出結果與 delta 寫法（L864）", r_roll.stderr)
 
     # 預設模式自動寫檔防終端截斷
     cmd_auto = [sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
@@ -287,6 +289,23 @@ def test_5_data_and_consistency():
     # 快節奏但僅隔 2 回合跨 20 天 → 仍在最低 4 回合冷卻內
     el4, pr4, _, _ = _rr.eval_wildcard(682, _dt.date(1993, 9, 22), 680, _dt.date(1993, 9, 2))
     check(not el4, "Wildcard 僅隔 2 回合（即使跨 20 天）→ 仍守最低 4 回合冷卻", f"{el4},{pr4}")
+    # L864 Ida 出手結果＋缺陷（07 九之二）：解析不互相汙染、分界、不連續有代價、缺陷輪替、戳破不再抽
+    _pools = _rr.read("07_pools.md")
+    _mv, _ = _rr.ida_moves(_pools)
+    _fl = _rr.ida_flaws(_pools)
+    check(len(_fl) == 5 and not any(f[0] in " ".join(_mv) for f in _fl),
+          "07 九之二 缺陷 5 種、且沒混進〈九〉招數清單", f"{len(_fl)}")
+    _oc = [_rr.ida_outcome(r, [("700", "x")])[0] for r in (0.1, 0.6, 0.8, 0.9)]
+    check(_oc == ["成功", "被看穿", "遜", "有代價"], "Ida 出手結果四段分界正確", f"{_oc}")
+    check(_rr.ida_outcome(0.9, [("700", "x〔有代價：品味傲慢〕"), ("701", "無")])[0] == "成功",
+          "上一次真的出手是有代價 → 這次不再有代價（跳過「無」）")
+    _rng = __import__("random").Random(3)
+    check(all(_rr.pick_flaw(_rng, _fl, [("700", "x〔有代價：品味傲慢〕")])[0] != "品味傲慢" for _ in range(50)),
+          "有代價的缺陷不跟上一次同種")
+    check(_rr.busted_moves(_mv, [("710", _mv[0] + "〔戳破〕")]) != [] and _rr.busted_moves(_mv, [("710", _mv[0] + "〔被看穿〕")]) == [],
+          "〔戳破〕的招不再抽、只被看穿不擋")
+    check([n for n, _ in _rr.ida_history("## 九、Idalie 的主動出手池\n★**已用打勾**｜#702 b（未存）｜#700 a｜#701 無\n## 十")] == ["700", "701", "702"],
+          "已用紀錄依回合號排（未存回合插在最前面也取得到）")
     # 待選去劇透機械守門：含 C224/L639/種851 必抓，乾淨選項 0 誤報
     sp_bad = check_draft.option_spoiler_check("▶待選（#678 結尾）：\n1. 去密室走 C224 與 L639\n2. 自由行動\n\n已查：ok")
     sp_ok = check_draft.option_spoiler_check("▶待選（#678 結尾）：\n1. 明天早上陪 Michael 去借掃帚保養組\n2. 自由行動\n\n已查：收 C224")

@@ -104,8 +104,60 @@ def ida_moves(pools):
                 moves.append(mv)
     used_line = sec.split("★**已用打勾**")[1] if "★**已用打勾**" in sec else ""
     used_line = used_line.strip().split("\n")[0]
-    recent = re.findall(r"｜#(\d{3,})\s+([^｜]+)", used_line)[-3:]
+    # L864：依回合號排（未存回合被插在最前面，原本取不到）；已存的本來就照順序＝結果不變
+    recent = sorted(re.findall(r"｜#(\d{3,})\s+([^｜]+)", used_line), key=lambda u: int(u[0]))[-3:]
     return moves, recent
+
+
+# L864（玩家 2026/11/28）：抽完招再抽一次結果；「有代價」從 07〈九之二〉抽一種缺陷
+IDA_OUTCOMES = [
+    (0.50, "成功", "照常；她不承認"),
+    (0.70, "被看穿", "在場有人看出來（看懂多少照知情表）；她照樣不承認｜當面被講破就在 delta 寫〔戳破〕，這招以後不再抽"),
+    (0.85, "遜", "弄巧成拙、出糗（02 二 L448）：先裝沒事，裝不住才認"),
+    (1.00, "有代價", "這次真的傷到人或傷到關係，不是可愛的遜；後果留著，不當回合化解、不用道歉場收"),
+]
+
+
+def ida_history(pools):
+    """〈九〉已用打勾那一行的全部紀錄 [(回合, 內容)]，含「無」；依回合號排（未存回合會被插在最前面）。"""
+    sec = section(pools, r"^## 九、Idalie 的主動出手池", r"^## ")
+    if "★**已用打勾**" not in sec:
+        return []
+    used_line = sec.split("★**已用打勾**")[1].strip().split("\n")[0]
+    rows = [(n, t.strip()) for n, t in re.findall(r"｜#(\d{3,})\s+([^｜]+)", used_line)]
+    return sorted(rows, key=lambda u: int(u[0]))
+
+
+def ida_flaws(pools):
+    """07〈九之二〉的缺陷清單 [(名稱, 寫法)]。"""
+    sec = section(pools, r"^## 九之二、", r"^## ")
+    return re.findall(r"^- \*\*(.+?)\*\*：(.+)$", sec, re.M)
+
+
+def busted_moves(moves, history):
+    """被當面講破（紀錄裡有〔戳破〕）的招，以後不再抽（07〈九〉規矩）。"""
+    hit = [t for _, t in history if "〔戳破" in t]
+    return [m for m in moves if any(m[:6] in t for t in hit)]
+
+
+def ida_outcome(r, history):
+    """r＝0～1 的亂數。上一次真的出手（不算「無」）已是有代價 → 這次改成功，不連續兩次。"""
+    name, desc = next((nm, ds) for top, nm, ds in IDA_OUTCOMES if r < top)
+    last = next((t for _, t in reversed(history) if t != "無" and not t.startswith("無（")), "")
+    note = ""
+    if name == "有代價" and "〔有代價" in last:
+        name, desc = IDA_OUTCOMES[0][1], IDA_OUTCOMES[0][2]
+        note = "（上一次出手已是有代價 → 這次改成功，不連續兩次）"
+    return name, desc, note
+
+
+def pick_flaw(rng, flaws, history):
+    """有代價時抽一種缺陷，避開上一次有代價用過的那種。"""
+    if not flaws:
+        return None
+    last = next((t for _, t in reversed(history) if "〔有代價" in t), "")
+    cand = [f for f in flaws if f[0] not in last] or flaws
+    return rng.choice(cand)
 
 
 def last_rounds(log, n=3):
@@ -297,12 +349,29 @@ def main():
     if "--ida" in args:
         moves, recent = ida_moves(pools)
         recent_txt = "｜".join(f"#{r[0]} {r[1].strip()}" for r in recent)
-        cand = [m for m in moves if not any(m[:6] in r[1] for r in recent)] or moves
+        history = ida_history(pools)
+        busted = busted_moves(moves, history)
+        live = [m for m in moves if m not in busted]
+        cand = [m for m in live if not any(m[:6] in r[1] for r in recent)] or live or moves
         print("== Ida 暗中出手（07 九）==")
         if recent_txt:
             print("最近用過：" + recent_txt[:300])
         print("抽到：" + rng.choice(cand))
         print("她不承認；旁邊的人有時看到，看懂多少看他知道多少。")
+        # L864：以上輸出與舊版完全相同（亂數順序不變）；結果與缺陷一律接在後面
+        name, desc, note = ida_outcome(rng.random(), history)
+        print("結果（07 九之二｜L864）：%s——%s%s" % (name, desc, note))
+        tag = name
+        if name == "有代價":
+            fl = pick_flaw(rng, ida_flaws(pools), history)
+            if fl:
+                print("缺陷：%s——%s" % fl)
+                tag = "有代價：%s" % fl[0]
+            else:
+                print("缺陷：（07〈九之二〉讀不到清單，自己挑一種）")
+        if busted:
+            print("已戳破、不再抽：" + "、".join(busted))
+        print("delta 寫 ida: 招〔%s〕；這回合她沒出手就寫 ida: 無" % tag)
 
 
 if __name__ == "__main__":
