@@ -375,8 +375,9 @@ def test_6_long_entries_and_sweep():
     cases = [
         ([head + "字" * (L - len(head))], 0, f"剛好 {L} 字不抓"),
         ([head + "字" * (L - len(head) + 1)], 1, f"{L + 1} 字必抓"),
-        (["| L999 | " + "字" * (L * 2) + " |"], 0, "表格列不抓"),
-        (["   | L999 | " + "字" * (L * 2) + " |"], 0, "縮排的表格列不抓"),
+        (["| 欄 | " + "字" * (L * 2) + " |"], 1, "超長表格列也抓（L878：表格列不能換行，會被截斷）"),
+        (["   | 欄 | " + "字" * (L * 2) + " |"], 1, "縮排的超長表格列也抓"),
+        (["| 欄 | " + "字" * (L - 10) + " |"], 0, "沒超長的表格列不抓"),
         (["```", "字" * (L * 2) + S + "x", "```"], 0, "``` 區塊裡不抓"),
         (["```", "", S + "區塊裡", "```"], 0, "``` 區塊裡的｜行不算斷開"),
         ([head, S + "第二段", S + "第三段"], 0, "緊接的分段不抓"),
@@ -388,6 +389,24 @@ def test_6_long_entries_and_sweep():
     for lines, want, name in cases:
         got = cc.line_issues("x.md", lines)
         check(len(got) == want, f"line_issues：{name}", str(got))
+    tbl = "| 欄 | " + "字" * (L * 2) + " |"
+    check("搬到表格正下方" in cc.line_issues("02_registry.md", [tbl])[0] and "新 L" in cc.line_issues("09_ledger.md", [tbl])[0],
+          "超長表格列的提示分情況：一般表格教搬出、帳本教精簡或另開一列")
+    # 換行混用（L878）：純函式驗計數，假檔驗偵測與 newline_of 取多數
+    check(gm.newline_counts(b"a\r\nb\r\nc\n") == (2, 1) and gm.newline_counts(b"a\nb\n") == (0, 2), "newline_counts 數得出 CRLF 與單獨 LF")
+    tmpd = tempfile.mkdtemp(prefix="gm_nl_")
+    orig_path = gm.path
+    try:
+        gm.path = lambda n: os.path.join(tmpd, n)
+        open(gm.path("m.md"), "wb").write(b"a\r\nb\r\nc\nd\r\n")
+        open(gm.path("p.md"), "wb").write(b"a\r\nb\r\n")
+        check(gm.newline_mixed("m.md") and not gm.newline_mixed("p.md") and gm.newline_of("m.md") == "\r\n", "newline_mixed 抓得到混用、newline_of 取多數")
+        gm.write("m.md", gm.read("m.md"))
+        check(open(gm.path("m.md"), "rb").read() == b"a\r\nb\r\nc\r\nd\r\n", "gm.write 寫回就統一換行、字不變")
+    finally:
+        gm.path = orig_path
+        shutil.rmtree(tmpd, ignore_errors=True)
+    check(not [n for n in gm.HOT if gm.newline_mixed(n)], "熱檔沒有換行混用", str([n for n in gm.HOT if gm.newline_mixed(n)]))
 
     # 6c gm.split_long_lines：只插換行、可還原、冪等、不碰表格／``` 區塊／沒有｜的行
     body = head + "字" * (L - len(head) - 5)
@@ -584,6 +603,12 @@ def test_8_save_autofix():
     if len(anchors) < 2:
         return
     a_ins, a_edit = anchors[0], anchors[-1]
+    # 02 表格列的錨點：第二格開頭 20 字在全檔只出現一次（save 的 edit 常常往表格列尾巴接，接到超長要被提醒）
+    reg = gm.read("02_registry.md").split("\n")
+    tkeys = [c for l in reg if gm.is_table_row(l) and l.count("|") >= 3 and len(l) < L - 200
+             for c in [l.split("|")[2].strip()[:20]] if len(c) == 20 and "=>" not in c and sum(c in x for x in reg) == 1]
+    check(bool(tkeys), "02_registry 挑得到唯一的表格列錨點")
+    t_key = tkeys[0] if tkeys else None
     big = "測試長條目" + "".join(S + "第%d段 " % k + "字" * 300 for k in range(1, 9))
     tail = "".join(S + "接長%d " % k + "字" * 300 for k in range(1, 9))
     tmp = tempfile.mkdtemp(prefix="gm_save8_")
@@ -597,8 +622,9 @@ def test_8_save_autofix():
             % (n_new, d.month, d.day, gm.WEEK[d.weekday()], n_new))
         open(delta, "w", encoding="utf-8").write(
             "state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n- 地點：測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()]) +
-            "insert:\n- 03_design.md | %s => %s\nedit:\n- 03_design.md | %s => %s\n"
-            "audit:\n- 種子：測試，不記\n- 手改：無\n" % (a_ins, big, a_edit, tail))
+            "insert:\n- 03_design.md | %s => %s\nedit:\n- 03_design.md | %s => %s\n" % (a_ins, big, a_edit, tail) +
+            ("- 02_registry.md | %s => ｜表格列接長%s\n" % (t_key, "字" * L) if t_key else "") +
+            "audit:\n- 種子：測試，不記\n- 手改：無\n")
         r = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "save.py"), draft, delta],
                            capture_output=True, text=True, encoding="utf-8", cwd=tmp)
         check(r.returncode == 0 and "Traceback" not in r.stderr, "save.py 存檔成功", (r.stdout[-600:] + r.stderr[-600:]))
@@ -613,7 +639,11 @@ def test_8_save_autofix():
         rc = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "check_consistency.py")],
                             capture_output=True, text=True, encoding="utf-8")
         last = rc.stdout.strip().split("\n")[-1]
-        check("ERROR 0" in last and "WARN 0" in last, "存完 check_consistency ERROR 0／WARN 0", last)
+        want_warn = 1 if t_key else 0
+        check("ERROR 0" in last and ("WARN %d" % want_warn) in last, f"存完 check_consistency ERROR 0／WARN {want_warn}（只剩表格列超長那條）", last)
+        if t_key:
+            check(any(l.startswith("WARN") and "02_registry.md" in l and "表格正下方" in l for l in r.stdout.split("\n")),
+                  "save.py 存檔當下就印出「改到的表格列超長」提醒（不藏在背景）", r.stdout[-500:])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

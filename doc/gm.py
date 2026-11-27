@@ -128,11 +128,26 @@ def read(name):
         return f.read().replace("\r\n", "\n")
 
 
+def newline_counts(raw):
+    """(CRLF 行數, 單獨 LF 行數)；兩個都 >0＝換行混用（★L878：手改工具會插進 LF 行，逐行腳本會算錯行號）。"""
+    crlf = raw.count(b"\r\n")
+    return crlf, raw.count(b"\n") - crlf
+
+
 def newline_of(name):
+    """這個檔該用的換行：哪一種多就用哪一種（混用的檔寫回時就統一了）。"""
     if not exists(name):
         return "\n"
     with open(path(name), "rb") as f:
-        return "\r\n" if b"\r\n" in f.read(200000) else "\n"
+        crlf, lf = newline_counts(f.read())
+    return "\r\n" if crlf > lf else "\n"
+
+
+def newline_mixed(name):
+    if not exists(name):
+        return False
+    with open(path(name), "rb") as f:
+        return min(newline_counts(f.read())) > 0
 
 
 def write(name, text, nl=None):

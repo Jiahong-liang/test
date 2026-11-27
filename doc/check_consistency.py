@@ -190,7 +190,7 @@ def check_ledger_refs(valid):
 # 03 六-10 以前整條塞在一行（11 萬字），搜尋只回報「第 112 行」、q.py 每行只印三段、編輯只能整行替換。
 # 規則：長條目一個｜分段一行，新的一行以｜開頭、緊接上一行（Markdown 照樣同一段）。上限與拆法在 gm（唯一一份）。
 LINE_FILES = list(gm.HOT)
-FIX_HINT = "跑 python3 -X utf8 -I doc/fmt_docs.py --write 自動修（只插換行／拿掉空行，不改字）"
+FIX_HINT = "跑 python3 -X utf8 -I doc/fmt_docs.py --write 自動修（只動換行，不改字）"
 
 
 def line_issues(name, lines):
@@ -201,9 +201,14 @@ def line_issues(name, lines):
             fence = not fence
             prev = line
             continue
-        if not fence and not gm.is_table_row(line) and len(line) > gm.LONG_LINE:
-            how = FIX_HINT if gm.SEG in line[1:] else "這行沒有｜可以拆 → 手動分段或精簡"
-            out.append(f"{name}:{i} 一行 {len(line)} 字（上限 {gm.LONG_LINE}，表格列除外）→ {how}")
+        if not fence and len(line) > gm.LONG_LINE:
+            if gm.is_table_row(line):  # ★L878：表格列不能換行，也不能放著被截斷
+                how = ("帳本列 → 精簡，或把後來的補充另開一列新 L" if name == "09_ledger.md" else
+                       "表格列不能換行 → 把最長那格整段搬到表格正下方的「### 名稱」區塊（一個｜分段一行），"
+                       "格子裡留第一句重點＋「見下方〈名稱〉」（做法同 02〈外型細節〉L878）")
+            else:
+                how = FIX_HINT if gm.SEG in line[1:] else "這行沒有｜可以拆 → 手動分段或精簡"
+            out.append(f"{name}:{i} 一行 {len(line)} 字（上限 {gm.LONG_LINE}；讀檔工具會截斷）→ {how}")
         if not fence and line.startswith(gm.SEG) and (prev is None or not prev.strip()):
             out.append(f"{name}:{i} 以｜開頭的分段前面沒有內容（空行或檔案開頭）＝跟上一段斷開了 → {FIX_HINT}")
         prev = line
@@ -215,6 +220,8 @@ def check_lines():
         if os.path.exists(os.path.join(DOC, name)):
             for msg in line_issues(name, read(name)):
                 warn(msg)
+            if gm.newline_mixed(name):  # ★L878
+                warn(f"{name} 換行混用（CRLF 跟單獨 LF 都有；逐行處理的腳本會算錯行號）→ {FIX_HINT}")
     for name in gm.unregistered_docs():
         warn(f"{name} 沒有登記（不在 gm.HOT、不是 cold／log／recap／archive）→ 還在改的檔加進 gm.HOT，只查的搬進 cold/；不然 q.py 搜不到、檢查也不會跑")
 

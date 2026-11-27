@@ -662,7 +662,9 @@ def main():
         shutil.rmtree(tmp, ignore_errors=True)
     out = r.stdout.strip()
     errs = [l for l in out.split("\n") if l.startswith("ERROR")]
-    print("\n".join(errs + [l for l in out.split("\n") if l.startswith("WARN") and "_pending" in l])[-2000:])
+    # ★L878：這次改到的檔有 WARN（例如表格列被 edit 接到超長）也印出來，不讓它藏在背景
+    warns = [l for l in out.split("\n") if l.startswith("WARN") and ("_pending" in l or any(l[4:].lstrip().startswith(f) for f in changed))]
+    print("\n".join(errs + warns)[-2000:])
     print(out.split("\n")[-1] if out else "check_consistency 沒有輸出")
     if errs or r.returncode not in (0, 1):
         print("\n★★存檔後會有 check_consistency ERROR（上面）→ 一個檔都沒寫。修 delta（可用 edit:）或資料後再跑。")
