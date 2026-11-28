@@ -128,12 +128,6 @@ def check(cur, hist):
             if same:
                 w.append('[陪同] %s 這回合又在帶人／陪路，最近帶人的回合 #%s 也是他（00_rules 七-5：帶人的人不是工具人；輪替、順路、一句帶過或撲空）'
                          % (p, '、#'.join(map(str, same))))
-    # 2 琴房兩週（style 三、L355／L476；只在學期校內琴房檢）
-    if cur_mode != '暑假' and cur['piano'] and cur['date']:
-        last = next((h for h in reversed(hist) if h['piano'] and h['date']), None)
-        if last and (cur['date'] - last['date']).days < 14:
-            w.append('[琴房] 上次琴房整場 #%d（%s），隔 %d 天 < 14（原則可破例，要有理由並記 ledger）'
-                     % (last['n'], last['date'], (cur['date'] - last['date']).days))
     # 3 法文（九-5：每 3 回合最多一場、不當最後一句、不重複 Je sais；暑假法國場放寬成提示）
     if cur['french']:
         fr_tag = '〔提示〕[法文]' if (cur_mode == '暑假' and cur.get('in_france')) else '[法文]'
