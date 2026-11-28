@@ -48,9 +48,9 @@
     - ③審判潮＋C8 英國側＝★已定 L889
     - ④法國審 de Montclair／Armand＋1996 誘餌前提＋Rita＝★已定 L890
     - ⑤霍格華茲重開＋三個女孩＝★已定 L891
-    - ⑥雙胞胎重開店＋Weasley 家一年＝★已定 L892（Hermione 來不來 Burrow 耶誕＝併⑧談）
+    - ⑥雙胞胎重開店＋Weasley 家一年＝★已定 L892（Hermione 12/26 來 Burrow＝L894）
     - ⑦1999/5/2 一週年電台紀念＋Lee 找午夜鋼琴手＝★已定 L893
-    - ⑧Hermione 想通禁林那夜（03 L134）：可能去找 Cordelia；守門＝只能想到同一記咒，碰不到結
+    - ⑧Hermione 想通禁林那夜＋Neville／Hermione 一年＝★已定 L894
     - ⑨麻瓜出身登記的平反：Tracey 的線（L730）
 
 - **B. 演到前再定**
