@@ -64,7 +64,7 @@
 - ★**Eli＝家人的叫法**：Roz、媽（Cordelia）、爸（Julian）叫他 Eli。Idalie 交往後叫 Eli＝拿到家人的叫法。
 - Ellery、Roz → 爸媽：爸、媽（Dad、Mum）｜爸媽 → Roz：Roz（媽生氣時叫 Rosalind：未經玩家確認，演到再問）。
 - Cordelia → Idalie：de Valombre 小姐（長輩叫姓；她懂門第，Aurélien 對麻瓜有成見、她嫁了麻瓜→客氣、保持距離；熟了再說）。
-- Julian → Idalie：★第一次見面直接問她「我該怎麼叫妳？」（未演；她怎麼回答，演時定）。
+- Julian → Idalie：★第一次真正說上話時直接問「我該怎麼叫妳？」（未演；Idalie 怎麼回答，演時定）｜★（玩家 2026/11/28 改，L920⑫）原「第一次見面」→「第一次真正說上話」：1998/5/9 葬禮、1999/8/31 H 門口都不是交談、不硬塞；1993–1997 若演出見面就照原用法，沒有就留到戰後 Julian 第一次跟 Idalie 好好講話（例 A3 以後 Idalie 來劍橋）。
 - Idalie、Daphne、Tracey → Roz：Marlowe 學姊（Tracey 不認識 Roz 本人，私下講到她說「他姊」）｜Roz 對她們：只知道是跟 de Valombre 一夥的，覺得 Tracey 是比較吵的那個。
 - Ernie → Ellery：表哥｜Ernie → Roz：表姊｜Ernie → Idalie：de Valombre｜Roz、Ellery → Ernie：Ernie。
 - 真澄 → Idalie：Ida 或 彗（★L501：信裡寫 Ida）｜Aurélien → Idalie：Ida 或 Idalie｜Idalie → 媽：Maman（或日文的媽媽）｜→ 爸：Papa。
