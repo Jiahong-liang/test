@@ -191,7 +191,7 @@
 | ★**Idalie 對三頭犬唱的是 Celestina** | Idalie、Ellery（「Tracey 那首。不准講出去」）、麥教授（「一首流行歌」）、Tracey（#506 4/2 廚房和好時 Ida 親口講了） | 全校（以為她拉小提琴） |
 | ★**他中途離開了 Ron** | Ellery、Hermione（看到他在火前）｜Idalie（#215 他講的） | 鄧不利多的版本＝「留下來照顧受傷的朋友」；Harry、Ron |
 | ★**禁林那一晚**（他消失、Brioche、獨角獸、那個東西、Bane、袍子互換） | Ellery、Idalie｜海格（不報）｜Daphne（只知道她出去、袍子內襯是藍的） | 老師、全校 |
-| ★**她的袍子還在禁林** | Ellery、Idalie | 誰撿到未定（種子 46） |
+| ★**她的袍子還在禁林** | Ellery、Idalie | 淡掉不收（種子 46 已收：玩家 2026/11/23 定） |
 | ★**紙條交換**（Brioche 籃子） | Ellery、Idalie｜Tracey（「病歷不用寫兩個人的名字」）｜Daphne（不說）｜Michael、Terry（寫貓頭鷹的事） | — |
 
 ### 其他
