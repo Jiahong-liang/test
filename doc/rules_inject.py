@@ -11,8 +11,12 @@ AGY_RESUME = re.compile(r'繼續之前進度|繼續進度|從上次繼續|重新
 
 
 def is_pure_game_repo():
-    names = {n for n in os.listdir(ROOT) if not n.startswith('.')}
-    return names <= {'doc', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md'}
+    """以遊戲檔結構辨識（有 doc/00_rules.md 與 doc/04_state.md，且無無關程式專案特徵），不因根目錄放了匯出 .txt 就誤判。"""
+    if not (os.path.isfile(os.path.join(HERE, '00_rules.md')) and os.path.isfile(os.path.join(HERE, '04_state.md'))):
+        return False
+    other_project = {'package.json', 'pyproject.toml', 'Cargo.toml', 'go.mod', 'pom.xml', 'src'}
+    names = set(os.listdir(ROOT))
+    return not (names & other_project)
 
 
 def is_game(data, agy_mode=False):

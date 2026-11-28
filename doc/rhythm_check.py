@@ -69,10 +69,10 @@ def escort_set(sc):
     return tuple(who) if who else None
 
 
-def features(n, head, text):
+def features(n, head, text, real_date=None):
     sc = scenes(text)
     prose = '\n'.join(s[3] for s in sc)
-    f = {'n': n, 'head': head, 'date': date_of(head), 'scenes': sc}
+    f = {'n': n, 'head': head, 'date': real_date or date_of(head), 'scenes': sc}
     f['escorts'] = [e for e in (escort_set(s) for s in sc) if e]
     f['piano'] = any(re.search(PIANO_PLACE, s[0]) and len(s[3]) > 600 for s in sc)
     f['french'] = sum(1 for s in sc if len(re.findall(FRENCH, s[3])) >= 2 or re.search(r'(用|講|說|寫|念|回)(了)?法文|法文(說|講|寫|的短箋|回)|(是|用)法文|^法文。$', s[3], re.M))
@@ -126,7 +126,7 @@ def check(cur, hist):
         for p in people:
             same = [h['n'] for h in recent if any(p in e for e in h['escorts'])]
             if same:
-                w.append('[陪同] %s 這回合又在帶人／陪路，最近帶人的回合 #%s 也是他（九-5：帶人的人不是工具人；輪替、順路、一句帶過或撲空）'
+                w.append('[陪同] %s 這回合又在帶人／陪路，最近帶人的回合 #%s 也是他（00_rules 七-5：帶人的人不是工具人；輪替、順路、一句帶過或撲空）'
                          % (p, '、#'.join(map(str, same))))
     # 2 琴房兩週（style 三、L355／L476；只在學期校內琴房檢）
     if cur_mode != '暑假' and cur['piano'] and cur['date']:
@@ -200,11 +200,12 @@ def check(cur, hist):
 
 def log_features(upto=None):
     lines, rs = gm.rounds(pending=True)  # 2026/11/20：連 _pending 未存回合
+    hdates = gm.header_dates()
     out = []
     for n, head, i, j in rs:
         if upto is not None and n >= upto:
             break
-        out.append(features(n, head, '\n'.join(lines[i:j])))
+        out.append(features(n, head, '\n'.join(lines[i:j]), real_date=hdates.get(n)))
     return out
 
 

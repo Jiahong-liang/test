@@ -1,7 +1,9 @@
 # 共用函式：brief.py / q.py / save.py / check_consistency.py 都用這一份。
+import calendar as _calendar
 import datetime as dt
 import os
 import re
+import tempfile
 
 DOC = os.path.dirname(os.path.abspath(__file__))
 WEEK = "一二三四五六日"
@@ -209,16 +211,12 @@ def append(name, text):
 
 
 # ---------- 日期 ----------
-_GD = []
-
-
 def _game_day():
-    if not _GD:
-        try:
-            _GD.append(game_date())
-        except OSError:
-            _GD.append(None)
-    return _GD[0]
+    """每次即時讀 04_state 遊戲日期（避免模組級快取在同行程修改檔案或測試時過期）。"""
+    try:
+        return game_date()
+    except OSError:
+        return None
 
 
 def year_of(month):
@@ -288,7 +286,7 @@ def fmt(d):
 
 
 def _month_part(y, mo, part):
-    last_day = 31 if mo in (1, 3, 5, 7, 8, 10, 12) else (29 if mo == 2 and y % 4 == 0 else (28 if mo == 2 else 30))
+    last_day = _calendar.monthrange(y, mo)[1]
     if part in ("初", "上", "上旬"):
         return dt.date(y, mo, 1), dt.date(y, mo, 10), False
     if part in ("中", "中旬"):
@@ -614,7 +612,19 @@ PERSON_ALIAS = {
     "Justin Finch-Fletchley": "Justin", "Padma Patil": "Padma",
     "Michael Corner": "Michael", "Terry Boot": "Terry", "Anthony Goldstein": "Anthony",
     "Stephen Cornfoot": "Stephen",
+    # 三年級新增主要與高頻配角（L629／L398）
+    "Nora Aldridge": "Nora", "Beatrice Fawley": "Beatrice", "Bea Fawley": "Beatrice", "Bea": "Beatrice",
+    "Toby Whitaker": "Toby", "Callum Mercer": "Callum", "Felix Hargreaves": "Felix",
+    "Mirabel Burke": "Mirabel", "Imogen Rosier": "Imogen", "Honoria Yaxley": "Honoria",
+    "Bryony Hartwell": "Bryony", "Glenys Pike": "Glenys", "Hector Pryce": "Hector",
+    "Zacharias Smith": "Zacharias", "Roger Davies": "Roger",
+    "Seamus Finnigan": "Seamus", "Dean Thomas": "Dean", "Parvati Patil": "Parvati",
 }
+
+
+def roll_receipt_paths():
+    """brief.py／check_draft.py 共用的當回變局檢定收據路徑（優先寫 _pending/.last_roll，次選暫存資料夾）。"""
+    return [path(PENDING + "/.last_roll"), os.path.join(tempfile.gettempdir(), "hogwarts_last_roll.txt")]
 
 # 02_registry 查卡片與語氣表時展開的鍵（單人→對應卡片主詞）
 REGISTRY_KEYS = {

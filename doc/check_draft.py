@@ -57,9 +57,31 @@ def option_spoiler_check(text):
         s = line.strip()
         if not re.match(r"^\d+\.\s+", s):
             continue
-        bad = re.findall(r"(?:\b[CL]\d{3}\b|種\d{3}|@模式)", s)
+        bad = re.findall(r"(?:\b[CL]\d{3,4}\b|種\d{3,4}|@模式)", s)
         if bad:
             out.append(f"[選項劇透] 待選選項洩露內部編號 {'/'.join(bad)}（L647：選項只寫當下可做行動，不劇透排程結果）… {s[:55]}")
+    return out
+
+
+def railroad_check(text):
+    """防「把該演的演完」機械提醒：①單回消化 ≥3 條 C 排程警示 ②待選選項過少或缺少自由行動警示。"""
+    out = []
+    m_chk = re.search(r"已查[：:](.*)$", text, re.S)
+    if m_chk:
+        done_c = set()
+        for seg in re.split(r"[；｜。\n]", m_chk.group(1)):
+            if re.search(r"收|演完|推進|完成|兌現|排程", seg):
+                done_c.update(re.findall(r"\b(C\d{3,4})\b", seg))
+        done_c = sorted(done_c)
+        if len(done_c) >= 3:
+            out.append(f"[趕劇情/消清單] 本回一次推進／收尾 {len(done_c)} 條排程（{'、'.join(done_c)}）→ 預設每回最多推 1 條 C，確認是否為了趕表壓縮互動")
+    m_opt = re.search(r"▶待選[^\n]*\n(.*?)(?=\n已查[：:]|\Z)", text, re.S)
+    if m_opt:
+        opts = [l.strip() for l in m_opt.group(1).splitlines() if re.match(r"^\d+\.\s+", l.strip())]
+        if opts and len(opts) < 3:
+            out.append(f"[選項彈性] ▶待選只有 {len(opts)} 個選項（建議至少 3 個具實質分叉的行動＋自由行動）")
+        if opts and not any(re.search(r"自由行動|自由|自訂|輸入", o) for o in opts) and "自由行動" not in m_opt.group(1):
+            out.append("[選項彈性] ▶待選未附「自由行動」出口（確認是否刻意強制單線）")
     return out
 
 
@@ -81,12 +103,14 @@ def wildcard_audit_check(text, receipt=None):
     else:
         wc_line = m_wc_line.group(0)
     if receipt is None:
-        rcp = os.path.join(tempfile.gettempdir(), "hogwarts_last_roll.txt")
-        if os.path.isfile(rcp):
-            try:
-                receipt = open(rcp, encoding="utf-8").read().strip()
-            except OSError:
-                receipt = ""
+        for rcp in gm.roll_receipt_paths():
+            if os.path.isfile(rcp):
+                try:
+                    receipt = open(rcp, encoding="utf-8").read().strip()
+                    if receipt:
+                        break
+                except OSError:
+                    receipt = ""
     if receipt:
         mr = re.search(r"target_round=(\d+)\|status=([A-Z0-9:]+)", receipt)
         if mr and int(mr.group(1)) == rnum and mr.group(2).startswith("TRIGGERED:"):
@@ -119,13 +143,21 @@ def guard(text):
         try:
             cal = open(os.path.join(here, '10_calendar.md'), encoding='utf-8').read()
             tt = dict(re.findall(r'^@課表 (.): (.*)$', cal, re.M))
+            head_line = text.split('\n', 1)[0]
+            # 跨日標題（如 9/2（四）晚間 → 9/3（五）上午）合併所有出現日期的課表，防誤報隔日課程
+            days_in_head = [real]
+            for hm in re.finditer(r'(\d{1,2})/(\d{1,2})（(.)）', head_line):
+                hd_w = '一二三四五六日'[gm.near_date(int(hm.group(1)), int(hm.group(2))).weekday()]
+                if hd_w not in days_in_head:
+                    days_in_head.append(hd_w)
+            combined_tt = '｜'.join(tt.get(w, '') for w in days_in_head)
             mine = tt.get(real, '').split('｜')[0]
             all_subjs = ['變形學', '魔法史', '符咒學', '藥草學', '天文學', '魔藥學', '黑魔法防禦術',
                          '奇獸飼育學', '算命學', '占卜學', '古代魔文', '麻瓜研究']
-            for subj in ([] if (draft_is_summer or '暑假' in tt.get(real, '')) else all_subjs):
-                if subj in body and subj not in tt.get(real, ''):
+            for subj in ([] if (draft_is_summer or '暑假' in combined_tt) else all_subjs):
+                if subj in body and subj not in combined_tt:
                     k = re.search(subj, body)
-                    out.append(f'[課表] 禮拜{real}沒有{subj}（那天：{mine or "沒課"}）；只是提到就略過 … {ctx(k, body)}')
+                    out.append(f'[課表] 禮拜{"／".join(days_in_head)}沒有{subj}（那天：{mine or "沒課"}）；只是提到就略過 … {ctx(k, body)}')
         except OSError:
             pass
     else:
@@ -136,15 +168,16 @@ def guard(text):
         if '「情侶」那兩個字信裡不寫' in st_txt:
             for k in re.finditer(r'情侶', body):
                 out.append(f'[暑假] #640 約好「情侶」二字信裡不寫、九月當面講（若只是 Ellery 內心想起可略） … {ctx(k, body)}')
-        # 降噪：暑假 Eli 只檢 Idalie 場景與 Idalie 落款書信，避免劍橋家人叫 Eli 刷屏假警報
-        for sc in scenes:
-            if sc['is_ida']:
-                for k in re.finditer(r'「[^」]*(?<![A-Za-z])Eli(?![A-Za-z])[^」]*」', sc['body']):
-                    out.append(f'[稱呼] 暑假 Idalie 段對話出現 Eli（Idalie 九月交往後才叫） … {ctx(k, sc["body"])[:60]}')
-        for blk_m in re.finditer(r'(?:^>.*\n?)+', body, re.M):
-            blk = blk_m.group(0)
-            if re.search(r'(?:——\s*)?(?:I\.|Idalie|Ida)\s*$', blk.strip()) and re.search(r'(?<![A-Za-z])Eli(?![A-Za-z])', blk):
-                out.append(f'[稱呼] 暑假 Idalie 書信出現 Eli（Idalie 九月交往後才叫） … {blk.strip()[:60]}')
+        # 降噪：暑假 Eli 禁令僅限 1993 暑假（三年級九月後 Idalie 已可私下叫 Eli，L466；免誤報 1994+ 暑假）
+        if day is None or day < dt.date(1993, 9, 1):
+            for sc in scenes:
+                if sc['is_ida']:
+                    for k in re.finditer(r'「[^」]*(?<![A-Za-z])Eli(?![A-Za-z])[^」]*」', sc['body']):
+                        out.append(f'[稱呼] 暑假 Idalie 段對話出現 Eli（Idalie 九月交往後才叫） … {ctx(k, sc["body"])[:60]}')
+            for blk_m in re.finditer(r'(?:^>.*\n?)+', body, re.M):
+                blk = blk_m.group(0)
+                if re.search(r'(?:——\s*)?(?:I\.|Idalie|Ida)\s*$', blk.strip()) and re.search(r'(?<![A-Za-z])Eli(?![A-Za-z])', blk):
+                    out.append(f'[稱呼] 暑假 Idalie 書信出現 Eli（Idalie 九月交往後才叫） … {blk.strip()[:60]}')
     narr = re.sub(r'「[^」]*」', '', body)
     for k in re.finditer(r'(?<![A-Za-z])Ida(?!lie)', narr):
         out.append(f'[稱呼] 旁白用了 Ida（旁白用「她」或 Idalie） … {ctx(k, narr)}')
@@ -307,6 +340,9 @@ ALL_SPEAKERS = sorted(
         'Sam', 'Solène', 'Michael', 'Harry', 'Ron', 'Hermione', 'Draco', 'Malfoy', 'Pansy', 'Parkinson',
         'Neville', 'Luna', 'Ernie', 'Justin', 'Hannah', 'Susan', 'Fred', 'George', 'Wood', 'Penelope',
         'Cedric', 'Eddie', 'Padma', 'Lisa', 'Mandy', 'Pemberton', '媽', '爸', '我',
+        'Nora', 'Beatrice', 'Bea', 'Toby', 'Callum', 'Felix', 'Imogen', 'Honoria', 'Bryony', 'Glenys',
+        'Hector', 'Roger', 'Katie', 'Stephen', 'Seamus', 'Dean', 'Lavender', 'Parvati', 'Lee', 'Angelina',
+        'Agnes', 'Gemma', 'Farley', 'Cho', 'Marietta', 'Zacharias',
     ],
     key=len, reverse=True,
 )
@@ -492,7 +528,8 @@ def judgment_check(text):
              'McGonagall', '麥教授', 'Sprout', 'Binns', 'Lupin', 'Pince', 'Pomfrey', 'Hagrid', '海格', 'Filch',
              'Peeves', 'Megan', 'Julian', 'Cordelia', '真澄', 'Aurélien', 'Hélène', 'Edmund', 'Graham', 'Linda',
              'Sam', 'Solène', 'Pipeau', 'Odile', 'Garnier', 'Hollis', 'Wood', 'Cho', 'Agnes', 'Farley', 'Mirabel',
-             'Narcissa', 'Lucius']
+             'Narcissa', 'Lucius', 'Nora', 'Beatrice', 'Bea', 'Toby', 'Callum', 'Felix', 'Imogen', 'Honoria',
+             'Bryony', 'Glenys', 'Hector', 'Zacharias', 'Roger', 'Katie', 'Stephen', 'Seamus', 'Dean', 'Lavender', 'Parvati']
     cast = []
     for para in body.split('\n'):
         if '「' in para:
@@ -536,6 +573,7 @@ GIRL_NAMES = ['Tracey', 'Davis', 'Daphne', 'Greengrass', 'Astoria', 'Pansy', 'Pa
               'Sprout', 'Pomfrey', 'Pince', 'Hooch', 'Sinistra', 'Trelawney', 'Mrs. Norris', 'Cordelia', 'Celia',
               '真澄', '東雲夫人', 'Odile', 'Solène', 'Hélène', 'Linda', 'Narcissa', 'Molly', '祖母', 'Pemberton',
               'Blanche', 'Séverine', 'Mirabel', 'Bryony', 'Glenys', 'Morag', 'Sue', 'Su', 'Harriet', 'Nicola', 'Gwen',
+              'Nora', 'Aldridge', 'Beatrice', 'Bea', 'Fawley',
               '媽', '奶奶', '外婆', '姊', '姐']
 
 def pronoun_check(text):
@@ -650,12 +688,15 @@ def fact_probe(text):
                        'Weasley': ['Weasley', 'Percy', 'Fred', 'George']}
                 k1_al = list(dict.fromkeys([k1] + gm.REGISTRY_KEYS.get(gm.canon_name(k1), []) + _EX.get(k1, [])))
                 k2_al = list(dict.fromkeys([k2] + gm.REGISTRY_KEYS.get(gm.canon_name(k2), []) + _EX.get(k2, [])))
-                best = []
+                best, per_file = [], {}
                 for fname, ln, rline in ref_lines:
+                    if per_file.get(fname, 0) >= 3:
+                        continue
                     if any(a in rline for a in k1_al) and any(b in rline for b in k2_al):
                         score = (3 if fname == '02_registry.md' else (2 if fname == '11_now.md' else 1))
                         best.append((score, fname, ln, rline))
-                        if len(best) >= 6:
+                        per_file[fname] = per_file.get(fname, 0) + 1
+                        if len(best) >= 9:
                             break
                 if best:
                     best.sort(key=lambda x: -x[0])
@@ -756,7 +797,7 @@ def main():
     report.append('\n'.join(hh) if hh else '無命中')
 
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
-    g_guard = guard(text) + option_spoiler_check(text) + wildcard_audit_check(text)
+    g_guard = guard(text) + option_spoiler_check(text) + wildcard_audit_check(text) + railroad_check(text)
     g_world = world_check(text)
     g_oil = oil_check(text)
     g_prose = prose_metrics(text)

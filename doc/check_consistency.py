@@ -60,12 +60,18 @@ DATE_WD = re.compile(
 
 
 def check_weekdays(name, lines):
+    strict = name in (gm.CUR_LOG, "04_state.md", "10_calendar.md")
     for i, line in enumerate(lines, 1):
         for m in DATE_WD.finditer(line):
             y, mo, da, w = m.groups()
             mo, da = int(mo), int(da)
-            # 沒寫年份：現在這一年或上一年（熱檔會引用二年級的日期）任一個對得上就算對
-            ys = [int(y)] if y is not None else [gm.year_of(mo), (gm.YEAR_START - 1) if mo >= 9 else gm.YEAR_START]
+            # 現行 log／狀態／排程嚴格對當學年；跨年參考檔（名冊／設計／池／種子等）容許落在故事已演年份 FIRST_YEAR..YEAR_START+1，防換年級誤報舊事件
+            if y is not None:
+                ys = [int(y)]
+            elif strict:
+                ys = [gm.year_of(mo), (gm.YEAR_START - 1) if mo >= 9 else gm.YEAR_START]
+            else:
+                ys = list(range(gm.YEAR_START + 1, gm.FIRST_YEAR - 1, -1))
             ok, real = False, None
             for yy in ys:
                 try:
@@ -339,9 +345,10 @@ def check_calendar(valid, seeds):
         elif span and span[1] < LAST_PLAYED:
             (err if kind == "硬" else warn)(
                 f"10_calendar:{i} {cid}（{kind}）日期 {when} 已經過了還在排程裡：演了就 done，不演就 drop 或 move")
-        for mm in re.finditer(r"(\d{1,2})/(\d{1,2})（([一二三四五六日])）", text):
-            d = gm.mkdate(int(mm.group(1)), int(mm.group(2)))
-            if gm.wd(d) != mm.group(3):
+        for mm in re.finditer(r"(?:(\d{4})/)?(\d{1,2})/(\d{1,2})（([一二三四五六日])）", text):
+            yr = int(mm.group(1)) if mm.group(1) else None
+            d = gm.mkdate(int(mm.group(2)), int(mm.group(3)), year=yr)
+            if gm.wd(d) != mm.group(4):
                 err(f"10_calendar:{i} {cid} 內文 {mm.group(0)} 星期錯（實際禮拜{gm.wd(d)}）")
     if n == 0:
         warn("10_calendar 沒有任何排程")
@@ -415,11 +422,14 @@ def check_deadlines():
         cs = set(re.findall(r"C\d{3,}", dl.group(1)))
         if cs and not (cs & live):
             warn(f"12_seeds:{i} 種{m.group(1)} 期限 {'、'.join(sorted(cs))} 都演完了：收掉（close）或改期限")
+        cur_mode = gm.mode()
         for tok in re.split(r"[、／，,]", dl.group(1)):
             tok = tok.strip()
-            span = gm.parse_when(tok) if re.match(r"^\d{1,2}/\d{1,2}", tok) else None
+            span = gm.parse_when(tok) if re.match(r"^(?:\d{4}/)?\d{1,2}(?:/\d{1,2})?", tok) else None
             if span and span[1] < LAST_PLAYED:
                 warn(f"12_seeds:{i} 種{m.group(1)} 期限 {tok} 已經過了：收掉、推進或改期限")
+            elif tok == "暑假" and cur_mode != "暑假":
+                warn(f"12_seeds:{i} 種{m.group(1)} 期限「暑假」但目前已切換 @模式 {cur_mode}：收掉、推進或改期限")
     for i, line in enumerate(read("09_ledger.md"), 1):
         if not re.match(r"^\| L\d{3,} \|", line):
             continue
@@ -444,6 +454,10 @@ def main():
             check_weekdays(name, lines)
         if name not in ("09_ledger.md", gm.CUR_LOG):  # 帳本與 log 會引用舊寫法來說明作廢
             check_banned(name, lines)
+    # 非頂層熱檔（如 cold/postwar_agenda.md）也做禁用舊寫法檢查
+    for name in gm.HOT:
+        if "/" in name and os.path.exists(os.path.join(DOC, name)):
+            check_banned(name, read(name))
     valid = check_ledger()
     seeds = check_seeds()
     check_ledger_refs(valid)

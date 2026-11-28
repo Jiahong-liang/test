@@ -399,7 +399,10 @@ def main():
             if hit:
                 les_lines[hit[0]] = line
             else:
-                k = max(i for i, l in enumerate(les_lines) if l.startswith("@進度 ") or l.startswith("@上課 "))
+                anchors = [i for i, l in enumerate(les_lines) if l.startswith("@進度 ") or l.startswith("@上課 ")]
+                if not anchors:
+                    anchors = [i for i, l in enumerate(les_lines) if l.startswith("@課表 ") or l.startswith("## 週課表")]
+                k = max(anchors) if anchors else len(les_lines) - 1
                 les_lines.insert(k + 1, line)
             msgs.append("上課進度 %s → %s" % (subj, gm.clip(what, 40)))
     fs.put("10_calendar.md", "\n".join(les_lines))
@@ -458,7 +461,8 @@ def main():
     sd = fs.get("12_seeds.md").split("\n")
     close = {}
     for tag, n, v in D("close"):
-        for c in re.findall(r"\d+", v):
+        cleaned = re.sub(r"（[^）]*）|\([^)]*\)|#\d+|[CL]\d+", " ", v)
+        for c in re.findall(r"\d+", cleaned):
             close[c] = tag
     snum = [int(m.group(1)) for l in sd for m in [re.match(r"^(\d+)\. ", l)] if m]
     allnum = [int(k) for k in gm.seeds()]
@@ -518,7 +522,8 @@ def main():
         led.pop()
     fs.put("09_ledger.md", "\n".join(led + new_rows) + "\n")
     if done_rows:
-        fs.put("cold/09_ledger_done.md", fs.get("cold/09_ledger_done.md").rstrip("\n") + "\n" + "\n".join(done_rows) + "\n")
+        old_led = fs.get("cold/09_ledger_done.md") or "# 09_ledger_done ｜ 已演完的帳本列（冷檔）\n\n| ID | 事實 | 日期 | 週 | 狀態 | 來源 | 指向／備註 |\n|---|---|---|---|---|---|---|\n"
+        fs.put("cold/09_ledger_done.md", old_led.rstrip("\n") + "\n" + "\n".join(done_rows) + "\n")
 
     # ---------- 07 抽用紀錄（每回合各記各的回合號）＋時事池／話題庫自動打勾 ----------
     if D("accident") or D("wildcard") or D("ida") or D("news") or D("topic"):
@@ -529,12 +534,16 @@ def main():
                     continue
                 h = next(i for i, l in enumerate(pools) if l.startswith(head))
                 k = next(i for i in range(h, len(pools)) if pools[i].startswith("★**已用打勾**"))
+                # 若該區塊已被 split_long_lines 拆成多行｜分段，一律接在最後一個｜延續行尾端（維持時間順序）
+                while k + 1 < len(pools) and pools[k + 1].startswith(gm.SEG):
+                    k += 1
                 pools[k] += "｜#%d %s" % (n, " ".join(d[key]))
             if d.get("news"):
                 h10 = next((i for i, l in enumerate(pools) if l.startswith("## 十之二")), 0)
                 h11 = next((i for i in range(h10 + 1, len(pools)) if pools[i].startswith("## 十之三")), len(pools))
                 for v in d["news"]:
-                    for nid in re.findall(r"\d+", v):
+                    cleaned = re.sub(r"（[^）]*）|\([^)]*\)|#\d+|[CL]\d+", " ", v)
+                    for nid in re.findall(r"\d+", cleaned):
                         hit = [i for i in range(h10, h11) if re.match(r"^%s\. " % nid, pools[i])]
                         if not hit:
                             raise SystemExit("07_pools 時事池找不到編號 %s" % nid)

@@ -25,22 +25,33 @@ REG_Y1 = os.path.join(HERE, 'cold', '02_registry_y1.md')
 WORLD = os.path.join(HERE, '01_world.md')
 LOG = os.path.join(HERE, gm.CUR_LOG)  # 預設透過 gm.rounds 讀近期回合（含 y2＋y3＋_pending）
 
-# 01_world 八：三年級課表（2026/11/23 換：黑魔法防禦術三年級是 Lupin；奇獸飼育學是海格＝Hagrid）
-SUBJECT_TEACHER = {
-    '變形': 'McGonagall',
-    '符咒': 'Flitwick',
-    '魔藥': 'Snape',
-    '藥草': 'Sprout',
-    '天文': 'Sinistra',
-    '魔法史': 'Binns',
-    '防禦術': 'Lupin',
-    '奇獸': 'Hagrid',
-    '占卜': 'Trelawney',
-    '算命': 'Vector',
-    '古代魔文': 'Babbling',
-    '麻瓜研究': 'Burbage',
+# 依 gm.CUR_YEAR 自動切換各年級教授（★去寫死：換年級不用改程式）
+_DADA_BY_YEAR = {1: 'Quirrell', 2: 'Lockhart', 3: 'Lupin', 4: 'Moody', 5: 'Umbridge', 6: 'Snape', 7: 'Carrow'}
+
+
+def subject_teacher(year=None):
+    y = year or gm.CUR_YEAR
+    return {
+        '變形': 'McGonagall',
+        '符咒': 'Flitwick',
+        '魔藥': 'Slughorn' if y >= 6 else 'Snape',
+        '藥草': 'Sprout',
+        '天文': 'Sinistra',
+        '魔法史': 'Binns',
+        '防禦術': _DADA_BY_YEAR.get(y, 'Lupin'),
+        '奇獸': 'Kettleburn' if y <= 2 else 'Hagrid',
+        '占卜': 'Trelawney',
+        '算命': 'Vector',
+        '古代魔文': 'Babbling',
+        '麻瓜研究': 'Burbage',
+    }
+
+
+SUBJECT_TEACHER = subject_teacher()
+TEACHER_ZH = {'麥教授': 'McGonagall', '海格': 'Hagrid', '鄧不利多': 'Dumbledore'}
+KNOWN_TEACHERS = set(SUBJECT_TEACHER.values()) | set(_DADA_BY_YEAR.values()) | {
+    'Slughorn', 'Snape', 'Kettleburn', 'Hagrid', 'Hooch', 'Pomfrey', 'Pince', 'Filch', 'Dumbledore'
 }
-KNOWN_TEACHERS = set(SUBJECT_TEACHER.values()) | {'Quirrell', 'Lockhart', 'Kettleburn', 'Hooch', 'Pomfrey', 'Pince', 'Filch', 'Dumbledore'}
 
 # 梗限量統一交由 rhythm_check.py 讀 04_state @梗（單一來源，不再雙頭維護）
 GAG_WINDOW = 8
@@ -80,14 +91,18 @@ def check_names(draft, registry_text):
     return unknown
 
 
-def check_subjects(draft):
+def check_subjects(draft, year=None):
+    st_map = subject_teacher(year)
     warns = []
     for lineno, line in enumerate(draft.splitlines(), 1):
-        for subj, expected in SUBJECT_TEACHER.items():
+        for subj, expected in st_map.items():
             if subj not in line:
                 continue
             mentioned = [t for t in KNOWN_TEACHERS if re.search(r'\b' + t + r'\b', line)]
-            wrong = [t for t in mentioned if t != expected and t in SUBJECT_TEACHER.values()]
+            for zh, en in TEACHER_ZH.items():
+                if zh in line and en not in mentioned:
+                    mentioned.append(en)
+            wrong = [t for t in mentioned if t != expected and t in st_map.values()]
             if wrong:
                 warns.append(f'第 {lineno} 行：「{subj}」應由 {expected} 教，這行出現 {", ".join(wrong)}')
     return warns

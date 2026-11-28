@@ -6,6 +6,7 @@
 #   選項：--days N（排程往後看幾天，預設 10）  --date M/D（從哪天看起，預設＝04 的遊戲時間）
 #         --pov Ellery|Idalie（本場主視角，預設 Ellery）  --ida（抽一招 Ida 暗中出手）  --no-roll（不抽）  --refs（印出處原文）
 import argparse
+import calendar as _calendar
 import datetime as dt
 import io
 import os
@@ -134,6 +135,7 @@ def main():
     ap.add_argument("--last", action="store_true")
     ap.add_argument("--ida", action="store_true")
     ap.add_argument("--no-roll", action="store_true")
+    ap.add_argument("--reroll", action="store_true", help="忽略本回已鎖定的隨機變局收據、強制重抽")
     ap.add_argument("--no-rules", action="store_true", help="略過尾端規則摘錄")
     ap.add_argument("--refs", action="store_true")
     ap.add_argument("--lore", action="store_true", help="展開 02_registry 一～七長線背景表（預設僅印人物卡／稱呼／語氣）")
@@ -192,8 +194,8 @@ def _run_brief(a, summary_lines):
     WATCH = WATCH_SUMMER if cur_mode == "暑假" else WATCH_TERM
     today = gm.game_date(state)
     if a.date:
-        mo, da = a.date.split("/")
-        today = gm.mkdate(int(mo), int(da))
+        parts = [int(x) for x in a.date.split("/")]
+        today = dt.date(parts[0], parts[1], parts[2]) if len(parts) == 3 else gm.mkdate(parts[0], parts[1])
     last = gm.last_saved(state)
     # 2026/11/20 玩家定：未存回合放 doc/_pending/，回合間不改遊戲檔 → brief 要自己把未存的補進來
     pend = [(n, f, dl) for n, f, dl in gm.pending_rounds() if n > last]
@@ -285,19 +287,25 @@ def _run_brief(a, summary_lines):
     # ---------- 時事池補貨與過期提醒（07_pools 十之二）----------
     pools_t = gm.read("07_pools.md")
     sec10 = section_of(pools_t, "十之二、時事池")
-    max_stock, exp_news = None, []
-    for m_hd in re.finditer(r"^### (\d{4})\s*年\s*(\d{1,2})(?:[–\-](\d{1,2}))?\s*月", sec10, re.M):
-        yy, m2 = int(m_hd.group(1)), int(m_hd.group(3) or m_hd.group(2))
-        ld = 31 if m2 in (1, 3, 5, 7, 8, 10, 12) else (28 if m2 == 2 else 30)
-        end_d = dt.date(yy, m2, ld)
-        if max_stock is None or end_d > max_stock:
-            max_stock = end_d
+    max_stock, exp_news, cur_sec_yr = None, [], None
     for line in sec10.split("\n"):
-        mm = re.match(r"^(\d+)\.\s*〔時效｜(?:★)?(\d{1,2}/\d{1,2})", line)
+        m_hd = re.match(r"^### (\d{4})\s*年\s*(\d{1,2})(?:[–\-](\d{1,2}))?\s*月", line)
+        if m_hd:
+            yy, m2 = int(m_hd.group(1)), int(m_hd.group(3) or m_hd.group(2))
+            cur_sec_yr = yy
+            end_d = dt.date(yy, m2, _calendar.monthrange(yy, m2)[1])
+            if max_stock is None or end_d > max_stock:
+                max_stock = end_d
+            continue
+        mm = re.match(r"^(\d+)\.\s*〔時效｜(?:★)?(\d{1,2})/(\d{1,2})", line)
         if mm and "☑" not in line:
-            sp = gm.parse_when(mm.group(2))
-            if sp and sp[1] + dt.timedelta(days=14) < today:
-                exp_news.append("%s（%s）" % (mm.group(1), mm.group(2)))
+            mo_n, da_n = int(mm.group(2)), int(mm.group(3))
+            try:
+                nd = dt.date(cur_sec_yr, mo_n, da_n) if cur_sec_yr else (gm.parse_when(f"{mo_n}/{da_n}") or (None, None))[1]
+            except ValueError:
+                nd = None
+            if nd and nd + dt.timedelta(days=14) < today:
+                exp_news.append("%s（%d/%d）" % (mm.group(1), mo_n, da_n))
     if max_stock and (max_stock - today).days <= 25:
         print("\n★ 時事池補貨提醒：07_pools 時事只備到 %s（距今 %d 天）→ 請列下兩個月時事給玩家討論補貨\n" % (max_stock.strftime("%Y/%m/%d"), (max_stock - today).days))
     if exp_news:
@@ -339,13 +347,13 @@ def _run_brief(a, summary_lines):
         s, e, whole = c["span"]
         if e < today:
             overdue.append(c)
-        elif whole and s.month in {today.month, end.month} and s.year == today.year:
+        elif whole and (s.year, s.month) in {(today.year, today.month), (end.year, end.month)}:
             month_wide.append(c)
         elif s <= end:
             near.append(c)
         elif c["kind"] == "硬" and s <= today + dt.timedelta(days=45):
             hard.append(c)
-    sec("排程：%s～%s（10_calendar｜硬＝日期不動，軟＝方向）" % (gm.fmt(today), gm.fmt(end)))
+    sec("排程：%s～%s（10_calendar｜硬＝日期不動，軟＝方向；★預設每回最多推 1 條 C，不照表趕進度）" % (gm.fmt(today), gm.fmt(end)))
     if pdone:
         print("（未存回合已處理、不列：%s）" % "、".join("%s %s" % (k, v) for k, v in pdone.items()))
     for c in sorted(near, key=lambda c: c["span"][0]):
@@ -415,14 +423,20 @@ def _run_brief(a, summary_lines):
         print("%s：%s（隔 %s 回合）%s" % (key, val, gap, flag))
         if key == "時事" and gap is not None and gap + 1 >= DUE.get("時事", 4):
             # L637：時事快到期時自動從 07_pools 抽 2 條未勾選時事＋1 條社交版八卦參考（極簡不撐爆簡報）
-            # ★L877：學期中只抽「這一學年」小節（標題含「YEAR_START 年 9 月」）＋長線；不再寫死編號 125、1993
-            news_cands, term_news, head = [], [], ""
+            # ★去寫死：學期中涵蓋整個當前學年（YEAR_START/9 ～ YEAR_START+1/6）的所有小節＋長線，不限於 9 月小節
+            news_cands, term_news, in_term_sec = [], [], False
+            sy_lo, sy_hi = (gm.YEAR_START, 9), (gm.YEAR_START + 1, 6)
             for l in sec10.split("\n"):
                 if l.startswith("### "):
-                    head = l
+                    mh = re.match(r"^### (\d{4})\s*年\s*(\d{1,2})(?:[–\-](\d{1,2}))?\s*月", l)
+                    if mh:
+                        hy, hm1, hm2 = int(mh.group(1)), int(mh.group(2)), int(mh.group(3) or mh.group(2))
+                        in_term_sec = not ((hy, hm2) < sy_lo or (hy, hm1) > sy_hi)
+                    else:
+                        in_term_sec = False
                 elif re.match(r"^\d+\.\s*〔", l.strip()) and "☑" not in l:
                     news_cands.append(l.strip())
-                    if "%d 年 9 月" % gm.YEAR_START in head or "長線" in l:
+                    if in_term_sec or "長線" in l:
                         term_news.append(l.strip())
             if cur_mode == "學期":
                 news_cands = term_news or news_cands
@@ -471,20 +485,40 @@ def _run_brief(a, summary_lines):
             k = out.find("== 意外")
         rolled = out[k:].rstrip() if k >= 0 else out.rstrip()
         print(rolled)
+        # 讀取同回合已鎖定的變局收據（防重跑 brief 洗掉已觸發的 W#；--reroll 可強制重抽）
+        target_r = last + 1
+        prev_trig = None
+        if not a.reroll:
+            for rcp in gm.roll_receipt_paths():
+                if os.path.isfile(rcp):
+                    try:
+                        mr = re.search(r"target_round=(\d+)\|status=TRIGGERED:(W\d+)", open(rcp, encoding="utf-8").read())
+                        if mr and int(mr.group(1)) == target_r:
+                            prev_trig = mr.group(2)
+                            break
+                    except OSError:
+                        pass
         m_wc = re.search(r"★★★ 觸發隨機變局[^\n]*：(W\d+)", rolled)
-        if m_wc:
+        if prev_trig and not m_wc:
+            print("★沿用本回（#%d）已觸發鎖定之隨機變局（防重跑洗掉；加 --reroll 才重抽）：%s（見 07_pools 八之二）" % (target_r, prev_trig))
+            summary_lines.append("變局（沿用鎖定）：%s" % prev_trig)
+            wc_status = "TRIGGERED:" + prev_trig
+        elif m_wc:
             summary_lines.append("變局：" + gm.clip(m_wc.group(0), 90))
             wc_status = "TRIGGERED:" + m_wc.group(1)
         elif "冷卻中（上次變局" in rolled:
             wc_status = "COOLDOWN"
         else:
             wc_status = "MISS"
-        try:
-            rcp = os.path.join(tempfile.gettempdir(), "hogwarts_last_roll.txt")
-            with open(rcp, "w", encoding="utf-8", newline="\n") as fh:
-                fh.write("target_round=%d|status=%s\n" % (last + 1, wc_status))
-        except OSError:
-            pass
+        # --last 純查進度（未帶 --cast）不覆寫既有收據，避免查核時洗掉本回抽籤結果
+        if not (a.last and not a.cast and prev_trig):
+            for rcp in gm.roll_receipt_paths():
+                try:
+                    os.makedirs(os.path.dirname(os.path.abspath(rcp)), exist_ok=True)
+                    with open(rcp, "w", encoding="utf-8", newline="\n") as fh:
+                        fh.write("target_round=%d|status=%s\n" % (target_r, wc_status))
+                except OSError:
+                    pass
         m_acc = re.search(r"抽到：([^\n]+)", rolled)
         if m_acc:
             summary_lines.append("意外：" + gm.clip(m_acc.group(1), 80))

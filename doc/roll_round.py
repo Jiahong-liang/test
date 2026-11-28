@@ -30,12 +30,26 @@ def section(text, start_pat, end_pat):
     return rest[: e.start()] if e else rest
 
 
+def _used_block(sec):
+    """取「★**已用打勾**」該行與其後連續以｜開頭的延續行（★防 07_pools 超過 2000 字自動拆行後漏讀）。"""
+    if "★**已用打勾**" not in sec:
+        return ""
+    tail = sec.split("★**已用打勾**", 1)[1].split("\n")
+    parts = [tail[0]]
+    for line in tail[1:]:
+        if line.startswith("｜"):
+            parts.append(line)
+        else:
+            break
+    return "".join(parts)
+
+
 def roulette(pools):
     sec = section(pools, r"^## 八、意外輪盤", r"^## ")
     types = {}
     for m in re.finditer(r"^\|\s*(\d)\s*\|\s*\*\*(.+?)\*\*\s*\|\s*(.+?)\s*\|", sec, re.M):
         types[int(m.group(1))] = (m.group(2), m.group(3))
-    used = re.findall(r"#(\d{3,})\s+(\d)(?:\s|$)", sec)
+    used = re.findall(r"#(\d{3,})\s*(\d)(?!\d)", _used_block(sec) or sec)
     latest = max(used, key=lambda u: int(u[0])) if used else None
     last = int(latest[1]) if latest and int(latest[1]) != 0 else None
     last_round = latest[0] if last else None
@@ -51,7 +65,7 @@ def wildcard(pools):
     types = {}
     for m in re.finditer(r"^\|\s*\*\*(W\d+)\*\*\s*\|\s*\*\*(.+?)\*\*\s*\|\s*(.+?)\s*\|", sec, re.M):
         types[m.group(1)] = (m.group(2), m.group(3))
-    used = re.findall(r"#(\d{3,})\s+(W\d+)", sec)
+    used = re.findall(r"#(\d{3,})\s+(W\d+)", _used_block(sec) or sec)
     latest = max(used, key=lambda u: int(u[0])) if used else None
     last_round = int(latest[0]) if latest else None
     last_type = latest[1] if latest else None
@@ -75,19 +89,23 @@ def eval_wildcard(cur_round, cur_date, w_last_round, w_last_date):
 
 
 def round_dates(log, gm_mod):
-    """從 log 標題抽出每回合對應的遊戲日期（單調推進，跨年不回頭）。"""
+    """每回合對應的遊戲日期：已存回合直接用 gm.header_dates()（不漂年），未存回合從最後已存日往後推。"""
     import datetime as dt
-    out = {}
-    prev = None
+    out = dict(gm_mod.header_dates())
+    base = max(out.values()) if out else (gm_mod.game_date() or dt.date(gm_mod.YEAR_START, 9, 1))
     for m in re.finditer(r"^### #(\d+) ｜ (\d{1,2})/(\d{1,2})", log, re.M):
         n, mo, da = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        if prev is None:
-            d = gm_mod.near_date(mo, da)
-        else:
-            yr = prev.year + (1 if mo < prev.month - 6 else 0)
-            d = dt.date(yr, mo, min(da, 28 if mo == 2 else 30 if mo in (4, 6, 9, 11) else 31))
+        if n in out:
+            continue
+        cands = []
+        for y in (base.year - 1, base.year, base.year + 1):
+            try:
+                cands.append(dt.date(y, mo, da))
+            except ValueError:
+                pass
+        d = next((x for x in cands if x >= base - dt.timedelta(days=45)), cands[-1])
         out[n] = d
-        prev = d
+        base = max(base, d)
     return out
 
 
@@ -102,8 +120,7 @@ def ida_moves(pools):
             mv = re.sub(r"（.*?）", "", mv).strip()
             if mv:
                 moves.append(mv)
-    used_line = sec.split("★**已用打勾**")[1] if "★**已用打勾**" in sec else ""
-    used_line = used_line.strip().split("\n")[0]
+    used_line = _used_block(sec)
     # L864：依回合號排（未存回合被插在最前面，原本取不到）；已存的本來就照順序＝結果不變
     recent = sorted(re.findall(r"｜#(\d{3,})\s+([^｜]+)", used_line), key=lambda u: int(u[0]))[-3:]
     return moves, recent
@@ -119,11 +136,11 @@ IDA_OUTCOMES = [
 
 
 def ida_history(pools):
-    """〈九〉已用打勾那一行的全部紀錄 [(回合, 內容)]，含「無」；依回合號排（未存回合會被插在最前面）。"""
+    """〈九〉已用打勾（含｜延續行）的全部紀錄 [(回合, 內容)]，含「無」；依回合號排。"""
     sec = section(pools, r"^## 九、Idalie 的主動出手池", r"^## ")
-    if "★**已用打勾**" not in sec:
+    used_line = _used_block(sec)
+    if not used_line:
         return []
-    used_line = sec.split("★**已用打勾**")[1].strip().split("\n")[0]
     rows = [(n, t.strip()) for n, t in re.findall(r"｜#(\d{3,})\s+([^｜]+)", used_line)]
     return sorted(rows, key=lambda u: int(u[0]))
 
@@ -263,7 +280,10 @@ def main():
             dtxt = gm.read(dl)
             m = re.search(r"^accident:\s*(\d)", dtxt, re.M)
             if m:
-                pools = pools.replace("★**已用打勾**", "★**已用打勾**｜#%d %s （未存）" % (n, m.group(1)), 1)
+                parts = pools.split("## 八、意外輪盤", 1)
+                if len(parts) == 2:
+                    parts[1] = parts[1].replace("★**已用打勾**", "★**已用打勾**｜#%d %s （未存）" % (n, m.group(1)), 1)
+                    pools = "## 八、意外輪盤".join(parts)
             mi = re.search(r"^ida:\s*(.+)$", dtxt, re.M)
             if mi and mi.group(1).strip() != "無":
                 parts = pools.split("## 九、Idalie 的主動出手池", 1)

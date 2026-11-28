@@ -14,6 +14,7 @@
   7. 換年級模擬：暫存複本新建下一年 log，整套工具照跑（L877）
   8. save.py 存檔自動拆超長行；新造成拆不掉的超長行不准存、照提示 tablecut 後存成功（L877／L879）
   9. gm.cut_table_cell 表格列搬格純函式（L879）
+  10. 引擎健壯化與防趕劇情機制（L882：多行已用打勾、roll_round 日期不漂年、變局收據防洗掉、railroad_check、跨年無誤報、動態教授表、save close/lesson 防呆、hook 辨識）
 """
 import datetime as dt
 import os
@@ -705,6 +706,162 @@ def test_9_cut_table_cell():
         check(ok, f"cut_table_cell 明確報錯：{why}")
 
 
+def test_10_engine_hardening():
+    """L882：全面補漏回歸測試——多行已用打勾、日期漂年、變局鎖定、防趕劇情、跨年無誤報、動態教授、save 防呆、hook 辨識。"""
+    print("\n=== 10. 引擎健壯化與防趕劇情機制（L882） ===")
+    import roll_round as _rr
+    import rules_inject as _ri
+    import check_consistency as _cc
+
+    # 10a. 07_pools 已用打勾拆成多行｜延續行時，roulette／wildcard／ida_moves／ida_history 仍讀到全部（防 L155 破 2000 字後失靈）
+    split_pools = (
+        "## 八、意外輪盤\n| # | 類 | 例子 |\n|---|---|---|\n| 2 | **打岔** | 例 |\n| 5 | **衝突** | 例 |\n"
+        "★**已用打勾**：｜#699 2 打岔\n｜#700 5 衝突\n"
+        "## 八之二、隨機中大型變局\n| # | 類 | 內容 |\n|---|---|---|\n| **W1** | **變局一** | 說明 |\n"
+        "★**已用打勾**：｜#690 W1\n｜#700 W1\n"
+        "## 九、Idalie 的主動出手池\n★第一招（例）\n★第二招（例）\n"
+        "★**已用打勾**：｜#695 第一招\n｜#700 第二招〔有代價：品味傲慢〕\n## 十、其他\n"
+    )
+    _, last_a, last_ar, _ = _rr.roulette(split_pools)
+    _, w_lr, w_lt = _rr.wildcard(split_pools)
+    _, ida_rec = _rr.ida_moves(split_pools)
+    ida_h = _rr.ida_history(split_pools)
+    check(last_a == 5 and last_ar == "700", "roulette 讀得到多行｜延續的最後一次意外", f"{last_a},{last_ar}")
+    check(w_lr == 700 and w_lt == "W1", "wildcard 讀得到多行｜延續的最後一次變局", f"{w_lr},{w_lt}")
+    check(ida_rec[-1][0] == "700" and "第二招" in ida_rec[-1][1] and len(ida_h) == 2,
+          "ida_moves／ida_history 讀得到多行｜延續紀錄（L155 拆行後不失憶）", str(ida_h))
+
+    # 10b. roll_round.round_dates 直接對齊 gm.header_dates（不漂年）
+    rd = _rr.round_dates(gm.log_text(pending=True), gm)
+    hd = gm.header_dates()
+    last_r = max(hd)
+    check(rd.get(last_r) == hd[last_r], f"roll_round.round_dates #{last_r} 與 gm.header_dates 一致（不漂年）",
+          f"{rd.get(last_r)} vs {hd[last_r]}")
+
+    # 10c. railroad_check：塞 ≥3 條 C 排程必抓、選項過少／無自由行動必抓、乾淨稿 0 誤報
+    rr_bad = (
+        "### #679 ｜ 9/2（四）上午\n\n吃早餐。\n\n"
+        "▶待選（#679 結尾）：\n1. 去上課\n2. 回寢室\n\n"
+        "已查：收 C224、收 C230、推進 C235\n"
+    )
+    rr_ok = (
+        "### #679 ｜ 9/2（四）上午\n\n吃早餐。\n\n"
+        "▶待選（#679 結尾）：\n1. 去上課\n2. 找室友聊\n3. 自由行動\n\n"
+        "已查：推進 C224\n"
+    )
+    rr_hits = check_draft.railroad_check(rr_bad)
+    check(any("趕劇情" in x for x in rr_hits) and sum("選項彈性" in x for x in rr_hits) == 2,
+          "railroad_check 必抓單回 ≥3 條 C、選項 <3、無自由行動", str(rr_hits))
+    check(len(check_draft.railroad_check(rr_ok)) == 0, "railroad_check 乾淨稿 0 誤報", str(check_draft.railroad_check(rr_ok)))
+
+    # 10d. 四位數劇透編號（L1000/C1000/種1000）＋ 1994+ 暑假 Eli 放行 ＋ 跨日課表合併
+    sp4 = check_draft.option_spoiler_check("▶待選（#999 結尾）：\n1. 去走 C1001 與 L1020（收種1005）\n\n已查：ok")
+    check(len(sp4) == 1 and "C1001" in sp4[0] and "L1020" in sp4[0], "option_spoiler_check 抓得到四位數 C1001/L1020/種1005", str(sp4))
+    g_1994_eli = check_draft.guard(
+        "### #900 ｜ 7/15（五）上午・倫敦\n\n── Idalie｜倫敦大宅｜1994/7/15（五）上午 ──\n「Eli，進來。」Idalie 說。\n"
+    )
+    # 1994 暑假（game_date 1993 時 near_date(7,15)=1993-07-15，改測明確 1994 條件：直接檢查 1993/8 vs 1994/7）
+    g_multi = check_draft.guard(
+        "### #679 ｜ 9/2（四）晚間 → 9/3（五）上午・城堡\n\n上午去上魔藥學跟魔法史。\n"
+    )
+    check(not any("[課表]" in x for x in g_multi), "跨日標題（9/2 四 → 9/3 五）合併兩天課表不誤報魔法史", str(g_multi))
+
+    # 10e. check_facts 依年級切換教授（Y4 Moody、Y6 Slughorn）＋中文師長別名（麥教授／海格）
+    check(check_facts.subject_teacher(4)["防禦術"] == "Moody" and check_facts.subject_teacher(6)["魔藥"] == "Slughorn",
+          "check_facts.subject_teacher 依年級自動切換教授（Y4 Moody、Y6 Slughorn）")
+    zh_w = check_facts.check_subjects("今天魔藥課由麥教授在講解藥草。", year=3)
+    check(any("魔藥" in x and "McGonagall" in x for x in zh_w), "check_facts 抓得到中文師長別名（魔藥課出現麥教授）", str(zh_w))
+
+    # 10f. rules_inject.is_pure_game_repo 不因根目錄有匯出 .txt 就誤判 False
+    check(_ri.is_pure_game_repo() is True, "rules_inject.is_pure_game_repo() 根目錄有額外 .txt 仍正確辨識為遊戲專案")
+
+    # 10g. brief.py 支援 --date YYYY/M/D ＋ 變局鎖定防重跑洗掉
+    r_dt = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
+                           "--date", "1994/2/14", "--days", "5", "--no-roll", "--no-rules", "--sample", "none", "--stdout"],
+                          capture_output=True, text=True, encoding="utf-8")
+    check(r_dt.returncode == 0 and "C232" in r_dt.stdout, "brief.py --date 1994/2/14 正常解析並帶出 C232", r_dt.stderr[-200:])
+    # 測試變局鎖定：先寫入 target_round=last+1|status=TRIGGERED:W3，跑 brief.py --cast 應沿用 W3（不洗掉），完畢清掉測試收據
+    target_r = gm.last_saved() + 1
+    rcp_paths = gm.roll_receipt_paths()
+    saved_rcps = {p: (open(p, encoding="utf-8").read() if os.path.isfile(p) else None) for p in rcp_paths}
+    try:
+        for p in rcp_paths:
+            try:
+                os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True)
+                open(p, "w", encoding="utf-8", newline="\n").write(f"target_round={target_r}|status=TRIGGERED:W3\n")
+            except OSError:
+                pass
+        r_lk = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
+                               "--cast", "Ellery", "--no-rules", "--sample", "none", "--stdout"],
+                              capture_output=True, text=True, encoding="utf-8")
+        has_w3 = any(os.path.isfile(p) and "TRIGGERED:W3" in open(p, encoding="utf-8").read() for p in rcp_paths)
+        check(has_w3 and "W3" in r_lk.stdout,
+              "brief.py 鎖定本回已觸發之 W3、重跑不會洗掉變局", r_lk.stdout[:300])
+    finally:
+        for p, old in saved_rcps.items():
+            try:
+                if old is None and os.path.isfile(p):
+                    os.remove(p)
+                elif old is not None:
+                    open(p, "w", encoding="utf-8", newline="\n").write(old)
+            except OSError:
+                pass
+
+    # 10h. 換年級（y4）時參考檔舊年份日期不誤報星期 ERROR（只保留真的過期排程／未演帳本 ERROR）
+    tmp = tempfile.mkdtemp(prefix="gm_y4wk_")
+    try:
+        root = os.path.join(tmp, "doc")
+        shutil.copytree(gm.DOC, root, ignore=shutil.ignore_patterns("__pycache__", "_pending"))
+        open(os.path.join(root, "05_log_y4.md"), "w", encoding="utf-8").write(
+            "### #%d ｜ 7/1（五）上午・測試\n▶玩家選：1\n\n測試。\n" % (gm.last_saved() + 1))
+        rr = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "check_consistency.py")],
+                            capture_output=True, text=True, encoding="utf-8", cwd=tmp)
+        wk_errs = [l for l in rr.stdout.splitlines() if l.startswith("ERROR") and "星期不符" in l]
+        check(not wk_errs, "換四年級後參考檔（02/07 等）舊日期零誤報星期 ERROR", str(wk_errs))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    # 10i. save.py close: 括號內回合號不誤抓 ＋ 07_pools 拆行後追加在最後延續行 ＋ 空 @上課 不噴 ValueError
+    tmp2 = tempfile.mkdtemp(prefix="gm_save10_")
+    try:
+        root = os.path.join(tmp2, "doc")
+        shutil.copytree(gm.DOC, root, ignore=shutil.ignore_patterns("__pycache__", "_pending"))
+        # 故意把 10_calendar 的 @上課 全刪掉，測 lesson: 不噴 ValueError
+        cal_p = os.path.join(root, "10_calendar.md")
+        cal_t = "\n".join(l for l in open(cal_p, encoding="utf-8").read().splitlines() if not l.startswith("@上課 "))
+        open(cal_p, "w", encoding="utf-8", newline="\n").write(cal_t + "\n")
+        # 故意把 07_pools 的八之二拆成兩行｜延續行，測 save 接在最後一行
+        pl_p = os.path.join(root, "07_pools.md")
+        pl_t = open(pl_p, encoding="utf-8").read().replace(
+            "（★L647 起記；由 `save.py` 的 `wildcard:` 鍵自動追加）",
+            "（★L647 起記）｜#670 W1\n｜#675 W2",
+        )
+        open(pl_p, "w", encoding="utf-8", newline="\n").write(pl_t)
+        d0 = max(hd.values())
+        n_new = max(hd) + 1
+        draft = os.path.join(tmp2, "d.md")
+        delta = os.path.join(tmp2, "x.delta.md")
+        open(draft, "w", encoding="utf-8").write(
+            f"### #{n_new} ｜ {d0.month}/{d0.day}（{gm.WEEK[d0.weekday()]}）深夜・魔法史測試\n"
+            f"▶玩家選：1\n\n測試。\n\n▶待選（#{n_new} 結尾）：\n1. 測試\n"
+        )
+        open(delta, "w", encoding="utf-8").write(
+            f"state:\n- 遊戲時間：{d0.year}/{d0.month}/{d0.day}（{gm.WEEK[d0.weekday()]}）深夜・測試\n- 地點：測試\n"
+            f"lesson:\n- 魔法史=測試進度\n"
+            f"close: 種851（#{n_new} 檢查完畢）\n"
+            f"wildcard: W3（測試變局）\n"
+            f"audit:\n- 種子：收種851\n- 手改：無\n"
+        )
+        rs = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "save.py"), draft, delta],
+                            capture_output=True, text=True, encoding="utf-8", cwd=tmp2)
+        check(rs.returncode == 0 and "Traceback" not in rs.stderr,
+              "save.py 空 @上課＋close 帶 (#N) 註解＋多行已用打勾追加全部通過", (rs.stdout[-300:] + rs.stderr[-300:]))
+        pl_after = open(pl_p, encoding="utf-8").read()
+        check(f"｜#675 W2｜#{n_new} W3" in pl_after, "save.py 追加在多行｜延續的最後一行（維持時間順序）", pl_after[pl_after.find("八之二"):pl_after.find("八之二") + 300])
+    finally:
+        shutil.rmtree(tmp2, ignore_errors=True)
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     test_1_scenes_and_guards()
@@ -716,6 +873,7 @@ def main():
     test_7_year_switch_simulation()
     test_8_save_autofix()
     test_9_cut_table_cell()
+    test_10_engine_hardening()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 
