@@ -1,4 +1,352 @@
-# know_log ｜ 逐回合知情（冷檔；更早的在 cold/04_state_v1〈知情提醒〉）
+# know_log ｜ 逐回合知情（冷檔；已含二年級前期 #249–#436 與 #492 起）
+
+## 二年級前期（#249–#436，自舊 04_state 併入）
+
+### 開學（#249–#262）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★★Ellery 跟 Idalie 去海格小屋、她咬得動岩餅 | Roz、Angelina、Katie、Lee、Nicola、雙胞胎（Roz 的信）→ Cassandra、Rosier（火車走廊）→ ★史萊哲林全院（晚宴散播）→ Ron、Harry（雙胞胎講的）、Michael 那間包廂（聽到吵）→ 大概全校 | — |
+| ★Katie 跟 Angelina 賭他們只是朋友（Katie 輸，請巧克力蛙到開學）／Angelina「我就說吧」 | Roz（講給 Ellery）、Ellery | Idalie |
+| ★★他在火車上就知道 Selwyn 講了那句 | Ellery、Roz、葛院那群｜★Idalie（#257 自己推出來，#261 他承認） | — |
+| ★Idalie 為這件事生氣的真正原因（「替我決定」「我以為你不會」） | Idalie、Ellery（#261） | Daphne、Tracey（只看到她不對勁） |
+| ★他看到飛車在雲底下 | Ellery、Roz、Fred、George（#253）、Hermione（#258）、Idalie（#262） | Harry、Ron（不知道有人看到）、老師 |
+| ★溫室「Marlowe 的耳罩真的很醜」＋他推耳罩 | ★雷×史二年級全班（Pansy 在學）｜Sprout 有沒有聽到未定 | 其他學院（會不會傳開：可以傳） |
+| ★耶誕節 The Half Note 之約 | Ellery、Tracey、Idalie、Daphne（同包廂） | 爸媽（他要先問爸）、Idalie 母親（「看我媽准不准」） |
+| ★「下次你要講，馬上講」 | Ellery、Idalie | 所有人 |
+| ★Roz 修的袖子一長一短 | Roz、Anthony、Cassandra 看到的是「兩邊都短」時 | — |
+
+### 九月第一週（#263–#283）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★他看到飛車 | ＋Harry、Ron（#263 他自己講） | 老師 |
+| ★★**鈕扣調包**（他手上是她練的，他原本那顆在她那裡） | Idalie（玩家）｜Daphne、Tracey（？未寫） | ★Ellery |
+| ★他早知道 Selwyn 那句、沒講、有道歉 | ＋Tracey、Daphne（#266，Idalie 講的） | 「我以為你不會」那層：只有兩人 |
+| ★Tracey 媽媽跟哥哥是麻瓜 | Idalie、Daphne｜★Ellery（#275 她親口） | 史院（她不講；換姓那層不碰） |
+| ★爸答應耶誕 The Half Note、送到門口就走 | Ellery、Tracey（他先講的）→ Idalie、Daphne | Tracey 爸媽（要先問方不方便） |
+| ★「把它剪掉了」 | Ernie、Hannah、Justin、Susan｜Ellery（聽到、不懂） | 其他人 |
+| ★Lisa 對他有一點什麼 | Idalie（起疑，粉紅卡）｜Daphne（看在眼裡） | ★Ellery（不覺得） |
+| ★紙條「畫的鈕扣，縫不上衣服。」 | Ellery、Idalie｜Daphne（看到遞過去） | — |
+| ★Idalie 晚宴當晚在場、聽到父親那句 | Idalie、Daphne、Tracey｜★Ellery（#282，她只說「我在彈琴」） | — |
+| ★9/8 他們一身灰一起進大廳 | 大廳早餐的人（史院桌最注意：Pansy、Rosier、Cassandra）｜Michael、Terry | — |
+| ★Idalie 經前徵兆 | ★沒有人知道是什麼（Ellery 只看到氣色差、按肚子；Tracey、Daphne 可能察覺她不舒服） | — |
+
+### 九月第二週（#284–#298）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★9/8 早上 Ida 單獨去找他講假世交 | Ellery、Idalie、Daphne、Tracey | — |
+| ★Pansy 那一圈叫他「假世交」＋魔法史「忠心耿耿」、Draco「書僮」 | 雷×史二年級魔法史全班｜Idalie（#287 Tracey 轉述） | Ron（還不知道假世交破了）、其他學院（會慢慢傳） |
+| ★他替她抄綠墨水筆記、說「小聲一點。她在睡。」 | 魔法史全班｜Idalie（轉述＋筆記本身） | — |
+| ★Idalie 經前徵兆（甜的、擰毛巾、脾氣、按腰） | ★還是沒有人知道是什麼：Ellery（擰毛巾、不去 Pomfrey）、Tracey（「要感冒了」）、Daphne（看到半夜看湖） | — |
+| ★天文塔他替她圍灰色圍巾 | Ellery、Idalie｜★Daphne（看到，按住 Tracey、不說） | Tracey（沒看到；靠 Brioche＋Daphne 那句自己拼）、Pansy |
+| ★「下次你要比手指，跟我比」 | Ellery（聽到，不懂）、Idalie | 所有人 |
+| ★Brioche 送回圍巾 | Ellery、Idalie｜Tracey（看懂，但 Idalie 裝傻「那又不是我的貓頭鷹」）｜Daphne｜Terry（看綠緞帶又看史院桌，不說） | Michael（以為是他媽寄的） |
+| ★他圍著有歪結的灰圍巾上課 | 大廳午餐的人｜Daphne 跟 Tracey 講了 | Pansy 認不認得出來：未寫 |
+| ★三人組二年級第一次去廚房、差點被 Filch 抓 | Idalie、Daphne、Tracey｜廚房家庭小精靈｜Norris 太太（坐門外） | Ellery、Filch（沒抓到） |
+| ★「Ida 的作品」薯條（Tracey 說要給 Marlowe、自己吃光） | 三人組 | Ellery |
+| ★★Ellery 二年級第一次小的冷（9/10 四樓長走廊，Ginny 坐窗台寫黑本子） | Ellery（以為是窗戶的風）｜Idalie（#298 他講了冷，★沒講 Ginny） | ★沒有人把冷跟 Ginny／日記連起來 |
+| ★「是不是我又做了什麼？」「不是你。」 | Ellery、Idalie（四樓走廊沒人，只有畫裡的胖修士） | 所有人 |
+
+### 九月第三週～十月上旬（#299–#317）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★Idalie 初經（9/14） | Idalie、Daphne、Tracey、Pomfrey 夫人｜Solène（回信）｜★Ellery（#302 Daphne 告訴他）｜★Idalie 知道他知道（#302 Daphne 老實講、#304 破掉） | 其他人（Tracey 的藉口「被毒觸手咬了」） |
+| ★紅熱水袋＋雷院藍毛巾 | Ellery、Idalie、Daphne、Tracey | — |
+| ★鄧不利多 9/17 約談、講的 Celia 事 | Ellery｜★Idalie（#306 全講了） | 雷院寢室只知道「校長找他」｜Cordelia 只知道那句轉告 |
+| ★他在校長面前叫她 Idalie | Ellery、鄧不利多｜Idalie（#306 他承認） | — |
+| ★媽回卡片「知道了。天氣冷了，多穿一點。」（筆記本最後一頁） | Ellery | Idalie 知道有回信、不知道內容：未寫 |
+| ★Idalie 父親沒回留校信 | Idalie、Daphne｜★Ellery（#309 她親口講） | — |
+| ★Daphne 被 Pansy／純血圈排擠 | Daphne、Idalie（看出來、沒問）、Pansy 那一圈｜三年級純血女生（10/9 記住她坐 Tracey 旁邊） | Ellery、Tracey（沒察覺是因為她） |
+| ★Idalie 問雷文克勞領帶顏色（生日） | Idalie、Daphne、Tracey | Ellery |
+| ★Roz × Eddie Carmichael | Roz、Eddie｜★Idalie（#312 二樓走廊看出來，決定不告訴他）｜★Fred、George（#374 起疑：「借到晚餐時間」「跟五年級的借」）；Ron、Harry 在場、沒反應 | ★Ellery（#374 在場，以為只是借筆記：「Eddie 的筆記真的很整齊」） |
+| ★10/3 海格壁爐照片（Cordelia、Celia、圓臉男生） | Ellery、Idalie（都看到；海格轉過去） | ★圓臉男生＝Pettigrew：Ellery 不知道是誰 |
+| ★「我們」＝媽跟 Celia（岩餅泡茶） | Ellery（自己想通，#313） | Cordelia 不知道他知道 |
+| ★「她最愛抱你了」（抱他、抓頭髮） | Ellery、Idalie、海格 | Cordelia 不知道他問了 |
+| ★Draco「半巨人的茶」→ 被邀去喝茶 | Ellery、Idalie、Draco、Crabbe、Goyle | — |
+| ★10/5 Warrington 撞書包 | Ellery、Warrington、Pucey｜★Roz（第一個知道）｜Eddie｜Idalie（隨口講）｜Ginny（幫撿） | Fred、George（Roz 問過，還不知道）、雷院寢室：未寫 |
+| ★Roz 的計畫（11A 十一月比賽） | Roz | ★Ellery、Idalie |
+| ★Ginny 幫撿羽毛筆時第二次冷（抱著黑色小本子） | Ellery（以為走廊的風、沒跟任何人講） | Idalie（這次他沒講——他自己沒連起來，不算瞞） |
+| ★10/6 Idalie 對 Warrington 練習袍唸清潔咒 | Idalie、Daphne | ★Ellery（懷疑，沒證據；她「是嗎」）、Warrington、Flint、全史院 |
+| ★★10/9 Idalie 替 Tracey 擋 Cassandra（隨身聽） | 史院交誼廳全場｜Flint 那桌在傳 → 全史院 | ★Ellery（只看到 Tracey 很高興、Cassandra 坐很挺） |
+| ★Colin 的噴水池合照 | Colin、Ellery（拿到一張）｜赫院、葛院有人要｜Ginny 看過 | ★（#317 當下）Idalie 還不知道 → **#318 起她知道並處理了，見下一塊** |
+
+### 十月中～十一月初（#318–#328）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★他那張合照在《標準咒語，二級》漂浮咒那頁 | Ellery、Idalie（她夾回去的） | — |
+| ★底片＋剩下的照片在她那裡；Hannah、Lavender 的不追；Colin 自己相簿留一張 | Ellery（她親口講了「底片給我了。剩下的也是」「那些就算了」）、Idalie、Colin、Daphne（在場聽到她拒 Tracey） | ★日記本那張（枕頭下）、鐵盒裡的底片：只有 Idalie。他不知道放哪 |
+| ★櫻桃是新鮮的 | Ellery、Anthony、Terry、Michael、Stephen｜★Tracey 在 #324 轉述給 Idalie（藥草課 Michael 講的） | #319–#320 當下她以為是糖漬的；#324 以後她知道蛋糕那層是新鮮的 |
+| ★爸的書、名字來自 Ellery Queen；媽會織毛線、襪子有一針跳掉 | Ellery｜室友看到包裹｜Tracey 轉述給 Idalie（#324） | 媽不知道他想起 Celia 的手套 |
+| ★領帶是她訂的、條紋是她畫的、他一度不收 | Ellery、Idalie、Daphne、Tracey｜Michael 看到 Brioche 送盒子，沒被講破 | 全校只知道「生日禮物」，沒有人被告知是她。Cassandra 看了她（#326），沒有證據 |
+| ★正式回條「Marlowe 先生」 | Ellery、Idalie｜Terry 聽到他念出來 | — |
+| ★焦餅乾、她承認「也是我先決定好的」、手按上和弦 | Ellery、Idalie｜Tracey 在門外（生日那段）；音樂教室裡的話 Tracey 沒進來 | Daphne：未寫她有沒有聽到教室裡的話 |
+| ★餅乾那盤「要吃完」 | Ellery、Idalie | ★正文沒寫他吃完沒有，不要補 |
+| ★萬聖節肚子底下涼一下＝他自己想成濕風 | ★只有 Ellery | ★不是種子 9。沒告訴 Idalie，也沒告訴任何人 |
+| ★Warrington「下一個」＋壓低的「麻瓜的兒子……下一個會是誰？」 | ★「麻瓜的兒子」那句只有 Ellery｜#328 他告訴 Harry 兩句都有（「因為我爸是麻瓜」） | ★Idalie：沒聽到。她看懂的是三年級女生的嘴型「下一個」｜Anthony 拉開他，正文沒寫他聽到｜Roz 不知道 |
+| ★三年級女生嘴型「下一個」 | Ellery（看懂）｜Idalie（看懂那兩個字）｜女生旁邊那個人（她跟他講了一句，Ellery 聽不到內容） | 其他人 |
+| ★Idalie 想衝過去、Daphne「不是現在」、她記住了 | Idalie、Daphne｜Tracey 在發抖，注意力在「泥巴種」 | ★Ellery |
+| ★Cassandra 萬聖節那一點笑、Idalie 回看 | Idalie、Cassandra | Ellery |
+| ★他替三人作證（忌日派對、從地窖上來） | 圖書館赫夫帕夫那桌（Ernie、Hannah、Justin、Susan）｜Harry（在書架後聽到）｜Ernie 還是半信 | Idalie：未寫她知道他作證 |
+| ★鄧不利多眼睛在他身上停一下 | Ellery | 不寫別人有沒有看見 |
+| ★Tracey 收隨身聽、想問媽媽不敢寫、這個禮拜不去廚房 | Idalie、Daphne、Tracey | ★Ellery |
+| ★長袍小了、日文寫在信最下面、已經寄出 | Idalie｜Daphne、Tracey 知道扣子跟「她去寄了」，**沒看到日文**｜★真澄已回（#373） | ★Ellery |
+| ★Roger 的紙條（給 de Valombre 小姐）｜11/2 Ellery 推回去（#329），Roger 自己收回，還沒送到她手上 | Ellery、Roger｜Idalie 不知道這件事｜★Idalie。內容只有封皮那句「給 de Valombre 小姐」，裡面寫什麼兩人都不知道 |
+
+---
+
+### 十一月初～六（#329–#339）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★Millicent 給 Idalie 深灰斗篷（銀線領、「不用還」「別給別人看到」） | Idalie、Daphne、Tracey（看到斗篷）｜Millicent 自己 | ★Ellery｜Pansy |
+| ★寢室打鬧：襯衫扣子崩掉，Tracey、Daphne 看到，Idalie 惱羞 | Idalie、Tracey、Daphne | ★Ellery |
+| ★Ellery 11/6 入口問 Daphne「Hector Pryce 是誰」 | Ellery、Daphne｜Tracey（11/7 早上聽 Daphne 講）｜Idalie（11/7 早上聽到，Daphne 故意的） | 其他人 |
+| ★Roz 右手指節紅痕（她說掃帚柄磨的） | Ellery（沒問）、Roz | Michael、Terry（Terry 只覺得她怪） |
+
+### 十一月中（#355–#357）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★Tracey 答應禮拜四去排練、不準講（#355） | Ellery、Tracey | Idalie、Daphne（Daphne 只知道 Tracey 不唱，不知道她答應了） |
+| ★Tracey 唱不出來的真正原因：隨身聽收箱底（#328）＋11/7 Colin 後停唱（#355 她自己講的） | Ellery（聽到她講）、Idalie、Tracey | Michael、Terry（只知道她「喉嚨痛」） |
+| ★Hector 的信（沒拆，封皮「de Valombre 小姐」）（#356） | Ellery（看見）、Hector | Idalie（只聽見門外有人）、Tracey |
+| ★McLaggen 被拿來激將（Idalie 說「獨唱給 McLaggen」）（#356） | Idalie、Tracey、Flitwick | Ellery（不在場）、McLaggen |
+| ★Terry 筆記本被 Filch 拿走，內容有「E. M. 超過 M. C.」與寢室名字（#357）| Ellery、Michael、Anthony、Stephen、Terry（都在場）｜Filch 看過內容 | Idalie、Tracey（不在場）；Flitwick（還不知道） |
+| ★Roz 手指紅痕（11/7 之後 Ellery 未再見，待選②）| Ellery、Roz | Michael、Terry |
+
+
+### 十一月中～十一月底（#358–#365）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★Tracey 獨唱 Davis、伴奏 de Valombre 名單（#358–#359） | Ellery、Idalie、Daphne、Michael、Terry、Tracey | — |
+| ★Tracey 11/12 排練真的唱了（#359） | Idalie、Ellery（Ellery 只知道排練，唱了沒有他沒看到） | Daphne（Daphne 之後才知道）、Michael、Terry |
+| ★Brioche 籃子紙條被拿走（#361–#362） | Ellery、Idalie | 其他人 |
+| ★Colin 在醫療廂房（#363） | Ellery、Pomfrey、Creevey 太太（寄信） | Tracey、Idalie（未寫） |
+| ★三腳架仍在 Filch 手上，「耶誕前」（#363） | Ellery、Terry、Filch | — |
+| ★Justin 借 Tracey 卡帶 Suede（#363） | Tracey、Justin、Idalie、Daphne、Ellery | — |
+| ★Pansy 要 Daphne 讓位（#363） | Daphne、Pansy、Ellery | — |
+| ★Idalie「認識還不到一個禮拜，就借卡帶」（#364） | Idalie、Ellery | Tracey、Justin |
+| ★Michael 手腕扭傷（#364） | Michael、Stephen、Hooch、Ellery | — |
+| ★Idalie 寫的紙條（#365），內容未定 | Idalie | Ellery（只知道有一張） |
+
+### 十二月初（#366–#371）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★刷坩堝罰則（一人一晚，12/3 Daphne、12/4 Idalie、12/5 Tracey）（#366、#369） | 三人、Snape、Ellery | 其他人 |
+| ★Idalie 手腕紅痕（鍋子泡泡）（#366、#369） | Idalie、Daphne、Tracey、Snape（#370）、Ellery（只知道手腕） | — ★紅痕到手肘：Ellery 不知道（舊版 #371 作廢） |
+| ★12/5 黑湖兩人一起摔倒、一起溜冰（#371） | Ellery、Idalie、Daphne、Tracey、Draco、Crabbe、岸上學生 | — |
+| ★「你閉嘴」與台階上「不是故意的」（#371） | Idalie（知道指什麼）、Ellery（聽到，不懂指哪個） | 其他人 |
+
+### 十二月上旬（#372–#374）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★Idalie 給 Tracey 白布包手（Snape #370 那句） | Idalie、Tracey、Daphne｜Ellery 看到給布 | ★Ellery 不知道布的用處跟 Snape |
+| ★Cassandra 在史院交誼廳念 Brioche 籃子的紙條（月長石、翅膀），冷場；Idalie 當眾要回（#372） | 史院當晚在交誼廳的人（Daphne、Imogen、Millicent、六年級女生、五年級男生）｜Tracey（回來時只看到臉色，Daphne 說「沒事」） | ★Ellery（不知道紙條被念過）｜Tracey 知道多少：未寫 |
+| ★紙條現在收在 Idalie 日記本最後一頁、袍子內袋；籃子不再放 | Idalie | 所有人 |
+| ★Harry、Ron 從二樓女生廁所出來（Ron 拿一團泥草，「我們迷路了」）（#373） | Harry、Ron、Ellery、Myrtle | 其他人｜★Ellery 不知道在做什麼（不追） |
+| ★Idalie 12/6–12/8 經痛 | Idalie、Daphne、Tracey｜★Ellery 從臉色和手按腰猜到（沒說、沒做任何事） | Idalie 不知道他猜到 |
+| ★真澄的包裹內容、日文那行（#373） | Idalie｜Daphne、Tracey 看到長袍、毛衣、小包（Tracey 被踢），**日文那行沒看** | Ellery 只知道「新長袍，她媽寄的，Twilfitt and Tatting's」（Tracey 喊的） |
+| ★Idalie 重讀一年級、本來應該大一屆（Tracey #373 隨口說） | 全屆都知道她年紀大；寢室三人 | — |
+| ★Fred、George 知道月長石「先磨」，告訴 Ellery；Ellery 告訴 Terry（#374） | Ellery、Terry、Fred、George、Ron、Harry | 雷院其他人：未寫 |
+| ★Anthony 練繳械咒一個禮拜（#373–#374） | Anthony、Ellery、Terry、Michael、Stephen | — |
+
+### 十二月上旬（#375 決鬥社）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★Ellery 用 Anthony 書上的亂跳腳咒＋繳械咒讓 Pucey 摔下台；雷院加十五分（Lockhart 十、Flitwick 五） | 全校在場的人｜Flitwick 的五分：Ellery、Flitwick、Pomfrey（雷院之後會知道） | Terry 不在場（聽 Michael 講） |
+| ★Harry 爬說語、Justin 跑走 | 全校在場的人 | Terry 不在場 |
+| ★Ellery 跟 Harry 講「你沒事吧？」 | Ellery、Harry、Ron、Hermione｜Idalie 看到 | — |
+| ★Idalie 掌心指甲印 | Idalie、Daphne、Tracey | ★Ellery |
+| ★Idalie 12/9 夜下樓想去醫療廂房，被 Gemma（Snape 命令）擋、Pucey 酸 | Idalie、Daphne（猜到）、Gemma、Pucey、Flint、Cassandra 等在交誼廳的人 | ★Ellery｜Tracey（睡了） |
+| ★熱水袋是 Daphne 的，Idalie 12/10 天亮前送去 | Idalie、Daphne、Pomfrey | ★Ellery（從毛巾猜是 Idalie，不知道是 Daphne 的） |
+| ★Roz 去過醫療廂房門口 | Roz、Pomfrey、Ellery（Pomfrey 說的） | — |
+
+### 十二月中（#378–#380）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★Idalie 父親的信「二十四日中午以前回到家」 | Idalie、Daphne、Tracey | ★Ellery｜真澄（她怎麼回：未寫） |
+| ★分類帽對 Tracey「Davis？……嗯，不是這個姓吧」 | Tracey、Idalie、Daphne（#378 夜） | ★Ellery｜全校（六-56 四年級揭） |
+| ★Ernie「九代都是巫師，我的血——」 | Ernie、Hannah、Wayne、Harry、Ellery（Idalie 只聽到書架那邊有聲音） | 其他人 |
+| ★Roz 堵 Pucey「我還沒輪到」 | 入口大廳的人（麥教授、雙胞胎、Michael、Anthony、Flint…） | 未寫誰沒看到 |
+| ★Justin 的字條「等事情過去，我們再一起聽」 | Tracey、Daphne、Idalie、Hannah | Ellery |
+| ★Pansy「混血的也只算一半」「走錯學院」 | 史院長桌那一段 | ★Ellery |
+| ★暖爐糖是 Hélène 寄的、Idalie 囤著、「不是給我的」 | Idalie、Daphne、Tracey | ★Ellery（只知道她給了他一顆） |
+| ★Lisa 畫裡角落沒畫完的人 | Lisa、Ellery（他看到了，她收起來） | 其他人 |
+| ★Filch 還筆記本、三腳架給了麥教授 | Terry、Ellery；寢室（Anthony 問了） | — |
+
+### 十二月上旬（#376–#377）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★熱水袋是 Daphne 的、Idalie 送去醫療廂房 | Idalie、Daphne、Pomfrey、Ellery（#377 她間接承認） | Tracey：未寫｜其他人 |
+| ★Terry 寄紙條給 Daphne、被紅筆改錯字退回 | Terry、Daphne、Ellery、Anthony（#377） | ★Idalie、Tracey（Daphne 有沒有講：未寫）｜Michael |
+| ★Harry 問 Ellery「空氣突然變冷？」 | Harry、Ellery｜Terry、Anthony 在旁邊聽到 | Ron、Hermione（Harry 有沒有講：未寫） |
+| ★Pucey「Marlowe 還跑去跟他講話」「物以類聚」 | 史院長桌那一段（Idalie、Daphne、Tracey、Pansy、Flint…） | ★Ellery |
+| ★查爾斯與黛安娜分居（Sam 的信） | Tracey、史院長桌那一段 | 雷院：未寫 |
+
+### 十二月中下（#381–#385）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★冬至茶會座位（Idalie 第一桌、Daphne 第三桌、Tracey 門邊）與茶會上的事 | 史院（在場的人） | ★Ellery（只知道「座位就是一切」那句） |
+| ★Cassandra「我媽媽說，耶誕夜妳們家會很熱鬧」 | Cassandra、第一桌、Idalie（回寢室沒講） | ★Ellery、Daphne、Tracey｜客人是誰 Idalie 也不知道 |
+| ★拿走 Brioche 籃子紙條的是 Cassandra | Idalie、Cassandra（＋她那一圈） | ★Ellery（連紙條被念過都不知道） |
+| ★Millicent 撞 Imogen、點門邊蠟燭 | 史院交誼廳全看到；Idalie、Tracey、Daphne 懷疑是故意的 | Ellery｜Millicent 的理由：未寫 |
+| ★Tracey「妳在吃醋」（手套） | Tracey、Idalie、Daphne | ★Ellery、Lisa |
+| ★紙條「跟我有什麼關係。是橡樹」 | Ellery、Idalie、Daphne（傳的人，有沒有看：未寫） | 其他人 |
+| ★Idalie 留著銀色橡樹鈕扣 | Idalie | ★全部人 |
+| ★Ellery「可以看我。我不會走開」 | Ellery、Idalie、Daphne、Tracey（Idalie 轉述） | 其他人 |
+| ★鞋印「想著它本來的樣子」 | Ellery、Anthony；Idalie、Daphne 遠遠看到結果 | Terry 在旁邊（有沒有看清楚：未寫） |
+| ★作業被踩 | Terry、Anthony、Michael → Fred → George → Roz → 全葛院 | — |
+| ★Flitwick「Celia 是還沒看清楚，魔杖就先——」 | Flitwick、Ellery | 其他人 |
+| ★Ellery 對 Anthony 說「不是」Potter | Ellery、Anthony | ★Harry |
+| ★Weasley 全家＋Harry、Hermione 耶誕留校 | Ron、Harry、Ellery；留校名單板 | — |
+| ★Tracey 最後高音往下唱、Idalie 換和弦 | Tracey、Idalie、Daphne、Flitwick | ★Ellery、台下大部分人 |
+| ★隨身聽那場、Tracey 忘了 The Half Note、Idalie「我會問」 | Tracey、Daphne、Idalie | ★Ellery｜真澄（還沒被問） |
+| ★Idalie 唱歌很好聽（Tracey 偷聽過，叫她參加合唱團她說不要） | Tracey、Daphne、Idalie | ★Ellery |
+
+### 十二月下・寒假（#386–#401）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★Idalie 穿 Millicent 的斗篷（火車） | 史院三人、Pansy、Millicent、Stretton、Roger Davies；Ellery 看到斗篷（不知道是誰的）；真澄問過（「同學的」） | Ellery 不知道是 Millicent 的 |
+| ★Ellery 經過包廂兩次、回程拉正領帶 | Ellery；Idalie（看到）、Terry（猜到） | Daphne、Tracey（Idalie 有沒有講：Daphne「誰？」她答「Marlowe」） |
+| ★信寄岔（L137） | Ellery、Idalie、Daphne、Tracey、Astoria | — |
+| ★Edmund 聽到「Davis」停一下、跟 Hélène 對看 | Edmund、Hélène、Idalie（只有她看到） | ★Tracey、Daphne、Ellery、Graham |
+| ★Tracey 夜談怕自己是下一個、「Marlowe 也變下一個嗎？」→「他會注意到」 | Tracey、Daphne、Idalie | ★Ellery |
+| ★Idalie 唱歌（Daphne 彈錯音） | Tracey、Daphne、Astoria、Idalie | ★Ellery |
+| ★Idalie 打呼（L133）被 Tracey、Daphne 當面看到 | Tracey、Daphne | ★Idalie 本人、Ellery |
+| ★騎士公車＋Berwick Street | 四人（含 Astoria）、Stan、Ernie（司機）；Ellery（信上寫了騎士公車、唱片行街） | ★Hélène（Daphne 說去買禮物） |
+| ★Daphne 古靈閣換麻瓜錢、借 Idalie 買隨身聽 | Daphne、Idalie、Tracey、Astoria | Hélène、Ellery（他只知道「我自己買的、自己算錢」） |
+| ★Idalie 一個人聽 Köln 哭了 | Idalie、Daphne；Astoria（只看到眼睛紅） | ★Ellery、Tracey |
+| ★Ellery 給 Idalie「Idalie：」那張紙 | Ellery、Idalie；Tracey、Daphne（在旁邊看到） | 其他人 |
+| ★Idalie 偷偷喜歡 Suede（腳在點、車上哼） | Sam（「露餡了」）、Ellery（看到腳）、Daphne（聽到哼） | Idalie 不承認；Tracey（在場喊「那首」，有沒有注意她：未寫） |
+| ★Tracey×Sam「至少妳還是有辦法進學校」 | Tracey、Sam；Ellery（聽到、不懂） | ★Idalie、Daphne、Graham、Linda |
+| ★Graham 夏天叫人調琴（因為 Idalie 那天講的） | Graham、Tracey、Linda、留鬍子的樂手、Idalie、Ellery（當場聽 Tracey 講） | — |
+| ★Hélène 送 Linda 禮籃、不進門 | Hélène、Linda、Graham、店裡的人 | — |
+| ★爸去 Soho 俱樂部門外、回來在店門口等很久 | 爸、Ellery（推出來）；Idalie（信上會讀到） | 媽、Roz |
+| ★Roz 借 Brioche 寄 Devon、後院等、穿外套開窗 | Roz；Ellery（看到，推錯成 Angelina）；Pemberton 太太（看到後院）；Idalie（信上會讀到，她知道真相） | 爸媽（未寫） |
+| ★Ellery 的 Angelina 理論 | Ellery、Roz（認了）；Idalie（信上只看到一塊塗黑＋「我答應過她不講」） | 其他人 |
+| ★Ellery 決鬥社後住醫療廂房一晚 | 學校的人；★爸媽 12/24 才知道（Roz 講的） | — |
+| ★Warrington「下一個／麻瓜的兒子」、決鬥社「麻瓜的兒子，回家吧」 | Ellery、Harry（只「下一個」那句）、在場的人 | ★爸媽（他說「沒有」）；Roz 知不知道決鬥社那句：她在場，未寫 |
+| ★媽「如果我叫你們開學不要回去」 | 媽、爸、Roz、Ellery | — |
+| ★媽「他那時候才一歲」 | 媽、爸、Roz（懂）、Ellery（不懂） | — |
+| ★熱水袋的人「很細心」 | Ellery 說「有人放在我床邊」，媽沒問是誰 | 媽不知道是誰 |
+| ★Pemberton 太太看到白天的貓頭鷹、Roz 揮魔杖 | Pemberton 太太、Ellery、爸、Roz（窗簾那次） | 媽（未寫）｜不升級 |
+
+### 寒假後半＋回校（#402–#409）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★Cassandra 在宴會上當大人面提 Davis 伴奏、「第一排那位 Marlowe 先生」 | 真澄、Armand、Idalie、Solène、在場的人；Aurélien 背對（沒聽到） | ★Ellery、Tracey |
+| ★Solène 猜中「字很醜的男生」 | Solène、Idalie；Daphne（Solène 會寫信講） | Ellery |
+| ★Roz × Eddie | 全家（Ellery 12/28 最後一個）、Idalie（9 月）、Angelina、Katie、Alicia、雙胞胎、Lee、Oliver、Penelope、雷院五年級 | 雷院二年級大多數 |
+| ★Ellery 與 Idalie 跨年同一個倒數 | Ellery、Idalie；Pipeau（看到她對無線電講話） | Tracey（火車上問「什麼收音機？」沒人答）、Daphne（未寫）、爸媽 |
+| ★Idalie 對無線電說第二次新年快樂、彈 Getz/Gilberto | Idalie、三個小精靈 | ★Ellery |
+| ★麻瓜東西藏冬衣箱、琴蓋刮痕 | Idalie、Pipeau | 真澄、Aurélien |
+| ★Solène 空床照片 | Idalie | ★Ellery、Daphne、Tracey（她沒講） |
+| ★爸發現媽是巫師的故事、溜冰場 | 爸、媽、Ellery | Roz（不在場，大概早聽過：未寫） |
+| ★媽「不要寫沒事」 | 媽、Ellery（Roz 是否也被講：未寫） | — |
+| ★Daphne 替 Idalie 問 Flitwick、「合唱團備用」 | Daphne、Idalie、Flitwick | ★Ellery、Tracey（未寫） |
+| ★1/6 她替他重打領帶 | Ellery、Idalie、Lisa | 其他人（圖書館沒人注意：未寫） |
+| ★Hermione 在醫療廂房的原因（貓） | Harry、Ron、Hermione、Pomfrey | ★Ellery（Ron「不要問」） |
+
+### 一月中（#412 改寫＋#413–#416）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★Idalie 禮拜二四早餐前在三樓琴房練琴 | Idalie、Daphne、Tracey、Flitwick、Agnes、★Ellery（#412） | 其他人（Mandy、Padma 看過兩人一起走） |
+| ★Ellery 會去琴房聽／找她 | Ellery、Idalie；Agnes（猜到）；Tracey（猜、拿來鬧） | Daphne（看得出來、沒講）、雷院寢室（Michael 以為他去貓頭鷹棚） |
+| ★「你可以說你是來找我的」 | Ellery、Idalie | 所有人 |
+| ★Idalie 叫 Daphne 禮拜二四晚點起床陪 Tracey | Idalie、Ellery（她當面講） | Daphne（還沒被問）、Tracey |
+| ★Tracey 早上一個人醒來會怕 | Tracey、Ellery（她講一半）、Idalie（Ellery 轉述＋她自己知道）、Daphne | — |
+| ★fine 紙條兩個意思 | Idalie、Ellery；Daphne 看到她遞 | Tracey |
+| ★作業最後的 *Fine*、變聲那行劃三條 | Ellery、Idalie、Terry（劃線）、Sprout（看到別人的字） | — |
+| ★Hermione 的 Lockhart 慰問卡 | Hermione、Ron、Harry | Ellery（〔同時・別處〕） |
+| ★Tracey 用嘴型講的兩個字 | Tracey、Idalie | Ellery |
+
+### 一月下・石化那一週（#418–#425）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★她被石化的經過（樓梯轉到二樓、撿髮夾、黃光） | Idalie（只看到黃光）｜麥教授（問過）｜Ellery（看到結果、拳頭裡的髮夾） | 其他人（傳言版本） |
+| ★Ellery 找到她、拖她出來 | 全校（傳言）｜細節：Ellery、Idalie、麥教授、Pomfrey | — |
+| ★Ginny 在廁所裡 | Ginny | ★所有人 |
+| ★Daphne 晚起＝她一個人出門 | Daphne、Idalie｜Ellery（知道 Idalie 本來要叫她晚起；聽到 Daphne 說「是我自己不想起床」）｜Tracey（猜到，問 Ellery） | — |
+| ★Daphne「如果我沒晚起」 | Daphne（只在心裡） | 所有人 |
+| ★Pomfrey 跟 Idalie 說 Marlowe 來過、什麼都沒放下 | Idalie、Pomfrey、Hermione（隔壁聽到） | ★Ellery |
+| ★Hermione 跟 Idalie 開始講話、「期末考我會贏妳」 | Hermione、Idalie | ★Ellery、Harry、Ron、Daphne、Tracey |
+| ★Hermione 在醫療廂房的原因（貓） | Harry、Ron、Hermione、Pomfrey | ★Idalie（「妳不要問」）、Ellery |
+| ★父親的轉學信 | Idalie、Aurélien｜Snape（父親回信給他）｜Hermione（聽到拆信、不知道內容）｜Cassandra（1/29「妳父親叫妳轉學了吧」）｜★Tracey、Daphne（2/13 #445 Ida 自己講；也知道這封＝不用去了） ｜★Ellery（#449 只知道兩句：一月父親寫信叫她轉學、後來沒事了） | ★Ellery（怎麼沒事的、真澄來過、信末那行） |
+| ★「E. M.」矮人是 Cassandra 付的 | Cassandra（＋她找的人） | ★所有人（永遠；六-49） |
+| ★在一起（2/14 灰上告白，#448） | Ellery、Idalie｜★Daphne（★Ida 不主動講；Daphne 2/18 夜私下套話套出來，L225、L237；不知道密室） | Tracey（三月才發現→冷戰）、其他所有人（只有傳言） |
+| ★2/16 琴房想親沒親成（擦過嘴角旁邊）、下樓勾小指（#456） | Ellery、Idalie｜Daphne 猜到一部分（空凳子、樓梯上） | Tracey、其他所有人 |
+| ★Percy×Penelope 天亮前在樓梯上牽手（#456） | Percy、Penelope、Daphne（看到）｜Idalie（聽 Daphne 那句就懂） | Ellery（聽不懂）、其他人 |
+| ★bêta（#455，Ida 低聲講他） | Idalie | Ellery（聽不懂、沒問） |
+| ★Pucey 搶走她的紙條丟下樓梯（#459） | Ellery、Pucey、Warrington｜史院交誼廳聽到炫耀的人（含 Idalie、Tracey、Daphne） | Penelope、室友、教授｜★Ellery 不知道 Ida 已經知道 |
+| ★「還沒講」（#457，他對室友講的）→ ★☑#483 收：「……我們至少是朋友。」 | Michael、Terry、Anthony（#458 拗成「還沒講完」；#483 生日直接問 → 只拿到「至少」，沒有保密約定） | Idalie、其他所有人 |
+| ★禮拜四 Penelope 帶他去琴房、門要開著（#459 台詞；2/18 實際關著） | Ellery、Penelope | Idalie、Daphne（禮拜四當天才知道）、Percy？ |
+| ★Brioche 腳上的紙條（#459 綁、#460 定：留在 Brioche 腳上，不會送到） | Ellery、Penelope（只知道他寄信） | Idalie（★不知道；她不會上貓頭鷹棚） |
+| ★藥草學他在土上畫 B 又抹掉（#460，想講紙條） | Ellery | Idalie（只看到一個角，以為是 bêta）、其他人（只看到他在抹土） |
+| ★de Valombre 家的七境席次（2026/11/14 改定｜分層見 `01_world`〈誰知道〉、L323｜★主席家、決定票 L328） | ④那一票（＝1692 主席的決定票）：Aurélien、鄧不利多、成員家族家長、歐陸的鬼、法國老宅畫像｜③七境：歐陸受過教育的大人、真澄、祖母、Pipeau、Odile、Garnier、Edmund、Hélène、Lucius、Narcissa、麥教授、Flitwick、Snape、Pince、Binns（不會連到學生）、Armand、Blanche、布斯巴頓／德姆蘭高年級｜②～③：Cordelia、Selwyn／Parkinson／Macmillan 家長、Hollis、Draco、Nott、Yaxley 家的女兒（家裡當反面教材，碰不起、沒藉口，不講）｜②＋正式名：Daphne（小時候跟 Ida 一起查過，不在意）｜①＋正式名：Ellery（#136，模糊）｜①＋名門錄：Hermione（記住代理行那句） | ★**Idalie（現在只知道正式名＋現在式；4/23 才知道）**、Tracey、其他學生、Solène（1994–95 五年級才學到）、英國一般巫師（1994/2 週刊起） |
+| ★Desafinado＝走音（#462 她講開：「就是，你唱歌那樣」） | Ellery、Idalie | 其他人 |
+| ★bêta＝傻瓜、笨蛋（#462 她講開） | Ellery、Idalie | 其他人（Daphne 懂法文，但不知道她這樣叫他） |
+| ★她以為土上的 B＝bêta（#462「這下不用跑去圖書館查了」） | Idalie（以為）、Ellery（知道她誤會，「B 是——」沒講完） | — |｜★不解開（玩家 2026/11/13；#463 他決定不講）
+| ★2/18 琴房門是關的、在裡面吻（#462） | Ellery、Idalie｜Daphne（門外畫畫、敲門；知道門關著，吻沒看到）｜Penelope（只看到門關著） | 其他所有人 |
+| ★十一月籃子紙條「月長石要先磨還是先泡？」她沒回、夾在日記最後一頁（#461 想起） | Idalie | Ellery（不知道她留著） |
+| ★Ida 2/15 被 Snape 約談的內容（#454，不寫信給家長） | Idalie、Snape、麥教授｜Gemma（門外）｜Tracey、Daphne（只知道沒被罵） | Ellery（只知道她被叫去、Penelope 說不會被罰） |
+| ★密室（掃帚間後面那扇門） | Ellery、Idalie | 所有人（Daphne 也不知道） |
+| 2/14 兩人躲掃帚間、迷路的說法（#451） | Tracey、Daphne（Ida 講的＋兩人對不上）、Penelope、Pomfrey（聽到串供很差）、級長與教授（照實說的「迷路」「躲掃帚間」） | 史院高年級（還不知道掃帚間，只唱早上那首）、Ellery 室友（只知道「門框」「迷路」） |
+| ★Ellery 以為她要轉學（☑#449 已解開） | Ellery、★Idalie（#449 才知道：他說「算」時以為她要走） | 所有人 |
+| ★親額頭（#449，她說是「還有一點灰」） | Ellery、Idalie（都沒講破） | 所有人 |
+| ★#450 級長版本：「迷路」「躲在掃帚間」（照實、不全）；Gemma 以為她躲起來哭 | Penelope、Gemma、Snape／Flitwick（報告）、室友、Pomfrey（只聽到「門框」、沒追問） | 房間、在一起 |
+| ★「沒有一整個早上」（#450 說溜） | Ellery、Michael、Terry、Anthony | 其他人 |
+| ★Ida 的〈Desafinado〉（走音）：禮拜六晚上才決定禮拜二彈、歌詞「走音的人也有一顆心」、房間裡「還沒決定」是小謊、她欠他一句（#450 Idalie 段） | Idalie | 所有人（Ellery 2/16 只會聽到曲名） |
+| ★「你不要跟別人說」「在大廳不要老是看我」「在這裡可以」（#449） | Ellery、Idalie | 所有人 |
+| ★Daphne 記下史院誰先笑 | Daphne | 所有人 |
+| ★Daphne 寫信給 Hélène → 真澄要來 | Daphne、Hélène、真澄 | ★Idalie、Ellery、Tracey |
+| ★Daphne 中午藉 Snape 上醫療廂房 | Daphne、Idalie、Snape、Pomfrey、Hermione | Ellery、Tracey |
+| ★Roz 是聽 Eddie 講的 | Roz、Eddie、Ellery（猜到，不講破） | — |
+| ★Ernie「他是我表哥」 | 大廳在場的人 | — |
+| ★追求者花招（貓頭鷹擠爆、Roger 裝病、紙鶴） | Idalie、Pomfrey、Hermione、Roger | ★Ellery |
+| ★Flitwick 撿到樂譜交給他 | Ellery、Flitwick、Idalie（他講） | — |
+| ★「我會練翻譜」「你是笨蛋嗎」 | Ellery、Idalie、Hermione（聽到笑聲、認得他聲音）、Daphne（Idalie 講） | 其他人 |
+
+### 一月下・石化那一週後半（#426–#429）
+| 事實 | 誰知道 | 誰不知道 |
+|---|---|---|
+| ★左手曲子（史克里亞賓 Op. 9）、他寫信請爸買 | Ellery、Flitwick（曲名）、Penelope（只看到寄劍橋）、爸媽（收到信後） | ★Idalie、所有人 |
+| ★真澄來、「我不走」、「彗」 | Idalie、真澄、Pomfrey（照顧細節那段）、麥教授（帶路）、Hermione（隔簾聽到日文，不懂）｜Tracey、Daphne（Ida 講：來了、不走） | ★Ellery |
+| ★真澄瞥見他 | 真澄、Idalie（媽講的） | ★Ellery |
+| ★Daphne 寫信給 Hélène 讓真澄來 | Daphne、Hélène、真澄 | ★Idalie（以為是 Snape 的信）、Ellery、Tracey |
+| ★「是我害的」「我也要算」「我的手是我的」「幫我抄魔藥學」 | Idalie、Tracey、Daphne、Ellery、Hermione（隔簾） | 其他人 |
+| ★Daphne 心裡「如果我沒晚起」 | Daphne｜Idalie（那一眼，看穿了，沒講） | Ellery、Tracey |
+| ★Malfoy 伸腳擋 Daphne | Daphne、Tracey、Malfoy、Crabbe、Goyle、附近的史萊哲林 | Ellery、Idalie |
+| ★他溜去廚房煮太妃糖 | Ellery、Fred、George、廚房小精靈 | ★Idalie、Roz（只知道「你們三個要幹嘛」）、Michael／Terry／Anthony（睡著） |
+| ★她去年一月在廚房慶生、十月烤餅乾、抱紫羅蘭鐵盒 | Idalie、Daphne、Tracey、小精靈｜★Ellery、Fred、George（#429 小精靈講） | 其他人｜★Idalie 不知道他知道 |
+| ★小精靈要做十四根蠟燭的蛋糕送醫療廂房 | 小精靈、Ellery、雙胞胎｜Pomfrey（明天中午才會知道） | Idalie、Daphne、Tracey |
+| ★Fred 的「報告」（畫倒糖、寫卡片） | Fred、George、Ellery | Roz（明天收到） |
+| ★雙胞胎的舊羊皮紙＝劫盜地圖 | Fred、George | ★Ellery（看到兩次，以為是怪作業） |
+| ★Terry 寫紙條給 Daphne | Terry｜Ellery、Michael（猜到） | Daphne（還沒寄） |
+| ★Percy × Penelope | Percy、Penelope｜Ellery（一年級撞見過、這次又看出怪怪的） | 大部分人 |
+| ★Daphne 的生日禮物（寒假準備的） | Daphne | Tracey（知道有、不知道是什麼）、Idalie |
+| ★真澄「明天的東西」在 Pomfrey 那裡 | 真澄、Idalie、Pomfrey、Hermione（聽到） | Ellery、Daphne、Tracey |
+
+### 二月初・生日到出院（#430–#436）
+| 事 | 知道 | 不知道 |
+|---|---|---|
+| ★他去廚房煮糖 | 雙胞胎、小精靈｜Idalie、Daphne、Tracey、Hermione（推出來／小精靈卡片） | 其他人｜★他沒承認 |
+| ★誰陪他去廚房（雙胞胎） | 雙胞胎、Ellery、小精靈 | Idalie、Daphne、Tracey、Roz（只知道「你們三個要幹嘛」＋兩張畫） |
+| ★Daphne 調好琴「暑假來彈」 | Daphne、Idalie、Hélène、Tracey（聽不懂） | Ellery |
+| ★Daphne 占琴房時段 | Daphne、Flitwick（大概） | Idalie、Ellery（只聽到有人彈）、Tracey |
+| ★Take That 海報 | Daphne、Tracey、Idalie（倫敦看過 Daphne 耳朵紅） | 其他人｜是不是故意掉的：只有 Daphne |
+| ★Solène 擋床一整學期、Ida 回「我不走」 | Solène、Idalie、Hermione（看她寫） | Ellery、Daphne、Tracey |
+| ★左手的譜、翻譜約定 | Ellery、Idalie、Hermione、Daphne、Tracey（看到譜）、爸媽（買譜） | 其他人 |
+| ★「禮拜二。譜在我這裡。你人要到。」 | Ellery、Idalie | 全校只看到她彎腰（Michael 問了） |
+| ★Harry 拿著 Riddle 日記 | Harry、Ron（原作）、Ginny（知道在 Harry 書包，#437〔同時・別處〕） | Ellery（只看到黑色小本子「撿到的，空的」；#435 靠近時手冷兩次，以為是石牆、門口的風，沒連起來） |
+| ★「下午的魔法史，你坐我旁邊」 | 全校（大廳；雙胞胎＋Lee 廣播） | — |
+| ★Lockhart 的慰問卡被整箱燒掉（2/5 夜，Daphne） | Daphne、Tracey（「最臭的那個」）、Idalie（#441 才知道） | Lockhart、Ellery |
+| ★Suede 剪報（Idalie）↔ Take That 海報（Daphne）互不揭穿協定 | Idalie、Daphne | ★Tracey、Ellery（他只知道「手指熱身」那次） |
+| ★Idalie 那天早上是醒的、認出是他叫「Idalie」 | Idalie、Ellery（#442） | 其他人 |
+| ★Idalie 會唱歌、無意識喃喃法文 | Daphne、Tracey（寢室）、Ellery（#443 第一次聽到） | Idalie 自己不知道被聽到 |
+| ★Pomfrey 指定 Daphne 熱水袋、Tracey 三餐 | 三人、Pomfrey | — |
+| ★Tracey 的粉紅卡片（Cedric） | Tracey；Daphne、Idalie 看到不問 | Cedric、Ellery |
+| ★紙條（「你在抖腳」「妳的字比我的還醜」「醜」） | Ellery、Idalie、Tracey（偷看到前兩次看不懂的） | 其他人 |
+| ★Ron 的羽毛筆變粉紅是 Ida 弄的 | 史×葛符咒學全班、葛院交誼廳（Dean 的畫） | Ellery（沒寫他聽說） |
+
+## #492 起
+
 - **#492**：**Ron、Harry**：Ellery 棋全校最強｜**Ellery 不知道**：Harry 口袋裡是日記（他只是指尖冷一下）｜**Ron**：她經過時講「明天。午餐後。圖書館。」聲音很小，Ron 不知道有沒有聽清楚（他只問「她剛剛有看我嗎？」）
 - **#493**：★**Ida 新知道**：他跟 Roz 的小學（操場喊「Eli！」、踢足球、「蘇格蘭的寄宿學校」、朋友淡掉）、西洋棋是爸跟小學棋社教的｜**Ellery 新知道**：她要學棋（要贏 Weasley）｜**Filch**：只開了掃帚間，不知道黑門後有人｜**Ellery 不知道**：Idalie 段（Suede 剪報、她想問 Tracey 小學沒問、粉紅毛巾）
 - **#494**：★**Ellery 不知道**：Idalie 段（社交版媽媽的照片、Pansy 套話、Celestina 卡）｜**Anthony**：Warrington 對他講過話（萬聖節、3/22），不知道內容；萬聖節那句 Ellery 只跟 Harry 講過｜**Ron**：拿到 Agrippa，不知道 Tracey 換卡是為了爸爸

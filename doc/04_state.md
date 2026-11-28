@@ -1,6 +1,6 @@
 # 04_state ｜ 現在（★很小，重開時整檔讀；由 save.py 更新）
 
-> 2026/11/15 重整：舊的 04_state 全文在 `cold/04_state_v1.md`。現在這一檔只放「此刻」；每個人的近況在 `11_now`、排程在 `10_calendar`、種子在 `12_seeds`、定案在 `09_ledger`。
+> 本檔只放「此刻」；近況在 `11_now`、排程在 `10_calendar`、種子在 `12_seeds`、定案在 `09_ledger`。
 > 衝突時：`09_ledger` ＞ `10_calendar` ＞ `03_design` 六 ＞ 其他。log 寫過的事實不能改。
 
 ## 存檔點

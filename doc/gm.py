@@ -543,7 +543,7 @@ def cohort_grade(entry_year):
 
 def seeds():
     out = {}
-    for name in ["12_seeds.md", "cold/seeds_done.md", "cold/04_state_v1.md"]:
+    for name in ["12_seeds.md", "cold/seeds_done.md"]:
         if not exists(name):
             continue
         for line in read(name).split("\n"):

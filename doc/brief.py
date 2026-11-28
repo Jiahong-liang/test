@@ -499,7 +499,7 @@ def _run_brief(a, summary_lines):
                     except OSError:
                         pass
         m_wc = re.search(r"★★★ 觸發隨機變局[^\n]*：(W\d+)", rolled)
-        if prev_trig and not m_wc:
+        if prev_trig:
             print("★沿用本回（#%d）已觸發鎖定之隨機變局（防重跑洗掉；加 --reroll 才重抽）：%s（見 07_pools 八之二）" % (target_r, prev_trig))
             summary_lines.append("變局（沿用鎖定）：%s" % prev_trig)
             wc_status = "TRIGGERED:" + prev_trig

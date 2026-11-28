@@ -454,7 +454,7 @@ def main():
         overflow.insert(0, now.pop(i))
     fs.put("11_now.md", "\n".join(now))
     if overflow:
-        old = fs.get("cold/know_log.md") or "# know_log ｜ 逐回合知情（冷檔；更早的在 cold/04_state_v1〈知情提醒〉）\n\n"
+        old = fs.get("cold/know_log.md") or "# know_log ｜ 逐回合知情（冷檔）\n\n"
         fs.put("cold/know_log.md", old.rstrip("\n") + "\n" + "\n".join(overflow) + "\n")
 
     # ---------- 12_seeds ----------
