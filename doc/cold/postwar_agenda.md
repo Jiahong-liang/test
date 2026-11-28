@@ -48,7 +48,7 @@
     - ③審判潮＋C8 英國側＝★已定 L889
     - ④法國審 de Montclair／Armand＋1996 誘餌前提＋Rita＝★已定 L890
     - ⑤霍格華茲重開＋三個女孩＝★已定 L891
-    - ⑥雙胞胎重開店（1998 秋）：Ida 是投資人（三四千，L864）＝她跟 Weasley 家這一年唯一的往來；接 A8（GM 推薦）
+    - ⑥雙胞胎重開店＋Weasley 家一年＝★已定 L892（Hermione 來不來 Burrow 耶誕＝併⑧談）
     - ⑦1999/5/2 一週年的電台紀念廣播：Lee Jordan 想找午夜鋼琴手，只能問 Cordelia，Cordelia 替 Ida 守住（接 B②）（GM 推薦）
     - ⑧Hermione 想通禁林那夜（03 L134）：可能去找 Cordelia；守門＝只能想到同一記咒，碰不到結
     - ⑨麻瓜出身登記的平反：Tracey 的線（L730）
