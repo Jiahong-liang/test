@@ -77,7 +77,7 @@
     - **A7 零星**：Tracey 發現午夜鋼琴手＝★L899 改到 1999/9 底～10 初（在店裡自己翻到原巫師唱片；另場不撞告知他活著，L802）如何收尾（★L893⑤：她找 Daphne 算 5/2 那晚的帳）；Daphne 治療師志願（L730）；Roz×Eddie 分手時間與原因（L731）。
 
 - **C. 1998/5–1999/6 那一年（★L891 三線正篇：他、Ida、魔法世界段；L854）**
-  - **C 開演前必做（L891）**：三線特別規則寫進 00_rules／style（視角、標頭、比例、「下回想看誰」）＋check_draft 放行 `── 人名｜地點｜M/D 時段 ──`；魔法世界六群弧線排進 10
+  - **C 開演前必做（L891）**：★（L926，玩家要求）**演到戰爭結束（1998/5/2）時 GM 先停下、主動提醒玩家，談完才繼續**＝Ida 在法國的舊識那一年怎麼出現（02 已登記：Solène、Armand、Séverine de Rochefort、Blanche d'Aubigné、Margaux Lefèvre、Bastien Roux、Agathe、Gaspard Mercier、Fleur、Castellane、Ottilie Brandt、Garnier；戰後已用的只有 Solène、Armand、Garnier、Castellane、Thibault）＋要不要新角色（營業行同事、客戶最需要，接 C9 職場）｜三線特別規則寫進 00_rules／style（視角、標頭、比例、「下回想看誰」）＋check_draft 放行 `── 人名｜地點｜M/D 時段 ──`；魔法世界六群弧線排進 10
   - **C7 原作人物那一年＝★已定 L891⑨**（Hermione、Weasley、雷院三人、Luna；Neville L887）。
   - **C7-2 Lupin、Tonks、Teddy**：戰後 Ida 見 Teddy 的具體頻率；重逢後他見教子與石屋床頭照用法（Tonks 找人已定 L873）。
   - **C8 輸的那一邊**：Malfoy、Pansy＝★已定 L889；de Montclair 與 Armand＝★已定 L890。
