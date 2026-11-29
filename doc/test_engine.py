@@ -481,8 +481,8 @@ def test_6_long_entries_and_sweep():
     finally:
         cc.read = orig_read
         cc.ERR[:] = orig_err
-    check(set(cc.REF_FILES) == set(gm.HOT) - {"09_ledger.md"} and set(cc.LINE_FILES) == set(gm.HOT),
-          "check_consistency 的檔案清單全部從 gm.HOT 推（沒有另抄一份）")
+    check(set(cc.REF_FILES) == set(gm.HOT) - {"09_ledger.md"} and set(cc.LINE_FILES) == set(gm.HOT) | set(gm.COLD),
+          "check_consistency 的檔案清單全部從 gm.HOT／gm.COLD 推（沒有另抄一份；冷檔也查長行，L996）")
     orig_ref = list(cc.REF_FILES)
     try:
         cc.REF_FILES.append("cold/__不存在__.md")
@@ -882,6 +882,15 @@ def test_11_card_full_and_read_cap():
                         "--no-roll", "--stdout"], capture_output=True, text=True, encoding="utf-8")
     check(bool(ida_row) and ida_row in r.stdout, "brief.py 印出 Idalie 人物卡整列（含最後的「聲音」欄，不截 300）",
           ida_row[-60:])
+    import save as sv
+    sv.NOW_DROPPED.clear()
+    old_now = "｜".join("舊近況第%d段" % k + "字" * 60 for k in range(1, 20))
+    merged = sv.merge_now("Tracey", old_now, "這回合的新近況")
+    dropped = "".join(t for _, t in sv.NOW_DROPPED)
+    check(len(merged) <= sv.NOW_CAP + 40 and "cold/now_log" in merged and "舊近況第19段" in dropped
+          and all(("舊近況第%d段" % k) in merged or ("舊近況第%d段" % k) in dropped for k in range(1, 20)),
+          "save.merge_now 擠掉的舊近況一段不少進 NOW_DROPPED（寫 cold/now_log）、11_now 留指路", merged[-60:])
+    sv.NOW_DROPPED.clear()
     cp = gm.capped(list("abcde"), 3)
     check(cp[:3] == ["a", "b", "c"] and "另有 2 條" in cp[-1] and gm.capped(["a"], 3) == ["a"],
           "gm.capped 多的不默默丟：補「另有 N 條」", str(cp))

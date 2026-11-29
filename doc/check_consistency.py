@@ -195,7 +195,7 @@ def check_ledger_refs(valid):
 # ---------- 5-1. 超長行與斷開的｜分段（★L876、L877）----------
 # 03 六-10 以前整條塞在一行（11 萬字），搜尋只回報「第 112 行」、q.py 每行只印三段、編輯只能整行替換。
 # 規則：長條目一個｜分段一行，新的一行以｜開頭、緊接上一行（Markdown 照樣同一段）。上限與拆法在 gm（唯一一份）。
-LINE_FILES = list(gm.HOT)
+LINE_FILES = list(gm.HOT) + [c for c in gm.COLD if c not in gm.HOT]  # ★2026/11/30：冷檔也查（Read 一行約 2000 字就截斷，冷檔照樣會被讀；log 不動不查）
 FIX_HINT = "跑 python3 -X utf8 -I doc/fmt_docs.py --write 自動修（只動換行，不改字）"
 
 

@@ -105,6 +105,9 @@ def lessons_of(d, where):
     return out
 
 
+NOW_DROPPED = []  # merge_now 擠掉的 (名字, 舊近況)；寫進 cold/now_log.md
+
+
 def merge_now(name, old, new):
     """11_now 一個人的行：新的在前，舊的接成「｜（更早：…）」；攤平舊的更早、逐段去重、限長。"""
     if "（更早：" in new:
@@ -130,7 +133,10 @@ def merge_now(name, old, new):
     if len(tail) > budget:
         cut = tail[:budget]
         j = cut.rfind("｜")
-        tail = (cut[:j] if j > budget // 3 else cut) + "…"
+        kept = cut[:j] if j > budget // 3 else cut
+        # 2026/11/30：擠掉的舊近況不默默丟（玩家：刪減不能掉資訊）→ 存檔時搬進 cold/now_log.md
+        NOW_DROPPED.append((name, tail[len(kept):].lstrip("｜")))
+        tail = kept + "…（更舊見 cold/now_log）"
     return "%s｜（更早：%s）" % (new, tail)
 
 
@@ -443,6 +449,7 @@ def main():
         last_tag = rel[-1][0]
         i1 = next(i for i, l in enumerate(now) if l.startswith("## 一、"))
         k = next(i for i in range(i1 + 1, i2) if now[i].startswith("- "))
+        NOW_DROPPED.append(("〈一〉被換掉的舊「現在」", now[k][2:]))  # 整行換掉前先留底（2026/11/30）
         now[k] = "- ★**現在（%s 後）**：%s" % (span, " ".join(v for t, _, v in rel if t == last_tag))
     overflow = []
     for tag, n, _, d in groups:
@@ -456,6 +463,12 @@ def main():
     if overflow:
         old = fs.get("cold/know_log.md") or "# know_log ｜ 逐回合知情（冷檔）\n\n"
         fs.put("cold/know_log.md", old.rstrip("\n") + "\n" + "\n".join(overflow) + "\n")
+    if NOW_DROPPED:
+        old = fs.get("cold/now_log.md") or "# now_log ｜ 11_now 被擠掉的舊近況（冷檔，q.py 查得到；2026/11/30 起，之前的只在 log）\n\n"
+        add = ["- **%s**（%s 存檔時擠出）：%s" % (nm, span, txt) for nm, txt in NOW_DROPPED if txt.strip()]
+        fs.put("cold/now_log.md", old.rstrip("\n") + "\n" + "\n".join(add) + "\n")
+        msgs.append("11_now 擠掉的舊近況 %d 段 → cold/now_log.md" % len(add))
+        NOW_DROPPED.clear()
 
     # ---------- 12_seeds ----------
     sd = fs.get("12_seeds.md").split("\n")

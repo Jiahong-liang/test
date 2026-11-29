@@ -282,7 +282,7 @@
 | ★de Valombre 家的七境席次（2026/11/14 改定｜分層見 `01_world`〈誰知道〉、L323｜★主席家、決定票 L328） | ④那一票（＝1692 主席的決定票）：Aurélien、鄧不利多、成員家族家長、歐陸的鬼、法國老宅畫像｜③七境：歐陸受過教育的大人、真澄、祖母、Pipeau、Odile、Garnier、Edmund、Hélène、Lucius、Narcissa、麥教授、Flitwick、Snape、Pince、Binns（不會連到學生）、Armand、Blanche、布斯巴頓／德姆蘭高年級｜②～③：Cordelia、Selwyn／Parkinson／Macmillan 家長、Hollis、Draco、Nott、Yaxley 家的女兒（家裡當反面教材，碰不起、沒藉口，不講）｜②＋正式名：Daphne（小時候跟 Ida 一起查過，不在意）｜①＋正式名：Ellery（#136，模糊）｜①＋名門錄：Hermione（記住代理行那句） | ★**Idalie（現在只知道正式名＋現在式；4/23 才知道）**、Tracey、其他學生、Solène（1994–95 五年級才學到）、英國一般巫師（1994/2 週刊起） |
 | ★Desafinado＝走音（#462 她講開：「就是，你唱歌那樣」） | Ellery、Idalie | 其他人 |
 | ★bêta＝傻瓜、笨蛋（#462 她講開） | Ellery、Idalie | 其他人（Daphne 懂法文，但不知道她這樣叫他） |
-| ★她以為土上的 B＝bêta（#462「這下不用跑去圖書館查了」） | Idalie（以為）、Ellery（知道她誤會，「B 是——」沒講完） | — |｜★不解開（玩家 2026/11/13；#463 他決定不講）
+| ★她以為土上的 B＝bêta（#462「這下不用跑去圖書館查了」） | Idalie（以為）、Ellery（知道她誤會，「B 是——」沒講完） | —｜★不解開（玩家 2026/11/13；#463 他決定不講） |
 | ★2/18 琴房門是關的、在裡面吻（#462） | Ellery、Idalie｜Daphne（門外畫畫、敲門；知道門關著，吻沒看到）｜Penelope（只看到門關著） | 其他所有人 |
 | ★十一月籃子紙條「月長石要先磨還是先泡？」她沒回、夾在日記最後一頁（#461 想起） | Idalie | Ellery（不知道她留著） |
 | ★Ida 2/15 被 Snape 約談的內容（#454，不寫信給家長） | Idalie、Snape、麥教授｜Gemma（門外）｜Tracey、Daphne（只知道沒被罵） | Ellery（只知道她被叫去、Penelope 說不會被罰） |
