@@ -69,7 +69,7 @@ def build_message(src):
 這是 hook 自動注入的，不是玩家訊息。對話剛{'被壓縮' if src == 'compact' else '開始或接續'}，前情摘要不是規則。
 寫下一回合之前，先照 00_rules〈重開程序〉：
 1. 用 Read 整檔讀 doc/00_rules.md、doc/style.md（兩檔都要讀完，不能只讀摘錄）。
-2. 跑 python3 -X utf8 -I doc/brief.py --last 與 check_consistency.py；動筆前跑 brief.py --cast ...（超過 7.5 KB 會自動寫入 doc/_pending/brief.md 防終端截斷，必用 Read 一次讀完；Idalie 側加 --pov Idalie）。
+2. 跑 python3 -X utf8 -I doc/brief.py --last 與 check_consistency.py；動筆前跑 brief.py --cast ...（超過 7.5 KB 會自動寫入 doc/_pending/brief.md 防終端截斷，必用 Read 讀完（超過 45 KB 時 brief 會印分段 offset／limit，每段都要讀）；Idalie 側加 --pov Idalie）。
 3. 定稿前必跑 check_draft.py <草稿> <check.out>，檢查終端全模組儀表板並逐條核對 [事實斷言]、[世界觀]、[回想清單]、[歷史反查 fact_probe] 與 [判斷型]。
 4. 交稿的「已查」第一行寫：規則已注入（hook）＋已整檔讀 00_rules、style。
 {ptxt}

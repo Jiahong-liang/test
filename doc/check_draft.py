@@ -218,7 +218,7 @@ def guard(text):
         if re.search(r'抱貓女巫|Mrs\.?\s*Norris|Norris|Pudding|Crookshanks|歪腿|化獸師|麥教授', win):
             continue
         out.append(f'[動物偏好] 出現非原作貓（{ctx(k, body)}）→ L617：GM 自創動物不出貓、優先用狗（原作既有貓不動）')
-    return out[:40]
+    return gm.capped(out, 40)
 
 
 def world_check(text):
@@ -241,7 +241,7 @@ def world_check(text):
         if sc['is_marlowe_home']:
             for k in re.finditer(magic_pat, sec):
                 out.append(f'[世界觀/L605] 劍橋 Marlowe 家出現魔法動作「{k.group(0)}」（Cordelia 不喜歡在家用魔法；緊急防護／呼嚕網／Roz 房裡偷懶才略過） … {ctx(k, sec)}')
-    return out[:20]
+    return gm.capped(out, 20)
 
 
 def oil_check(text):
@@ -273,7 +273,7 @@ def oil_check(text):
         if re.search(r'報紙|社交版|週刊|頭銜', k.group(0)):
             continue
         out.append(f'[油膩/言情貴族腔] 對白直呼「公爵」（1993 現代世家辦公／熟客改叫 de Valombre 先生或姓氏） … {k.group(0)[:46]}')
-    return out[:20]
+    return gm.capped(out, 20)
 
 
 # 2026/11/16 玩家：「Lisa 不要只會畫圖」→ 招牌動作檢查。
@@ -454,7 +454,7 @@ def register_check(text):
                 out.append(f'[語氣人設/書信] Idalie 書信出現「{"、".join(parts)}」（對齊 #404 乾冷平實句法）… {lbody[:36]}')
             if '！' in lbody:
                 out.append(f'[語氣人設/書信] Idalie 書信出現「！」（寫給 Ellery 的信平常不用驚嘆號）… {lbody[:36]}')
-    return out[:25]
+    return gm.capped(out, 25)
 
 
 
@@ -487,7 +487,10 @@ def judgment_check(text):
     # 整合 dialogue_lint：硬接（逐字反接）＋反駁套語＋過高單字回應警示（style 三）
     try:
         import dialogue_lint
-        for a, b, g in dialogue_lint.reverse_echo(quotes)[:5]:
+        _re = dialogue_lint.reverse_echo(quotes)
+        if len(_re) > 5:
+            out.append(f"（[硬接] 另有 {len(_re) - 5} 處沒列，修完重跑會出現）")
+        for a, b, g in _re[:5]:
             out.append(f'[硬接] 拿對方字眼「{g}」反過來否定（00_rules 四-3）…「{a[:24]}」→「{b[:24]}」')
         rejs = dialogue_lint.reject_phrases(body)
         if rejs:
@@ -738,11 +741,17 @@ def prose_metrics(text):
         if avg_s > 28.0:
             out.append(f'[文風結構] 旁白平均句長 {avg_s:.1f} 字（皇冠／#408 基準 ≤28 字），請把逗號修飾長句拆成 15–26 字單動作短句（L622）')
         long_s = sorted([s for s in sents if len(s) > 58], key=len, reverse=True)
+        if len(long_s) > 6:
+            out.append(f"（[文風結構/長句] 另有 {len(long_s) - 6} 句沒列，修完重跑會出現）")
         for s in long_s[:6]:
             out.append(f'[文風結構/長句] 旁白單句 {len(s)} 字（建議 ≤58 字拆短，L622）… {s[:36]}…')
+    if len(letter_long) > 4:
+        out.append(f"（[文風結構/書信長句] 另有 {len(letter_long) - 4} 句沒列，修完重跑會出現）")
     for s in sorted(letter_long, key=len, reverse=True)[:4]:
         out.append(f'[文風結構/書信長句] 書信單句 {len(s)} 字（建議 ≤58 字拆短，L623）… {s[:36]}…')
     long_p = sorted([p for p in narr_paras if len(p) > 120], key=len, reverse=True)
+    if len(long_p) > 4:
+        out.append(f"（[文風結構/長段] 另有 {len(long_p) - 4} 段沒列，修完重跑會出現）")
     for p in long_p[:4]:
         out.append(f'[文風結構/長段] 純旁白單段 {len(p)} 字（基準 ≤120 字，請拆分或改對白，L622）… {p[:36]}…')
     return out

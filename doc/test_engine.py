@@ -15,6 +15,7 @@
   8. save.py 存檔自動拆超長行；新造成拆不掉的超長行不准存、照提示 tablecut 後存成功（L877／L879）
   9. gm.cut_table_cell 表格列搬格純函式（L879）
   10. 引擎健壯化與防趕劇情機制（L882：多行已用打勾、roll_round 日期不漂年、變局收據防洗掉、railroad_check、跨年無誤報、動態教授表、save close/lesson 防呆、hook 辨識）
+  11. 不默默截斷（L995）：人物卡整列印、人物卡列 >750 字 WARN、簡報 >45 KB 分段讀、read_parts 不誤拆、gm.capped 補「另有 N 條」
 """
 import datetime as dt
 import os
@@ -195,7 +196,16 @@ def test_4_brief_contract():
     r_full = subprocess.run(cmd_full, capture_output=True, text=True, encoding="utf-8")
     check(r_full.returncode == 0, "brief.py --cast --stdout 執行成功", r_full.stderr)
     kb = len(r_full.stdout.encode("utf-8")) / 1024.0
-    check(kb < 45.0, f"6 人大場簡報體積 {kb:.1f} KB < 45 KB（Read 單次 46080B 零截斷）")
+    # 2026/11/30：該讀的整段印、不截 → 大場可超過 45 KB；契約改成「分段讀、每段 ≤ 上限、行號首尾相接不漏一行」
+    parts = brief.read_parts(r_full.stdout)
+    nlines = len(r_full.stdout.split("\n"))
+    seg_ok = all(len("\n".join(r_full.stdout.split("\n")[o - 1:o - 1 + l]).encode("utf-8")) <= brief.READ_MAX_BYTES for o, l in parts)
+    cont_ok = parts[0][0] == 1 and all(parts[i][0] + parts[i][1] == parts[i + 1][0] for i in range(len(parts) - 1)) \
+        and parts[-1][0] + parts[-1][1] - 1 == nlines
+    check(seg_ok and cont_ok, f"6 人大場簡報 {kb:.1f} KB → 分 {len(parts)} 段、每段 ≤ 45 KB、行號首尾相接涵蓋全部 {nlines} 行", str(parts))
+    check(kb < 120.0, f"6 人大場簡報 {kb:.1f} KB < 120 KB（防失控膨脹）")
+    small = "x\n" * 100
+    check(brief.read_parts(small) == [(1, 101)], "簡報在 45 KB 內 → read_parts 只給一段（不誤拆）", str(brief.read_parts(small)))
     check("同場其他人不知道" in r_full.stdout or "POV 護欄" in r_full.stdout, "長期知情表含盲區護欄")
 
     # 帶 roll 時 brief.py 必帶出 L647 隨機中大型變局檢定區塊，且 Idalie 在場自動抽〈九〉Ida 出手池
@@ -862,6 +872,40 @@ def test_10_engine_hardening():
         shutil.rmtree(tmp2, ignore_errors=True)
 
 
+def test_11_card_full_and_read_cap():
+    """2026/11/30 玩家：人物卡只印前 300 字 → 改整列印；確認「變長後」的兩道關真的會響（暫存複本，不動正式檔）。"""
+    print("\n=== 11. 人物卡整列印＋變長時的兩道關（check_consistency WARN、brief 超 45 KB 分段讀）===")
+    reg = gm.read("02_registry.md")
+    m = re.search(r"^## 〇、人物卡.*?$(.*?)^## ", reg, re.M | re.S)
+    ida_row = next((l for l in m.group(1).split("\n") if l.startswith("| **Idalie** |")), "") if m else ""
+    r = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("brief.py"), "--cast", "Idalie", "--pov", "Idalie",
+                        "--no-roll", "--stdout"], capture_output=True, text=True, encoding="utf-8")
+    check(bool(ida_row) and ida_row in r.stdout, "brief.py 印出 Idalie 人物卡整列（含最後的「聲音」欄，不截 300）",
+          ida_row[-60:])
+    cp = gm.capped(list("abcde"), 3)
+    check(cp[:3] == ["a", "b", "c"] and "另有 2 條" in cp[-1] and gm.capped(["a"], 3) == ["a"],
+          "gm.capped 多的不默默丟：補「另有 N 條」", str(cp))
+    tmp = tempfile.mkdtemp(prefix="gm_card_")
+    try:
+        root = os.path.join(tmp, "doc")
+        shutil.copytree(gm.DOC, root, ignore=shutil.ignore_patterns("__pycache__", "_pending"))
+        p = os.path.join(root, "02_registry.md")
+        t = open(p, "rb").read().decode("utf-8")
+        t = t.replace(ida_row, ida_row.replace("| **Idalie** | ", "| **Idalie** | " + "測試加長" * 120 + "｜", 1), 1)
+        open(p, "wb").write(t.encode("utf-8"))
+        rc = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "check_consistency.py")],
+                            capture_output=True, text=True, encoding="utf-8")
+        check("人物卡〉「Idalie」那列" in rc.stdout and "改法" in rc.stdout,
+              "人物卡列 >750 字 → check_consistency WARN 並附改法", rc.stdout[-300:])
+        rb = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "brief.py"),
+                             "--cast", "Idalie,Daphne,Tracey,Astoria,Sam,Hélène", "--pov", "Idalie", "--no-roll"],
+                            capture_output=True, text=True, encoding="utf-8")
+        check("超過 Read 單次上限" in rb.stdout and "offset=" in rb.stdout,
+              "簡報 >45 KB → brief.py 終端警告並給分段讀行號", rb.stdout[-400:])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     test_1_scenes_and_guards()
@@ -874,6 +918,7 @@ def main():
     test_8_save_autofix()
     test_9_cut_table_cell()
     test_10_engine_hardening()
+    test_11_card_full_and_read_cap()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

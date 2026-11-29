@@ -29,8 +29,32 @@ WATCH_TERM = ["Lisa", "Roz", "Fred", "Anthony", "Michael", "Terry", "Ernie", "Ha
 WATCH_SUMMER = ["Roz", "Julian|爸", "Cordelia|媽", "Ernie", "Harry", "Ron", "Hermione", "Daphne", "Tracey",
                 "Astoria", "真澄", "Aurélien", "Solène", "Hélène", "Edmund", "Graham", "Linda", "Sam",
                 "Pipeau", "Odile", "Wood", "Brioche"]
-READ_MAX_BYTES = 45 * 1024  # Read 單次讀得完的安全上限（test_engine 6 人大場同一數字）
-AUTO_FILE_BYTES = 7500  # 超過此大小自動寫入 doc/_pending/brief.md，防終端中間截斷（Read 單次上限 46KB）
+READ_MAX_BYTES = 45 * 1024  # Read 單次讀得完的安全上限（超過就分段，見 read_parts）
+AUTO_FILE_BYTES = 7500
+
+
+def read_parts(text, cap=READ_MAX_BYTES):
+    """把簡報切成每段 ≤ cap*0.9 bytes 的 (offset, limit)（Read 的行號從 1 起）；盡量切在「========」段落標題前。"""
+    lines = text.split("\n")
+    if len(text.encode("utf-8")) <= cap:  # 整份在上限內＝一次讀完（不因 90% 預算誤拆）
+        return [(1, len(lines))]
+    budget = int(cap * 0.9)
+    parts, start = [], 0
+    while start < len(lines):
+        acc, end, last_head = 0, len(lines), None
+        for i in range(start, len(lines)):
+            acc += len(lines[i].encode("utf-8")) + 1
+            if lines[i].startswith("========") and i > start:
+                last_head = i
+            if acc > budget:
+                end = i
+                break
+        if end < len(lines) and last_head is not None and last_head - start > (end - start) // 2:
+            end = last_head  # 切在段落標題前，不把一個段落拆兩半
+        end = max(end, start + 1)
+        parts.append((start + 1, end - start))
+        start = end
+    return parts  # 超過此大小自動寫入 doc/_pending/brief.md，防終端中間截斷（Read 單次上限 46KB）
 
 
 def sec(title):
@@ -183,20 +207,15 @@ def main():
         for sl in summary_lines:
             print(sl)
         print("★ 完整人物卡／知情盲區／語氣切換／語感範本／規則摘錄已存至：%s" % rel_p)
-        print("★ 動筆前請直接用 Read 一次讀完 %s（零截斷；加 --stdout 可強制印終端）。" % rel_p)
-        nbytes = len(full_text.encode("utf-8"))
-        if nbytes > READ_MAX_BYTES:
-            # 2026/11/30：簡報超過 Read 單次上限 → 不能假裝一次讀得完；當場給分段行號，事後照 check_consistency 瘦身
-            lines_ = full_text.split("\n")
-            acc, cut = 0, len(lines_)
-            for i, l in enumerate(lines_):
-                acc += len(l.encode("utf-8")) + 1
-                if acc > READ_MAX_BYTES * 0.9:
-                    cut = i
-                    break
-            print("★★★ 簡報 %.1f KB 超過 Read 單次上限 %d KB：這次分兩段讀，不准只讀一段就動筆 →" % (nbytes / 1024.0, READ_MAX_BYTES // 1024))
-            print("     Read %s offset=1 limit=%d；再 Read offset=%d 讀到結尾（共 %d 行）" % (rel_p, cut, cut + 1, len(lines_)))
-            print("     事後：跑 check_consistency 看〈人物卡〉列長 WARN，照提示把長的搬去 02 長表；不准把人物卡截斷加回去")
+        parts = read_parts(full_text)
+        if len(parts) == 1:
+            print("★ 動筆前請用 Read 一次讀完 %s（%.1f KB，零截斷；加 --stdout 可強制印終端）。" % (rel_p, kb))
+        else:
+            # 2026/11/30：該讀的內容整段印、不截（人物卡、近況、知情表「誰不知道」）→ 大場簡報會超過 Read 單次上限；
+            # 不刪資料，改成在段落交界處分段，終端直接給每段的 offset／limit。每一段都要讀完才能動筆。
+            print("★★★ 簡報 %.1f KB 超過 Read 單次上限 %d KB → 分 %d 段讀，每段都要讀完才能動筆：" % (kb, READ_MAX_BYTES // 1024, len(parts)))
+            for k, (off, lim) in enumerate(parts, 1):
+                print("     第 %d 段：Read %s offset=%d limit=%d" % (k, rel_p, off, lim))
     else:
         real_stdout.write(full_text)
 
@@ -225,13 +244,13 @@ def _run_brief(a, summary_lines):
         body = re.sub(r"\n## 待選[^\n]*\n.*?(?=\n## )", "\n", body, flags=re.S)
         m_w = re.search(r"\n## 等玩家決定[^\n]*\n(.*)$", body, re.S)
         if m_w:
-            kept_w = [l for l in m_w.group(1).split("\n") if l.startswith("@停")][:2]
+            kept_w = [l for l in m_w.group(1).split("\n") if l.startswith("@停")]  # @停＝一定要停下來問玩家 → 全部印（原只取前 2 條）
             cnt_w = sum(1 for l in m_w.group(1).split("\n") if l.startswith("- "))
             rep_w = "\n## 等玩家決定（摘要，全文見 --last）\n" + "\n".join(kept_w) + (f"\n（尚有 {cnt_w} 項待議項目）" if cnt_w else "")
             body = body[:m_w.start()] + rep_w
-        # 常駐限制單行超長時適度裁切，並略去搬檔註記行，保留重點
+        # 略去搬檔註記行（「> ★」）；常駐限制＝寫什麼都要守 → 整行印（原截 180）
         body = "\n".join(
-            gm.clip(l, 180) if l.startswith("- 【") else l
+            l
             for l in body.split("\n")
             if not l.startswith("> ★")
         )
@@ -546,7 +565,7 @@ def _run_brief(a, summary_lines):
         m = re.search(r"^## 一、.*?\n(.*?)^## 二", now, re.M | re.S)
         if m and ("Idalie" in cast):
             for l in m.group(1).strip().split("\n"):
-                print(gm.clip(l, 240))
+                print(l)  # 11_now〈一〉整行（原截 240）
         cast_set = set(cast)
         for line in section_of(now, "二、這陣子").split("\n"):
             hm = re.match(r"^- \*\*(.+?)\*\*", line)
@@ -555,14 +574,14 @@ def _run_brief(a, summary_lines):
             rname = hm.group(1).strip()
             rcanon = gm.canon_name(rname)
             if rcanon in cast_set or any(c == rname or (len(c) >= 2 and c in rname) for c in cast) or "想做的" in rname:
-                print(gm.clip(line, 200))
+                print(line)  # 11_now〈二〉整行（原截 200＝38 列被切；人物卡寫「這一場怎麼反應看這裡」）
         sec("在場的人：最近知情（最近 4 回合提到他們的片段）")
         kn_lines = [l for l in section_of(now, "三、最近知情").split("\n") if l.startswith("- **#")][:4]
         for line in kn_lines:
             tag = line.split("：", 1)[0]
             frs = [f for f in line.split("｜") if any(c in f or (c == "Idalie" and "Ida" in f) for c in cast) or "Ellery" in f]
             if frs:
-                print(gm.clip(tag + "：" + "｜".join(f.split("：", 1)[-1] if f.startswith("- **#") else f for f in frs), 200))
+                print(tag + "：" + "｜".join(f.split("：", 1)[-1] if f.startswith("- **#") else f for f in frs))  # 原截 200
         sec("在場的人：長期知情表（主視角：%s｜所有在場人的盲區＋未公開私密列）" % a.pov)
         pov_name = gm.canon_name(a.pov)
         pov_blind, other_blind, cast_rows = [], [], []
@@ -584,25 +603,38 @@ def _run_brief(a, summary_lines):
             is_pov_blind = any(k in c_unk for k in pov_keys)
             touches_cast = any(k in line for k in all_cast_keys)
             if is_pov_blind and touches_cast:
-                pov_blind.append(gm.clip(line, 260))
+                pov_blind.append(line)
                 continue
             other_keys = [k for k in all_cast_keys if k not in pov_keys]
             if any(k in c_unk for k in other_keys):
-                other_blind.append(gm.clip(line, 260))
+                other_blind.append(line)
                 continue
             # 已無盲區或全校皆知之舊年列不重複傾倒，只留仍在場相關且仍有盲區的私密列
             if not no_blind_left and "全校" not in c_know and any(k in line for k in other_keys):
-                cast_rows.append(gm.clip(line, 260))
+                cast_rows.append(line)
+        def _know_row(row):
+            # 2026/11/30：原本整列截 180 字＝從尾巴切，切掉的正好是「誰不知道」（15/69 列整欄看不到）。
+            # 改成：事實、誰知道可以縮，「誰不知道」整欄照印。
+            cs = row.split("|")
+            if len(cs) < 4:
+                return row
+            return "| %s | 知道：%s | ★不知道：%s |" % (gm.clip(cs[1].strip(), 90), gm.clip(cs[2].strip(), 70), cs[3].strip())
+
+        def _know_block(rows, cap):
+            for row in rows[:cap]:
+                print(_know_row(row))
+            if len(rows) > cap:  # 不默默丟：沒印全文的也列出事實名稱，要用就 q.py 查
+                print("  （另有 %d 列只列名稱，要用先 q.py 查：%s）" % (
+                    len(rows) - cap, "；".join(gm.clip(r.split("|")[1].strip(), 30) for r in rows[cap:])))
+
         if pov_blind:
             print("【POV 護欄｜%s 不知道（玩家看過也不能露口風）】" % pov_name)
-            for row in pov_blind[:6]:
-                print(gm.clip(row, 180))
+            _know_block(pov_blind, 8)
         if other_blind:
             print("【同場其他人不知道（別讓他們脫口講出或假裝知道）】")
-            for row in other_blind[:6]:
-                print(gm.clip(row, 180))
-        for row in cast_rows[:2]:
-            print(gm.clip(row, 180))
+            _know_block(other_blind, 8)
+        if cast_rows:
+            _know_block(cast_rows, 2)
         sec("在場的人：人物卡與稱呼（02_registry｜自動換算 %d–%d 學年年級）" % (gm.YEAR_START, gm.YEAR_START + 1))
         def _grade_hint(line):
             m_en = re.search(r"(19[89]\d)\s*入學", line)
@@ -664,7 +696,8 @@ def _run_brief(a, summary_lines):
                 for k in m_keys:
                     if len(k) >= 2 and (k == label or k in label):
                         if got_m.get(k, 0) < 1:
-                            print(gm.clip(line, 300) + _grade_hint(line))
+                            # 不在〈〇、人物卡〉的人（Julian、Cordelia、真澄、Aurélien…）這列就是他的人物卡 → 整列印（原截 300，真澄 1989 字只剩 15%）
+                            print(line + _grade_hint(line))
                             got_m[k] = 1
                         break
         # 配角條列格式（- ★**Lisa Turpin**：… 或 〇之三／九 名冊裡的 Agnes／Lupin 等）
@@ -681,7 +714,7 @@ def _run_brief(a, summary_lines):
                 ):
                     if got.get(c, 0) < 2:
                         got[c] = got.get(c, 0) + 1
-                        print(gm.clip(line, 280) + _grade_hint(line))  # 340→280：讓位給〈〇、人物卡〉整列（6 人大場仍 < 45 KB）
+                        print(line + _grade_hint(line))  # 配角條列＝只有條列卡的配角（Lisa 等）的人物卡 → 整列印（原截 340）
                     break
         # L617：依在場人自動載入〈〇之四、人設語氣與對象切換表〉，寫前直接對照身分×年紀×說話對象
         if voice_sec:
@@ -747,7 +780,7 @@ def _run_brief(a, summary_lines):
             tag = line[2:].split("：", 1)[0]
             for f in line.split("｜"):
                 if any(c in f or (c == "Idalie" and "Ida" in f) for c in cast if c != "Ellery"):
-                    hits.append("%s｜%s" % (gm.clip(tag, 20), gm.clip(f.split("：", 1)[-1] if f.startswith("- ") else f, 100)))
+                    hits.append("%s｜%s" % (gm.clip(tag, 20), f.split("：", 1)[-1] if f.startswith("- ") else f))  # 玩家回饋整句印（原截 100）
         for h in hits[:3]:
             print("- " + h)
         topics = suggest_topics(pools_t, pdelta, cur_mode, cast, pov_name)

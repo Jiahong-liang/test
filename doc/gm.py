@@ -574,6 +574,13 @@ def clip(s, n):
     return s if len(s) <= n else s[:n] + "…"
 
 
+def capped(items, n):
+    """只列前 n 條，多的不默默丟：最後補一行「另有 K 條」（2026/11/30）。"""
+    if len(items) <= n:
+        return items
+    return items[:n] + ["（另有 %d 條同類沒列，修完重跑會出現）" % (len(items) - n)]
+
+
 # ---------- 角色別名正規化（單一來源：brief / save / check_draft / check_consistency 共用）----------
 PERSON_ALIAS = {
     "Ida": "Idalie", "她": "Idalie",
