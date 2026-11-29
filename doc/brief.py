@@ -612,6 +612,9 @@ def _run_brief(a, summary_lines):
         adult_keys = {"麥教授", "McGonagall", "Flitwick", "Snape", "Lupin", "海格", "Hagrid", "鄧不利多", "Dumbledore",
                       "媽", "Cordelia", "爸", "Julian", "Molly", "Arthur", "Pince", "Pomfrey", "Sprout"}
         want_adult_row = bool(set(card_keys) & adult_keys)
+        # 〈〇、人物卡〉〈〇之二〉〈〇之三〉的列整列印（「事實（不能違反）」「他也會」「聲音」欄在 300 字後，截掉＝看不到）；
+        # 只有 --lore 展開的一～七長背景表才截 300。簡報超過 7.5 KB 本來就自動寫進 _pending/brief.md，不會被終端截斷。
+        core_rows = set(core_card_text.split("\n"))
         printed_labels = set()
         for line in scan_tbl.split("\n"):
             hm = re.match(r"^\| ★*\*\*?(.+?)\*\*?\s*\|", line)
@@ -620,13 +623,14 @@ def _run_brief(a, summary_lines):
             label = hm.group(1).strip()
             if label in NON_PERSON or label in ("人", "叫 →", "欄"):
                 continue
+            shown = line if line in core_rows else gm.clip(line, 300)
             if label == "大人":
                 if want_adult_row:
-                    print(gm.clip(line, 320))
+                    print(shown)
                     printed_labels.add("大人")
                 continue
             if any((len(k) >= 2 and (k == label or k in label or label in k)) for k in card_keys):
-                print(gm.clip(line, 300) + _grade_hint(line))
+                print(shown + _grade_hint(line))
                 printed_labels.add(label)
         # 若有主要配角在 〇、人物卡 沒有列（如家族／歐陸／代理行角色：Astoria, Hélène, Edmund, Sam, Graham, Linda, Solène, 真澄, Aurélien, Odile, Hollis, Garnier, Pipeau 等），補印其在 一～七 的核心列（限長 300 字）
         missing_cards = [c for c in cast if c not in ("Ellery", "Idalie") and not any(
@@ -663,7 +667,7 @@ def _run_brief(a, summary_lines):
                 ):
                     if got.get(c, 0) < 2:
                         got[c] = got.get(c, 0) + 1
-                        print(gm.clip(line, 340) + _grade_hint(line))
+                        print(gm.clip(line, 280) + _grade_hint(line))  # 340→280：讓位給〈〇、人物卡〉整列（6 人大場仍 < 45 KB）
                     break
         # L617：依在場人自動載入〈〇之四、人設語氣與對象切換表〉，寫前直接對照身分×年紀×說話對象
         if voice_sec:
