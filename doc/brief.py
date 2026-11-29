@@ -29,6 +29,7 @@ WATCH_TERM = ["Lisa", "Roz", "Fred", "Anthony", "Michael", "Terry", "Ernie", "Ha
 WATCH_SUMMER = ["Roz", "Julian|爸", "Cordelia|媽", "Ernie", "Harry", "Ron", "Hermione", "Daphne", "Tracey",
                 "Astoria", "真澄", "Aurélien", "Solène", "Hélène", "Edmund", "Graham", "Linda", "Sam",
                 "Pipeau", "Odile", "Wood", "Brioche"]
+READ_MAX_BYTES = 45 * 1024  # Read 單次讀得完的安全上限（test_engine 6 人大場同一數字）
 AUTO_FILE_BYTES = 7500  # 超過此大小自動寫入 doc/_pending/brief.md，防終端中間截斷（Read 單次上限 46KB）
 
 
@@ -183,6 +184,19 @@ def main():
             print(sl)
         print("★ 完整人物卡／知情盲區／語氣切換／語感範本／規則摘錄已存至：%s" % rel_p)
         print("★ 動筆前請直接用 Read 一次讀完 %s（零截斷；加 --stdout 可強制印終端）。" % rel_p)
+        nbytes = len(full_text.encode("utf-8"))
+        if nbytes > READ_MAX_BYTES:
+            # 2026/11/30：簡報超過 Read 單次上限 → 不能假裝一次讀得完；當場給分段行號，事後照 check_consistency 瘦身
+            lines_ = full_text.split("\n")
+            acc, cut = 0, len(lines_)
+            for i, l in enumerate(lines_):
+                acc += len(l.encode("utf-8")) + 1
+                if acc > READ_MAX_BYTES * 0.9:
+                    cut = i
+                    break
+            print("★★★ 簡報 %.1f KB 超過 Read 單次上限 %d KB：這次分兩段讀，不准只讀一段就動筆 →" % (nbytes / 1024.0, READ_MAX_BYTES // 1024))
+            print("     Read %s offset=1 limit=%d；再 Read offset=%d 讀到結尾（共 %d 行）" % (rel_p, cut, cut + 1, len(lines_)))
+            print("     事後：跑 check_consistency 看〈人物卡〉列長 WARN，照提示把長的搬去 02 長表；不准把人物卡截斷加回去")
     else:
         real_stdout.write(full_text)
 

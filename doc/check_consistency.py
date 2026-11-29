@@ -234,6 +234,25 @@ def check_lines():
         warn(f"{name} 沒有登記（不在 gm.HOT、不是 cold／log／recap／archive）→ 還在改的檔加進 gm.HOT，只查的搬進 cold/；不然 q.py 搜不到、檢查也不會跑")
 
 
+CARD_ROW_MAX = 750  # 〈〇、人物卡〉單列上限（字）；brief.py 整列印，太長會把 6 人大場簡報撐過 Read 單次 45 KB
+
+
+def check_card_rows():
+    """2026/11/30 玩家：「人物卡加長後失敗會怎麼處理、確認機制會運作」。
+    brief.py 把〈〇、人物卡〉整列印（不截斷）→ 這裡是存檔／重開必跑的那道關：列太長就 WARN 並給改法。"""
+    reg = "\n".join(read("02_registry.md"))
+    m = re.search(r"^## 〇、人物卡.*?$(.*?)^## ", reg, re.M | re.S)
+    if not m:
+        warn("02_registry 找不到〈〇、人物卡〉→ brief.py 印不出人物卡，查標題有沒有被改")
+        return
+    for line in m.group(1).split("\n"):
+        hm = re.match(r"^\| ★*\*\*?(.+?)\*\*?\s*\|", line)
+        if hm and len(line) > CARD_ROW_MAX:
+            warn(f"02〈〇、人物卡〉「{hm.group(1)}」那列 {len(line)} 字 > {CARD_ROW_MAX}（brief.py 整列印，太長會把大場簡報撐過 Read 單次 45 KB）"
+                 f"→ 改法：不是每場都要看的（背景、出處、舊例）搬去 02 該人物的長表（如〈二〉〈設定〉，q.py 查得到），"
+                 f"「事實（不能違反）」欄留著；不准把 brief.py 的截斷加回去")
+
+
 # ---------- 6. 最後存檔一致 ----------
 def check_saved_turn():
     text = "\n".join(read("04_state.md"))
@@ -462,6 +481,7 @@ def main():
     seeds = check_seeds()
     check_ledger_refs(valid)
     check_lines()
+    check_card_rows()
     check_calendar(valid, seeds)
     check_saved_turn()
     check_pending()
