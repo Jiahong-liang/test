@@ -960,7 +960,10 @@ def test_12_reaction_lint():
         head, body = c.split("\n---\n", 1)
         meta = dict(re.findall(r"^(\w+):\s*(.*)$", head, re.M))
         out = [x for x in check_draft.judgment_check(body) if x.startswith("[反應模式] 同一場")]
-        if meta["expect"] == "flag":
+        if meta["expect"] == "flag" and meta["cat"] == "反應：行":
+            out = [x for x in check_draft.judgment_check(body) if x.startswith("[反應模式]") and "同一場" not in x]
+            good = any(meta["who"] in x for x in out)
+        elif meta["expect"] == "flag":
             good = any(f"{meta['who']}「{meta['cat']}」" in x for x in out)
         else:
             good = not out
@@ -968,9 +971,9 @@ def test_12_reaction_lint():
     # 已查「反應：」行
     d = "### #999 ｜ 9/17（五）劍橋\n\nIdalie 停一下。\n\n已查：規則已注入\n反應：Idalie｜被 Garnier 搶先｜站在樓梯間｜想見他｜回招→講具體的事→回招\n"
     jr = [x for x in check_draft.judgment_check(d) if x.startswith("[反應模式]")]
-    check(any("同一類反應用了兩次以上：回招" in x for x in jr), "已查「反應：」類型重複 → 列出", str(jr))
+    check(any("行類型重複：回招" in x for x in jr), "已查「反應：」類型重複 → 列出", str(jr))
     d2 = "### #999 ｜ 9/17（五）劍橋\n\nIdalie 說她加班到很晚。\n\n已查：規則已注入\n"
-    check(any("缺「反應：」行" in x for x in check_draft.judgment_check(d2)), "有 Ida 的回合「已查」缺「反應：」行 → 列出")
+    check(any("缺這些人的「反應：」行：Idalie" in x for x in check_draft.judgment_check(d2)), "有 Ida 的回合「已查」缺「反應：」行 → 列出")
     d3 = d2 + "反應：Idalie｜被搶先｜站在樓梯間｜想見他｜直接答→講具體的事\n"
     check(not [x for x in check_draft.judgment_check(d3) if x.startswith("[反應模式]")], "「反應：」寫齊、類型不重複 → 不列")
     d4 = d2 + "反應：Idalie｜被搶先｜站在樓梯間｜想見他｜發呆→直接答\n"
