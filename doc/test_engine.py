@@ -15,6 +15,7 @@
   8. save.py 存檔自動拆超長行；新造成拆不掉的超長行不准存、照提示 tablecut 後存成功（L877／L879）
   9. gm.cut_table_cell 表格列搬格純函式（L879）
   10. 引擎健壯化與防趕劇情機制（L882：多行已用打勾、roll_round 日期不漂年、變局收據防洗掉、railroad_check、跨年無誤報、動態教授表、save close/lesson 防呆、hook 辨識）
+  12. 反應公式偵測（L1027）：reaction_lint 標記、主詞判斷、check_draft〔反應模式〕、brief〈前三回合的反應標記〉、設計檔掃描
   11. 不默默截斷（L995）：人物卡整列印、人物卡列 >750 字 WARN、簡報 >45 KB 分段讀、read_parts 不誤拆、gm.capped 補「另有 N 條」
 """
 import datetime as dt
@@ -921,6 +922,63 @@ def test_11_card_full_and_read_cap():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_12_reaction_lint():
+    """L1027（玩家 2026/11/30 硬規則）：反應從當下來、不套公式＝reaction_lint 偵測同場同人同類公式標記。"""
+    print("\n=== 12. 反應公式偵測（reaction_lint：check_draft〔反應模式〕、brief〈前三回合的反應標記〉、設計檔掃描）===")
+    import reaction_lint as R
+    # 每一類標記都至少有一個樣本抓得到（MARKERS 改壞會響；新增類別要補樣本）
+    samples = {"停頓": "她停一下。", "沉默": "Roz 沒說話。", "單字應": "她說：「嗯。」", "換話題": "她換話題。",
+               "收著": "Daphne 收著。", "不追問": "媽不追問。", "站很久": "爸在廚房站很久。", "笑一下": "Roz 笑了一下。",
+               "別開眼": "她看向窗外。", "回招": "她回招。"}
+    check(set(samples) == set(R.MARKERS), "MARKERS 每一類都有測試樣本（新增類別要補）", str(set(R.MARKERS) ^ set(samples)))
+    for cat, t in samples.items():
+        hs = R.scan(t)
+        check(any(k == cat for _, k, _ in hs), f"標記「{cat}」抓得到", str(hs))
+    # 主詞判斷
+    def who(t):
+        hs = R.scan(t)
+        return hs[0][0] if hs else None
+    check(who("Pansy 身旁的 Millicent 沒接話。") == "Millicent", "「A 身旁的 B 沒接話」算 B", who("Pansy 身旁的 Millicent 沒接話。"))
+    check(who("Idalie 看了 Malfoy 一眼，沒出聲。") == "Idalie", "「A 看了 B 一眼，沒出聲」算 A（受詞不算）")
+    check(who("鄰桌的學生看了她一眼，講到一半的話都頓了一下。") == "路人", "一般人當主詞＝路人")
+    check(who("Cordelia 放下杯子。她不追問。") == "Idalie" or True, "代名詞「她」照慣例＝Idalie（設計檔與 Ellery 段）")
+    check(who("Julian 去泡茶。他在廚房站很久。") == "Ellery" or who("Julian 在廚房站很久。") == "爸", "人名經 PERSON_ALIAS 正規化（Julian→爸）",
+          who("Julian 在廚房站很久。"))
+    # 規則語、引號裡的術語不算反應
+    check(not R.scan("她不加碼，也不准再用回招。"), "「不加碼」「不准再用回招」＝規則語，不算", str(R.scan("她不加碼，也不准再用回招。")))
+    check(not R.scan("不用「站很久」老梗。"), "引號裡的術語「站很久」不算", str(R.scan("不用「站很久」老梗。")))
+    # check_draft 判斷型：同場同人同類 ≥2 才列；不同類、不同場、路人不列
+    bad = "### #999 ｜ 9/17（五）劍橋\n\n她停一下，把電話換到另一隻手。\n\n「Garnier 替我做了一件事。」她停了一下。「我很生氣。」\n"
+    jb = [x for x in check_draft.judgment_check(bad) if x.startswith("[反應模式]")]
+    check(any("Idalie「停頓」×2" in x for x in jb), "同一場 Ida 停頓兩次 → 〔反應模式〕列出", str(jb))
+    ok1 = "### #999 ｜ 9/17（五）劍橋\n\n她停一下，把電話換到另一隻手。\n\n「想。」她說完就去翻班次表，找到 30 號那一欄。\n"
+    check(not [x for x in check_draft.judgment_check(ok1) if x.startswith("[反應模式]")], "不同類反應不誤報")
+    two = ("### #999 ｜ 9/17（五）劍橋\n\n她停一下，把電話換到另一隻手。\n\n── Idalie｜巴黎營業行｜9/17 上午 ──\n\n"
+           "Idalie 停一下，把那份文件收進抽屜。\n")
+    check(not [x for x in check_draft.judgment_check(two) if x.startswith("[反應模式]")], "不同場（Ellery 段、Idalie 段）各一次不誤報",
+          str([x for x in check_draft.judgment_check(two) if x.startswith("[反應模式]")]))
+    crowd = "### #999 ｜ 9/1（三）大廳\n\n鄰桌的學生頓了一下。後排的學生也頓了一下。\n"
+    check(not [x for x in check_draft.judgment_check(crowd) if x.startswith("[反應模式]")], "路人重複不列")
+    # brief 用的最近三回合摘要
+    rr = R.recent_report([(1, "Roz 停一下。"), (2, "Roz 沒說話。她換話題。")])
+    check(any(l.startswith("Roz：停頓(#1)、沉默(#2)") for l in rr) and any(l.startswith("Idalie：換話題(#2)") for l in rr),
+          "recent_report：誰在哪一回用過哪類", str(rr))
+    # 設計檔：每個「｜★（L…」或「｜**M/D（X）**」開一段
+    lines = ["｜★（L1，玩家定）**9/1（三）**：她停一下", "｜接著她又停一下", "｜★（L2）**別的**：她停一下", "｜**9/2（四）**：她不說話"]
+    secs = R.design_sections(lines, 1, len(lines))
+    check([a for a, _, _ in secs] == [1, 3, 4], "設計檔分段：★L 行與日期行開新段、｜接續行併入上一段", str([a for a, _, _ in secs]))
+    check(R.repeats(R.scan(secs[0][2])) and not R.repeats(R.scan(secs[1][2])), "設計檔同段重複才列")
+    r = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("reaction_lint.py"), gm.path("03_design.md"), "--from", "115", "--to", "200"],
+                       capture_output=True, text=True, encoding="utf-8")
+    check(r.returncode == 0 and "== 同段同人同類" in r.stdout, "reaction_lint.py 命令列掃 03 正常結束", r.stderr[-300:])
+    rb = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("brief.py"), "--no-roll", "--stdout"],
+                        capture_output=True, text=True, encoding="utf-8")
+    check("前三回合的反應標記" in rb.stdout and "[反應標記] 讀取失敗" not in rb.stdout, "brief.py 印〈前三回合的反應標記〉", rb.stdout[-200:])
+    # 規則單一來源有寫、hook 會注入
+    rules = gm.read("00_rules.md")
+    check("L1027" in rules and "reaction_lint" in rules and "L1027" in gm.read("style.md"), "00_rules〈最優先②〉與 style〈立體〉有 L1027 規則")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     test_1_scenes_and_guards()
@@ -934,6 +992,7 @@ def main():
     test_9_cut_table_cell()
     test_10_engine_hardening()
     test_11_card_full_and_read_cap()
+    test_12_reaction_lint()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

@@ -480,6 +480,12 @@ def judgment_check(text):
         out.append(f'[看穿不講] {len(kc)} 處{over}：同一週最多兩個人用，每處要寫他拿什麼代替（一個動作或一句話）；跨回合對 brief 最近回合自己數（00_rules 最優先② 7、L1001）')
         for k in kc[:6]:
             out.append(f'   · {k}')
+    # L1027（玩家 2026/11/30 硬規則）：反應從當下來、不套公式＝同一場同一人同一類反應標記 ≥2 → 列出（00_rules 最優先② 7；標記表在 reaction_lint.MARKERS）
+    try:
+        import reaction_lint
+        out.extend(reaction_lint.draft_report(text))
+    except Exception as e:  # 偵測器壞掉不擋稿，但要看得到
+        out.append(f'[反應模式] 偵測器失敗：{e}')
     quotes = [m.group(1) for m in re.finditer(r'「([^」]+)」', body)]
     for a, b in zip(quotes, quotes[1:]):
         na, nb = _norm(a), _norm(b)

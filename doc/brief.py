@@ -504,6 +504,14 @@ def _run_brief(a, summary_lines):
     sec("前三回合的骨架（開場、視角、收尾、地點至少兩項不同）")
     for n, head, i, j in rs[-3:]:
         print(gm.clip(head, 160))
+    # L1027：最近三回合誰用過哪類反應標記（停頓、沉默、「嗯。」、換話題…）→ 同一人這回換別類（00_rules 最優先② 7）
+    try:
+        import reaction_lint
+        _rl = reaction_lint.recent_report([(n, "\n".join(lines[i + 1:j]).split("▶待選")[0]) for n, head, i, j in rs[-3:]])
+        sec("前三回合的反應標記（同一人這回換別類，L1027）")
+        print("\n".join(_rl) if _rl else "（無）")
+    except Exception as e:
+        print("[反應標記] 讀取失敗：%s" % e)
 
     cast = list(dict.fromkeys(gm.canon_name(x) for x in a.cast.split(",") if x.strip()))
     if near or overdue:
