@@ -12,7 +12,7 @@ WEEK = "一二三四五六日"
 # 沒登記的 .md 會被 check_consistency 抓出來（unregistered_docs）。
 HOT = ["04_state.md", "10_calendar.md", "11_now.md", "12_seeds.md", "09_ledger.md",
        "02_registry.md", "01_world.md", "03_design.md", "07_pools.md", "style.md", "00_rules.md",
-       "cold/postwar_agenda.md"]  # ★L876：戰後議程討論時常改，q.py 熱檔一起搜
+       "cold/postwar_agenda.md", "cold/postwar_threads.md", "cold/postwar_letters.md"]  # ★L876：戰後議程討論時常改，q.py 熱檔一起搜｜★L1062：線索總表每條 L 都改、信件定稿要搜得到
 
 # ---------- 學年與 log（★L877：從檔名自動推，換年級不用改程式）----------
 # 換年級＝新建 doc/05_log_y{N}.md（先空著也可以），下面全部跟著變：CUR_LOG＝最大的 N、LIVE＝最後兩年、

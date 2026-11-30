@@ -220,6 +220,34 @@ def main():
         real_stdout.write(full_text)
 
 
+
+def postwar_day(today, near):
+    """★L1062：戰後（1998/5/2 起）逐日定案散在 03 日期行與 cold/postwar_threads.md，10_calendar 只放硬提醒。
+    演到某一天時把「今天、明天」在 03／threads 的定案行號列出來（只列行號＋開頭，GM 照行號 Read 全文），
+    並在近期排程提到 cold/postwar_letters.md 時提醒照全文給。"""
+    if today < dt.date(1998, 5, 2):
+        return
+    days = [today, today + dt.timedelta(days=1)]
+    hits = []
+    for name in ("03_design.md", "cold/postwar_threads.md"):
+        if not gm.exists(name):
+            continue
+        for ln, line in enumerate(gm.read(name).split("\n"), 1):
+            for d in days:
+                if re.search(r"(?<![\d/])%d/%d（" % (d.month, d.day), line):
+                    hits.append((name, ln, d, line.strip()))
+                    break
+    sec("戰後當日定案（★L1062：今天＋明天在 03／threads 提到的行；動筆前照行號 Read 全文）")
+    if not hits:
+        print("（沒有找到 %s、%s 的日期行）" % (gm.fmt(days[0]), gm.fmt(days[1])))
+    for name, ln, d, line in hits[:40]:
+        print("- %s:%d [%s] %s" % (name, ln, gm.fmt(d), gm.clip(line, 80)))
+    if len(hits) > 40:
+        print("（另有 %d 行，用 q.py 搜日期）" % (len(hits) - 40))
+    if any("cold/postwar_letters.md" in (c["text"] + c["refs"]) for c in near):
+        print("★近期排程用到 cold/postwar_letters.md＝信照定稿全文給（玩家定，L1059）：動筆前 Read 整檔。")
+
+
 def _run_brief(a, summary_lines):
     state = gm.read("04_state.md")
     cur_mode = gm.mode(state)
@@ -413,6 +441,8 @@ def _run_brief(a, summary_lines):
             recent_cal_rounds.add(rnum)
     if len(recent_cal_rounds) >= 2:
         print("★節奏留白提醒：最近三回合有 %d 回都在消必演排程 → 這回合可放心留半場給排程外的小插曲／即興日常（別讓硬節點過期即可）。" % len(recent_cal_rounds))
+    postwar_day(today, near)
+
 
     if a.refs:
         rows, sd = gm.ledger_rows(), gm.seeds()

@@ -99,7 +99,7 @@ def _load_names():
         pass
     try:  # 02 人物卡、路人名冊的拉丁字母名（中文粗體多半是欄位名，不收）
         reg = gm.read("02_registry.md")
-        for m in re.finditer(r"^(?:- |\| )★*\*\*([A-Z][A-Za-zéèêëïîôçàÉ'’\-]+)", reg, re.M):
+        for m in re.finditer(r"^(?:- |\| )★*\*\*([A-ZÉÈÊÀÇ][A-Za-zéèêëïîôçàÉ'’\-]+)", reg, re.M):
             names.add(m.group(1))
     except Exception:
         pass
@@ -113,8 +113,8 @@ _NAMES, _FEMALE, _SURNAMES = _load_names()
 _TOKEN_RE = re.compile(
     "|".join(map(re.escape, sorted(_KIN, key=len, reverse=True))) + "|" +
     "|".join(map(re.escape, sorted(_GENERIC, key=len, reverse=True))) + "|" +
-    r"(?<![A-Za-z])(?:" + "|".join(map(re.escape, [n for n in _NAMES if re.match(r"[A-Za-z]", n)])) + r")(?![A-Za-z])|" +
-    "|".join(map(re.escape, [n for n in _NAMES if not re.match(r"[A-Za-z]", n)])) + "|她|他|我")
+    r"(?<![A-Za-z])(?:" + "|".join(map(re.escape, [n for n in _NAMES if re.match(r"[A-Za-zÉÈÊÀÇ]", n)])) + r")(?![A-Za-zéèêëïîôçà])|" +
+    "|".join(map(re.escape, [n for n in _NAMES if not re.match(r"[A-Za-zÉÈÊÀÇ]", n)])) + "|她|他|我")
 _TITLE_RE = re.compile(r"\s*(先生|太太|夫人|小姐)")
 _PRON = ("她", "他")
 
