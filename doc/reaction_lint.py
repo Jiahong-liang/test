@@ -562,10 +562,11 @@ def save_gate(text):
         return ["[反應模式] 沒有「已查」段：核心的人（%s）要在「已查」寫「反應：」行" % "、".join(core)]
     errs = [x for x in check_reaction_lines(text, core) if x.startswith("[反應模式]")]
     blk = _yicha_block(text) or ""
-    skips = re.findall(r"(?m)^\s*[-*•]?\s*反應略過[：:](.+)$", blk)
+    skips = {(canon(m.group(1).strip()), m.group(2).strip())  # 名字照 canon（寫 Julian、Ida 也對得上 爸、Idalie）
+             for m in re.finditer(r"(?m)^\s*[-*•]?\s*反應略過[：:]\s*([^「\n]+?)\s*「([^」\n]+)」", blk)}
     for sc in _scenes(text):
         for w, k, n, _ in repeats(scan(prep(sc["body"]), _scene_pov(sc), prepped=True)):
-            if not any(w in sk and k in sk for sk in skips):
+            if (w, k) not in skips:
                 errs.append(f"[反應模式] 同一場 {w}「{k}」×{n}：改成別類，或「已查」寫「反應略過：{w}「{k}」：為什麼這次是對的」")
     return errs
 

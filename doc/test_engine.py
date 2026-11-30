@@ -1005,6 +1005,8 @@ def test_12_reaction_lint():
     check(any("缺這些人" in x for x in R.save_gate(g0)) and any("Idalie「停頓」×2" in x for x in R.save_gate(g0)), "save_gate：缺行＋同場重複 → 擋", str(R.save_gate(g0)))
     g1 = g0 + "反應：Idalie｜剛到、拎著包、想走｜直接答→用行動回答\n反應略過：Idalie「停頓」：兩次都是在等門開\n"
     check(R.save_gate(g1) == [], "save_gate：反應：行寫齊＋反應略過有理由 → 放行", str(R.save_gate(g1)))
+    g2 = "### #9 ｜ 9/17\n\n我爸停了一下。我爸又停了一下。\n\n已查：x\n反應略過：Julian「停頓」：兩次都在等水開\n"
+    check(R.save_gate(g2) == [], "save_gate：反應略過寫原名 Julian 也對得上「爸」", str(R.save_gate(g2)))
     check(R.save_gate("### #9 ｜ 9/17\n\nIdalie 走過來。「走。」她說。\n") != [], "save_gate：有核心的人卻沒有「已查」→ 擋")
     hr = [(k, "### #%d ｜ 9/1\n\nIdalie 停了一下。Idalie 低頭撥了撥茶匙。\n" % k) for k in range(1, 6)]
     hot, new = R.health_report(hr)
