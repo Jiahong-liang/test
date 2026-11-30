@@ -72,6 +72,8 @@ _KIN = {"我媽": "媽", "我爸": "爸", "他媽": "@他媽", "他爸": "@他�
 _FEMALE_EXTRA = {"Idalie", "Ida", "媽", "Roz", "Tonks", "Yvonne", "Nolwenn", "真澄", "Cordelia", "Daphne", "Tracey", "Astoria"}
 # 非人主詞（白霜、雨勢、鐘……）：標記前最後一個子句沒有人、卻有這些＝主詞不是人；只有地點（「家裡安靜了一下」）也是
 _ENV_RE = re.compile(r"玻璃|白霜|霜|雨勢|雨聲|下雨|風|雪|聲音|鐘|茶壺|火車|潮水|音樂|歌聲|電話|鈴聲|空氣|燈光|陽光|月光|光線|天色|蠟燭|水壺")
+# 只看子句開頭的主詞位置（可帶「外面的／玻璃上的」）；「握著電話停了一下」的電話是受詞，不算
+_ENV_HEAD = re.compile(r"^\s*(?:[^，。「」]{0,4}的)?(?:" + _ENV_RE.pattern + r")")
 _PLACES = {"家裡", "客廳", "屋裡", "店裡", "走廊", "大廳", "教室", "房間", "外面", "樓上", "樓下", "車廂", "餐桌", "全場"}
 _GENERIC_F = {"女人", "女孩"}
 
@@ -277,7 +279,7 @@ def _subject(before, ctx, last_who, strict=False):
             return None
         if idx == len(clauses) - 1:
             core = re.sub(r"[「」『』…\s]|[又也都才就還卻跟著]", "", cl)
-            if _ENV_RE.search(cl) or core in _PLACES:
+            if _ENV_HEAD.match(cl) or core in _PLACES:
                 return "?"
     return last_who
 
@@ -311,9 +313,10 @@ def _quote_speaker(seg, qs, qe, ctx, last_who):
 
 
 def _analyze(text, pov):
-    """單一分析器：回傳 (hits=[(人, 類別, 片段)], talk=Counter(說話者→對白句數))。scan、core_cast 共用。"""
+    """單一分析器：回傳 (hits=[(人, 類別, 片段)], talk=Counter(說話者→對白句數), acts=Counter(子句主詞→次數))。
+    scan、core_cast 共用。"""
     ctx = _Ctx(pov)
-    hits, talk = [], Counter()
+    hits, talk, acts = [], Counter(), Counter()
     last_who = "?"
     for seg in _SENT_SPLIT.split(text):
         if not seg.strip():
@@ -362,11 +365,15 @@ def _analyze(text, pov):
             s0 = max(0, m.start() - 18)
             hits.append((who, cat, seg[s0:m.end() + 8].strip()))
         note_until(len(seg))
+        for off, cl in _clauses(_mask_quotes(seg)):
+            w = _pick(cl, ctx, off)
+            if w and w not in ("?", "路人"):
+                acts[w] += 1
         sub = _pick(_CLAUSE_SPLIT.split(seg)[0], ctx) or _pick(seg, ctx)
         if sub and sub != "?":
             ctx.note(sub)  # 上一句的主詞最後記＝下一句「她／他」優先指它
             last_who = sub
-    return hits, talk
+    return hits, talk, acts
 
 
 def scan(text, pov="design", prepped=False):
@@ -451,13 +458,18 @@ def check_reaction_lines(text, core=()):
 
 
 def core_cast(text, cur_mode=None):
-    """要寫「反應：」行的核心的人：正文（不含待選、已查）裡出現的 Idalie＋講了兩句以上對白的人，最多 3 個（說話者跟 scan 同一套分析器）。"""
+    """要寫「反應：」行的核心的人：Idalie（有她的視角段、或她講話、或她當主詞做事；只被提到不算）＋講了兩句以上對白的人，
+    最多 3 個（說話者跟 scan 同一套分析器）。"""
     core = []
-    if re.search(r"Idalie|Ida(?![a-z])", prep(text)):
-        core.append("Idalie")
-    talk = Counter()
+    talk, acts, ida_pov = Counter(), Counter(), False
     for sc in _scenes(text, cur_mode):
-        talk.update(_analyze(prep(sc["body"]), _scene_pov(sc))[1])
+        pv = _scene_pov(sc)
+        ida_pov = ida_pov or pv == "Idalie"
+        _, t, a = _analyze(prep(sc["body"]), pv)
+        talk.update(t)
+        acts.update(a)
+    if ida_pov or talk["Idalie"] or acts["Idalie"]:
+        core.append("Idalie")
     for w, n in talk.most_common():
         if n >= 2 and w not in core and w not in ("Ellery", "?", "路人"):
             core.append(w)
