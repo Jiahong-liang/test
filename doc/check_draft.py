@@ -470,6 +470,16 @@ def judgment_check(text):
     narr = re.sub(r'「[^」]*」', '', body)
     for k in re.finditer(r'不是[^。！？\n]{1,25}[，。]\s*(?:是|而是)[^。」\n]{0,15}', narr):
         out.append(f'[不是X是Y] 旁白禁對比句（style〈一〉8）… {k.group(0)}')
+    # L1001（玩家 2026/11/30 硬規則）：「看穿不講」限量＝同一週最多兩個人用、每處要寫拿什麼代替（00_rules 最優先② 7）
+    kc = [k.group(0) for k in re.finditer(
+        r'(?:看得出|看出來|看出|看穿|看懂|猜到|猜得到|聽出來|聽得出)[^。！？\n」]{0,24}?'
+        r'(?:沒有問|沒問|不問|沒追問|不追問|沒說破|不說破|沒講破|不講破|沒戳破|不戳破|沒點破|不點破|'
+        r'什麼都沒說|什麼都不說|什麼都沒問|一句都沒問)', narr)]
+    if kc:
+        over = '（超量：同一回合已超過兩處）' if len(kc) > 2 else ''
+        out.append(f'[看穿不講] {len(kc)} 處{over}：同一週最多兩個人用，每處要寫他拿什麼代替（一個動作或一句話）；跨回合對 brief 最近回合自己數（00_rules 最優先② 7、L1001）')
+        for k in kc[:6]:
+            out.append(f'   · {k}')
     quotes = [m.group(1) for m in re.finditer(r'「([^」]+)」', body)]
     for a, b in zip(quotes, quotes[1:]):
         na, nb = _norm(a), _norm(b)

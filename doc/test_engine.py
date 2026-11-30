@@ -188,6 +188,12 @@ def test_3_historical_samples():
     check(len(check_draft.prose_metrics(by_n[667])) >= 5, "負樣本 #667 必抓長句／長段結構超標")
     check(any("早飯" in x for x in check_draft.guard(by_n[664])), "負樣本 #664 必抓中國用語「早飯」")
 
+    # L1001：「看穿不講」限量偵測
+    _kc = check_draft.judgment_check("### #999 ｜ t\n\nDaphne 看得出來，沒問。真澄猜到了，什麼都沒說。Garnier 看懂了，不追問。\n")
+    check(any(x.startswith("[看穿不講] 3 處（超量") for x in _kc), "「看穿不講」同回合 3 處 → 標超量（L1001）", str(_kc[:3]))
+    _kc0 = check_draft.judgment_check("### #999 ｜ t\n\n他看得出來，把杯子推過去。「你要不要喝水？」\n")
+    check(not any(x.startswith("[看穿不講]") for x in _kc0), "「看穿不講」沒命中時不誤報", str(_kc0[:3]))
+
 
 def test_4_brief_contract():
     print("\n=== 4. brief.py 容量、防截斷與角色覆蓋契約 ===")
