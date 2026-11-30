@@ -548,7 +548,8 @@ def judgment_check(text):
              'Peeves', 'Megan', 'Julian', 'Cordelia', '真澄', 'Aurélien', 'Hélène', 'Edmund', 'Graham', 'Linda',
              'Sam', 'Solène', 'Pipeau', 'Odile', 'Garnier', 'Hollis', 'Wood', 'Cho', 'Agnes', 'Farley', 'Mirabel',
              'Narcissa', 'Lucius', 'Nora', 'Beatrice', 'Bea', 'Toby', 'Callum', 'Felix', 'Imogen', 'Honoria',
-             'Bryony', 'Glenys', 'Hector', 'Zacharias', 'Roger', 'Katie', 'Stephen', 'Seamus', 'Dean', 'Lavender', 'Parvati']
+             'Bryony', 'Glenys', 'Hector', 'Zacharias', 'Roger', 'Katie', 'Stephen', 'Seamus', 'Dean', 'Lavender', 'Parvati',
+             'Idalie', 'Ida', 'Tonks', 'Kingsley', 'Thibault', 'Yvonne', 'Nolwenn', 'Proudfoot', 'Teddy']
     cast = []
     for para in body.split('\n'):
         if '「' in para:
@@ -557,7 +558,7 @@ def judgment_check(text):
                     cast.append(n)
     if cast:
         out.append('[人物清單] 這回合有台詞段落提到的人：' + '、'.join(cast) +
-                   '（「已查」每個真的開口的人寫一句：今天手上在做什麼／跟誰有關係／這次跟 Ellery 是哪一種；跟最近三回合同一種反應就換。★他今天有沒有空、願不願意？是不是剛好在、剛好幫忙、剛好替他擋——最近幾回合也這樣就讓他撲空、拒絕、在忙自己的事（style〈四〉撲空、不太順）')
+                   '（「已查」每個有戲的人寫一行「反應：名字｜剛遇到什麼｜手上在做什麼｜這一刻想要什麼｜類型→類型」（L1027；類型同一行不重複、跟最近出場用過的換）；配角另寫跟誰有關係／這次跟 Ellery 是哪一種。★他今天有沒有空、願不願意？是不是剛好在、剛好幫忙、剛好替他擋——最近幾回合也這樣就讓他撲空、拒絕、在忙自己的事（style〈四〉撲空、不太順）')
     mem = []
     for sent in re.split(r'(?<=[。？！」])', body):
         if re.search(r'記得|想起|記不得|那天|那時候|一年級|以前', sent) and len(mem) < 12:

@@ -923,61 +923,84 @@ def test_11_card_full_and_read_cap():
 
 
 def test_12_reaction_lint():
-    """L1027（玩家 2026/11/30 硬規則）：反應從當下來、不套公式＝reaction_lint 偵測同場同人同類公式標記。"""
-    print("\n=== 12. 反應公式偵測（reaction_lint：check_draft〔反應模式〕、brief〈前三回合的反應標記〉、設計檔掃描）===")
+    """L1027（玩家 2026/11/30 硬規則）：反應從當下來、不套公式＝reaction_lint 偵測同場同人同類公式標記＋已查「反應：」行。"""
+    print("\n=== 12. 反應公式偵測（reaction_lint：check_draft〔反應模式〕、brief〈反應標記〉、設計檔掃描、對抗案例）===")
     import reaction_lint as R
     # 每一類標記都至少有一個樣本抓得到（MARKERS 改壞會響；新增類別要補樣本）
-    samples = {"停頓": "她停一下。", "沉默": "Roz 沒說話。", "單字應": "她說：「嗯。」", "換話題": "她換話題。",
-               "收著": "Daphne 收著。", "不追問": "媽不追問。", "站很久": "爸在廚房站很久。", "笑一下": "Roz 笑了一下。",
-               "別開眼": "她看向窗外。", "回招": "她回招。"}
+    samples = {"停頓": "她停一下。", "沉默": "Roz 沒說話。", "單字應": "「嗯。」她說。", "換話題": "她換話題。",
+               "收著": "Daphne 收著不講。", "不追問": "媽不追問。", "站很久": "爸在廚房站很久。", "笑一下": "Roz 笑了一下。",
+               "別開眼": "她看向窗外。", "回招": "她回招。", "壓低聲音": "Michael 壓低聲音。", "皺眉": "Roz 皺眉。",
+               "嘆氣": "爸嘆了口氣。", "抓頭": "Terry 抓了抓後腦勺。"}
     check(set(samples) == set(R.MARKERS), "MARKERS 每一類都有測試樣本（新增類別要補）", str(set(R.MARKERS) ^ set(samples)))
     for cat, t in samples.items():
         hs = R.scan(t)
         check(any(k == cat for _, k, _ in hs), f"標記「{cat}」抓得到", str(hs))
-    # 主詞判斷
-    def who(t):
-        hs = R.scan(t)
-        return hs[0][0] if hs else None
-    check(who("Pansy 身旁的 Millicent 沒接話。") == "Millicent", "「A 身旁的 B 沒接話」算 B", who("Pansy 身旁的 Millicent 沒接話。"))
+
+    def who(t, pov="design"):
+        hs = R.scan(t, pov)
+        return hs[-1][0] if hs else None
+    check(who("Pansy 身旁的 Millicent 沒接話。") == "Millicent", "「A 身旁的 B 沒接話」算 B")
     check(who("Idalie 看了 Malfoy 一眼，沒出聲。") == "Idalie", "「A 看了 B 一眼，沒出聲」算 A（受詞不算）")
-    check(who("鄰桌的學生看了她一眼，講到一半的話都頓了一下。") == "路人", "一般人當主詞＝路人")
-    check(who("Cordelia 放下杯子。她不追問。") == "Idalie" or True, "代名詞「她」照慣例＝Idalie（設計檔與 Ellery 段）")
-    check(who("Julian 去泡茶。他在廚房站很久。") == "Ellery" or who("Julian 在廚房站很久。") == "爸", "人名經 PERSON_ALIAS 正規化（Julian→爸）",
-          who("Julian 在廚房站很久。"))
-    # 規則語、引號裡的術語不算反應
-    check(not R.scan("她不加碼，也不准再用回招。"), "「不加碼」「不准再用回招」＝規則語，不算", str(R.scan("她不加碼，也不准再用回招。")))
-    check(not R.scan("不用「站很久」老梗。"), "引號裡的術語「站很久」不算", str(R.scan("不用「站很久」老梗。")))
-    # check_draft 判斷型：同場同人同類 ≥2 才列；不同類、不同場、路人不列
-    bad = "### #999 ｜ 9/17（五）劍橋\n\n她停一下，把電話換到另一隻手。\n\n「Garnier 替我做了一件事。」她停了一下。「我很生氣。」\n"
-    jb = [x for x in check_draft.judgment_check(bad) if x.startswith("[反應模式]")]
-    check(any("Idalie「停頓」×2" in x for x in jb), "同一場 Ida 停頓兩次 → 〔反應模式〕列出", str(jb))
-    ok1 = "### #999 ｜ 9/17（五）劍橋\n\n她停一下，把電話換到另一隻手。\n\n「想。」她說完就去翻班次表，找到 30 號那一欄。\n"
-    check(not [x for x in check_draft.judgment_check(ok1) if x.startswith("[反應模式]")], "不同類反應不誤報")
-    two = ("### #999 ｜ 9/17（五）劍橋\n\n她停一下，把電話換到另一隻手。\n\n── Idalie｜巴黎營業行｜9/17 上午 ──\n\n"
-           "Idalie 停一下，把那份文件收進抽屜。\n")
-    check(not [x for x in check_draft.judgment_check(two) if x.startswith("[反應模式]")], "不同場（Ellery 段、Idalie 段）各一次不誤報",
-          str([x for x in check_draft.judgment_check(two) if x.startswith("[反應模式]")]))
-    crowd = "### #999 ｜ 9/1（三）大廳\n\n鄰桌的學生頓了一下。後排的學生也頓了一下。\n"
-    check(not [x for x in check_draft.judgment_check(crowd) if x.startswith("[反應模式]")], "路人重複不列")
-    # brief 用的最近三回合摘要
-    rr = R.recent_report([(1, "Roz 停一下。"), (2, "Roz 沒說話。她換話題。")])
+    check(who("鄰桌的學生看了她一眼，講到一半的話都頓了一下。") in ("路人", "?") and who("大家都在笑，鄰桌的學生頓了一下。") == "路人", "一般人當主詞＝路人（不算到 Ida 頭上）")
+    check(who("Julian 在廚房站很久。") == "爸", "人名經 PERSON_ALIAS 正規化（Julian→爸）", who("Julian 在廚房站很久。"))
+    check(who("我只說在法國。她爸點點頭，沒有再問。", "Ellery") == "Aurélien", "Ellery 段「她爸」＝Aurélien")
+    check(who("真澄拉平領口。她停了一下。", "Idalie") == "真澄", "「她」先找最近兩句的女生（真澄）", who("真澄拉平領口。她停了一下。", "Idalie"))
+    check(who("Lupin 扶住書。他手指頓了一下。", "Ellery") == "Lupin", "Ellery 第一人稱段的「他」不是 Ellery")
+    check(who("玻璃上的白霜停住了。") == "?", "環境物件當主詞＝?（不沿用上一句的人）", who("玻璃上的白霜停住了。"))
+    # 規則語、引號裡的對白與術語、書信、實體保管、打破沉默不算反應
+    for t in ["她不加碼，也不准再用回招。", "不用「站很久」老梗。", "不寫「安靜→嗯→換話題」。", "刪原「我知道」＝回招。",
+              "「我在月台站了很久。」Roz 說。", "爸先打破沉默。", "媽把同意書放進抽屜先收著。"]:
+        check(not [h for h in R.scan(t, "Ellery") if h[0] not in ("?", "路人")], f"不算反應：{t}", str(R.scan(t, "Ellery")))
+    check(not R.scan(R.prep("> 照片我先收著。\n"), "Ellery", prepped=True), "書信行（>）不掃")
+    # 對抗案例（test_reaction_cases.txt；agy 出題＋之後補的）
+    src = open(gm.path("test_reaction_cases.txt"), encoding="utf-8").read()
+    cases = re.findall(r"```case\n(.*?)```", src, re.S)
+    check(len(cases) >= 16, f"對抗案例至少 16 例（實際 {len(cases)}）")
+    for c in cases:
+        head, body = c.split("\n---\n", 1)
+        meta = dict(re.findall(r"^(\w+):\s*(.*)$", head, re.M))
+        out = [x for x in check_draft.judgment_check(body) if x.startswith("[反應模式] 同一場")]
+        if meta["expect"] == "flag":
+            good = any(f"{meta['who']}「{meta['cat']}」" in x for x in out)
+        else:
+            good = not out
+        check(good, f"對抗案例〔{meta['name']}〕{meta['expect']}", " / ".join(out)[:200])
+    # 已查「反應：」行
+    d = "### #999 ｜ 9/17（五）劍橋\n\nIdalie 停一下。\n\n已查：規則已注入\n反應：Idalie｜被 Garnier 搶先｜站在樓梯間｜想見他｜回招→講具體的事→回招\n"
+    jr = [x for x in check_draft.judgment_check(d) if x.startswith("[反應模式]")]
+    check(any("同一類反應用了兩次以上：回招" in x for x in jr), "已查「反應：」類型重複 → 列出", str(jr))
+    d2 = "### #999 ｜ 9/17（五）劍橋\n\nIdalie 說她加班到很晚。\n\n已查：規則已注入\n"
+    check(any("缺「反應：」行" in x for x in check_draft.judgment_check(d2)), "有 Ida 的回合「已查」缺「反應：」行 → 列出")
+    d3 = d2 + "反應：Idalie｜被搶先｜站在樓梯間｜想見他｜直接答→講具體的事\n"
+    check(not [x for x in check_draft.judgment_check(d3) if x.startswith("[反應模式]")], "「反應：」寫齊、類型不重複 → 不列")
+    d4 = d2 + "反應：Idalie｜被搶先｜站在樓梯間｜想見他｜發呆→直接答\n"
+    check(any("不在反應類型表" in x for x in check_draft.judgment_check(d4)), "類型不在表裡 → 列出")
+    # 反應類型表＝style〈立體〉同一份
+    st = gm.read("style.md")
+    check(all(t in st for t in R.TYPES), "reaction_lint.TYPES 每一類都寫在 style〈立體〉反應類型表", str([t for t in R.TYPES if t not in st]))
+    # brief 用的最近三回合摘要、--cast 往回找
+    rr = R.recent_report([(1, "Roz 停一下。"), (2, "Roz 沒說話。Idalie 換話題。")])
     check(any(l.startswith("Roz：停頓(#1)、沉默(#2)") for l in rr) and any(l.startswith("Idalie：換話題(#2)") for l in rr),
           "recent_report：誰在哪一回用過哪類", str(rr))
-    # 設計檔：每個「｜★（L…」或「｜**M/D（X）**」開一段
-    lines = ["｜★（L1，玩家定）**9/1（三）**：她停一下", "｜接著她又停一下", "｜★（L2）**別的**：她停一下", "｜**9/2（四）**：她不說話"]
+    rc = R.recent_by_cast([(1, "真澄停一下。"), (2, "Roz 沒說話。"), (3, "Roz 笑了一下。")], ["真澄", "Roz"])
+    check(rc == ["真澄：#1 停頓", "Roz：#3 笑一下；#2 沉默"], "recent_by_cast：在場人往回找最近兩次（不限前三回合）", str(rc))
+    # 設計檔分段：標題、★L 行、日期行（含 ②**10/6、不帶星期）開新段
+    lines = ["｜★（L1，玩家定）**9/1（三）**：她停一下", "｜接著她又停一下", "｜②**10/6（三）她倒下**：她停一下",
+             "｜**9/6 逐段**：她不說話", "## 新標題", "｜她停一下"]
     secs = R.design_sections(lines, 1, len(lines))
-    check([a for a, _, _ in secs] == [1, 3, 4], "設計檔分段：★L 行與日期行開新段、｜接續行併入上一段", str([a for a, _, _ in secs]))
+    check([a for a, _, _ in secs] == [1, 3, 4, 5], "設計檔分段：★L、②**日期、**日期（不帶星期）、## 標題都開新段", str([a for a, _, _ in secs]))
     check(R.repeats(R.scan(secs[0][2])) and not R.repeats(R.scan(secs[1][2])), "設計檔同段重複才列")
+    check(R.chain_len("她說「甲」→ 他說「乙」→ 她說「丙」→ 他說「丁」→ 她說「戊」") == 5 and R.chain_len("事實→事實→「一句」") == 1,
+          "反應鏈長度：→ 連續含台詞的步數")
     r = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("reaction_lint.py"), gm.path("03_design.md"), "--from", "115", "--to", "200"],
                        capture_output=True, text=True, encoding="utf-8")
     check(r.returncode == 0 and "== 同段同人同類" in r.stdout, "reaction_lint.py 命令列掃 03 正常結束", r.stderr[-300:])
-    rb = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("brief.py"), "--no-roll", "--stdout"],
+    rb = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("brief.py"), "--no-roll", "--stdout", "--cast", "Idalie,Roz"],
                         capture_output=True, text=True, encoding="utf-8")
-    check("前三回合的反應標記" in rb.stdout and "[反應標記] 讀取失敗" not in rb.stdout, "brief.py 印〈前三回合的反應標記〉", rb.stdout[-200:])
-    # 規則單一來源有寫、hook 會注入
+    check("前三回合的反應標記" in rb.stdout and "讀取失敗" not in rb.stdout and "L1027" in rb.stdout,
+          "brief.py 印〈前三回合的反應標記〉與每回合提醒裡的 L1027", rb.stdout[-200:])
     rules = gm.read("00_rules.md")
     check("L1027" in rules and "reaction_lint" in rules and "L1027" in gm.read("style.md"), "00_rules〈最優先②〉與 style〈立體〉有 L1027 規則")
-
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
