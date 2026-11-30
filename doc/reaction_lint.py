@@ -5,7 +5,8 @@
 本檔只抓線索，判斷交給人：
   · check_draft.py 判斷型〔反應模式〕：①同一場、同一人、同一類公式標記 ≥2 ②「已查」的「反應：」行（核心的人缺行、類型重複、不在表裡）
   · check_draft.py〔看穿不講〕用本檔 KANCHUAN_RE（同一份詞表）
-  · brief.py〈前三回合的反應標記〉＋ --cast 在場人最近兩次出場（正文標記＋當回「已查」反應：行的類型）
+  · save.py 守門（save_gate）：反應：行缺／錯、或同場同人同類 ≥2 沒寫「反應略過：」→ 不准存
+  · brief.py〈反應標記〉：在場人（沒給 --cast＝Idalie）最近兩次出場（正文標記＋「已查」反應：行的類型）＋近 20 回合偏食與詞表沒收的反覆短句（health_report）
   · 單獨跑＝掃設計檔（03 等）：同段同人同類＋預寫反應鏈（→ 連著好幾步都是台詞）
       python -X utf8 -I doc/reaction_lint.py doc/03_design.md --from 115 --to 1380 [--stats]
 維護：
@@ -45,6 +46,7 @@ MARKERS = OrderedDict([
     ("皺眉", r"皺眉|皺起眉|皺著眉|皺了皺眉"),
     ("嘆氣", r"嘆了口氣|嘆了一口氣|嘆氣|吐了一口氣|呼出一口氣"),
     ("抓頭", r"抓了抓後腦勺|抓抓頭|抓了抓頭|搔了搔頭|摸摸後腦勺"),
+    ("點頭", r"點點頭|點了點頭|點了一下頭|點頭|應了一聲"),  # 體檢（health_report）抓到 #659–#678 有 7 回出現
 ])
 _MARK_RE = re.compile("|".join("(?P<c%d>%s)" % (i, p) for i, p in enumerate(MARKERS.values())))
 _CATS = list(MARKERS.keys())
@@ -66,7 +68,7 @@ _TYPE_ALIAS = {"具體事": "講具體的事", "具體的事": "講具體的事"
 _STOP = {"The", "GM", "MD", "de", "女士", "L", "C", "A", "I", "OK"}
 _ANIMALS = {"Brioche", "Cassis", "Madeleine", "Pudding", "Hedwig", "Crookshanks", "Scabbers", "Errol", "Fang", "Trevor",
             "Pigwidgeon", "Hermes", "Norbert", "Buckbeak", "Mrs. Norris"}
-_GENERIC = ["學生", "男人", "女人", "男孩", "女孩", "老人", "小孩", "人群", "大家", "全場", "全桌", "路人", "客人", "老闆",
+_GENERIC = ["學生", "小精靈", "家庭小精靈", "男人", "女人", "男孩", "女孩", "老人", "小孩", "人群", "大家", "全場", "全桌", "路人", "客人", "老闆",
             "店員", "服務生", "侍者", "同事", "下屬", "職員", "她們", "他們", "我們", "你們", "兩個人", "兩人", "大人們"]
 _KIN = {"我媽": "媽", "我爸": "爸", "他媽": "@他媽", "他爸": "@他爸", "你媽": "?", "你爸": "?", "她爸": "@她爸", "她媽": "@她媽"}
 _FEMALE_EXTRA = {"Idalie", "Ida", "媽", "Roz", "Tonks", "Yvonne", "Nolwenn", "真澄", "Cordelia", "Daphne", "Tracey", "Astoria"}
@@ -490,24 +492,23 @@ def draft_report(text, cur_mode=None):
     return out
 
 
+_ROUND_CACHE = {}
+
+
 def _scan_round(t):
+    if t in _ROUND_CACHE:
+        return _ROUND_CACHE[t]
+    _ROUND_CACHE[t] = _scan_round_raw(t)
+    return _ROUND_CACHE[t]
+
+
+def _scan_round_raw(t):
     hits = []
     for sc in _scenes(t):
         hits += scan(prep(sc["body"]), _scene_pov(sc), prepped=True)
     for who, tags, _ in reaction_lines(t):  # 當回「已查」反應：行的類型也算（回招、開玩笑這種正文抓不到的）
         hits += [(who, "已查:" + tg, "") for tg in tags if tg in TYPES]
     return hits
-
-
-def recent_report(round_texts):
-    """brief〈前三回合的反應標記〉：round_texts＝[(回合號, 正文)]；回傳一行行文字。"""
-    seen = OrderedDict()
-    for n, t in round_texts:
-        for w, k, _ in _scan_round(t):
-            if w in ("?", "路人"):
-                continue
-            seen.setdefault(w, OrderedDict()).setdefault(k, n)
-    return ["%s：%s" % (w, "、".join("%s(#%d)" % (k, n) for k, n in ks.items())) for w, ks in seen.items()]
 
 
 def recent_by_cast(round_texts, cast, back=2):
@@ -524,6 +525,49 @@ def recent_by_cast(round_texts, cast, back=2):
         if got:
             lines.append("%s：%s" % (who, "；".join(got)))
     return lines
+
+
+def health_report(round_texts, min_n=4, share=0.3):
+    """brief 體檢（乙）：最近 N 回合每人最常用的那一類占他全部標記 ≥share 且 ≥min_n 次 → 標出；
+    再找正文裡反覆出現、MARKERS 沒收的短句（≥4 回合都有）＝可能的新套版，給 GM 判斷要不要加進 MARKERS。"""
+    per = {}
+    for _, t in round_texts:
+        for w, k, _ in _scan_round(t):
+            if w not in ("?", "路人"):
+                per.setdefault(w, Counter())[k] += 1
+    out = []
+    for w, c in per.items():
+        k, n = c.most_common(1)[0]
+        tot = sum(c.values())
+        if n >= min_n and n / tot >= share:
+            out.append("%s「%s」%d/%d（%d%%）" % (w, k, n, tot, round(100 * n / tot)))
+    seen = Counter()
+    for _, t in round_texts:
+        body = _mask_quotes(prep(t))
+        cls = set()
+        for cl in re.split(r"[，。！？；、\n]", body):
+            cl = _TOKEN_RE.sub("", cl).strip(" 　…「」")
+            if 3 <= len(cl) <= 8 and re.fullmatch(r"[一-鿿]+", cl) and not _MARK_RE.search(cl):
+                cls.add(cl)
+        seen.update(cls)
+    new = [f"「{c}」×{n}回" for c, n in seen.most_common(5) if n >= 4]
+    return out, new
+
+
+def save_gate(text):
+    """save.py 存檔守門（甲）：「反應：」行有錯（核心的人缺行、少欄位、類型重複或不在表）一律不准存；
+    同場同人同類標記 ≥2 也不准存，除非「已查」寫「反應略過：名字「類別」：為什麼這次是對的」。"""
+    core = core_cast(text)
+    if _yicha_block(text) is None and core:
+        return ["[反應模式] 沒有「已查」段：核心的人（%s）要在「已查」寫「反應：」行" % "、".join(core)]
+    errs = [x for x in check_reaction_lines(text, core) if x.startswith("[反應模式]")]
+    blk = _yicha_block(text) or ""
+    skips = re.findall(r"(?m)^\s*[-*•]?\s*反應略過[：:](.+)$", blk)
+    for sc in _scenes(text):
+        for w, k, n, _ in repeats(scan(prep(sc["body"]), _scene_pov(sc), prepped=True)):
+            if not any(w in sk and k in sk for sk in skips):
+                errs.append(f"[反應模式] 同一場 {w}「{k}」×{n}：改成別類，或「已查」寫「反應略過：{w}「{k}」：為什麼這次是對的」")
+    return errs
 
 
 # ---------- 設計檔掃描 ----------

@@ -15,7 +15,7 @@
   8. save.py 存檔自動拆超長行；新造成拆不掉的超長行不准存、照提示 tablecut 後存成功（L877／L879）
   9. gm.cut_table_cell 表格列搬格純函式（L879）
   10. 引擎健壯化與防趕劇情機制（L882：多行已用打勾、roll_round 日期不漂年、變局收據防洗掉、railroad_check、跨年無誤報、動態教授表、save close/lesson 防呆、hook 辨識）
-  12. 反應公式偵測（L1027）：reaction_lint 標記、主詞判斷、check_draft〔反應模式〕、brief〈前三回合的反應標記〉、設計檔掃描
+  12. 反應公式偵測（L1027）：reaction_lint 標記、主詞判斷、check_draft〔反應模式〕、save 守門、brief〈反應標記〉偏食體檢、設計檔掃描
   11. 不默默截斷（L995）：人物卡整列印、人物卡列 >750 字 WARN、簡報 >45 KB 分段讀、read_parts 不誤拆、gm.capped 補「另有 N 條」
 """
 import datetime as dt
@@ -654,6 +654,19 @@ def test_8_save_autofix():
         snap = lambda: {f: open(os.path.join(root, f), "rb").read() for f in ("03_design.md", "02_registry.md", "09_ledger.md", gm.CUR_LOG)}  # noqa: E731
         before = snap()
 
+        # 8-0 反應守門（L1027 甲）：Ida 有戲、「已查」沒寫反應：行 → 不准存、一個檔都沒動
+        dg = os.path.join(tmp, "g.md")
+        open(dg, "w", encoding="utf-8").write(
+            "### #%d ｜ %d/%d（%s）深夜・測試（守門）\n▶玩家選：1\n\nIdalie 停了一下。「走吧。」她說。\n\nIdalie 又停了一下。「快點。」她說。\n\n"
+            "▶待選（#%d 結尾）：\n1. 測試\n\n已查：無意外\n" % (n_new, d.month, d.day, gm.WEEK[d.weekday()], n_new))
+        open(delta, "w", encoding="utf-8").write("state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()]) + audit)
+        rg = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "save.py"), dg, delta],
+                            capture_output=True, text=True, encoding="utf-8", cwd=tmp)
+        og = rg.stdout + rg.stderr
+        check(rg.returncode != 0 and "反應守門不過" in og and "缺這些人的「反應：」行：Idalie" in og and "Idalie「停頓」×2" in og
+              and "Traceback" not in og, "存檔守門：缺反應：行＋同場重複停頓 → save.py 不准存", og[-400:])
+        check(snap() == before, "守門擋下時一個檔都沒動")
+
         # 8a 第一次：表格列、帳本列都被接到超長 → 不准存、一個檔都沒寫、錯誤訊息直接給改法
         open(delta, "w", encoding="utf-8").write(head_part + ("- 09_ledger.md | %s => ｜帳本列接長%s\n" % (l_key, "字" * L) if l_key else "") + audit)
         r1 = save()
@@ -932,7 +945,7 @@ def test_12_reaction_lint():
     samples = {"停頓": "她停一下。", "沉默": "Roz 沒說話。", "單字應": "「嗯。」她說。", "換話題": "她換話題。",
                "收著": "Daphne 收著不講。", "不追問": "媽不追問。", "站很久": "爸在廚房站很久。", "笑一下": "Roz 笑了一下。",
                "別開眼": "她看向窗外。", "回招": "她回招。", "壓低聲音": "Michael 壓低聲音。", "皺眉": "Roz 皺眉。",
-               "嘆氣": "爸嘆了口氣。", "抓頭": "Terry 抓了抓後腦勺。"}
+               "嘆氣": "爸嘆了口氣。", "抓頭": "Terry 抓了抓後腦勺。", "點頭": "Roz 點了點頭。"}
     check(set(samples) == set(R.MARKERS), "MARKERS 每一類都有測試樣本（新增類別要補）", str(set(R.MARKERS) ^ set(samples)))
     for cat, t in samples.items():
         hs = R.scan(t)
@@ -985,18 +998,21 @@ def test_12_reaction_lint():
     check(not reaction_lint_kc("我看得出這張紙條沒問題。") and reaction_lint_kc("她看得出來，沒問。"), "〔看穿不講〕共用 KANCHUAN_RE，「沒問題」不算")
     # brief 讀回：整回合（含已查）→ 已查反應：行的類型、雙胞胎原名
     rt = [(5, "### #5 ｜ 9/17\n\nFred 笑了一下。\n\n▶待選\n1. 走\n\n已查：x\n反應：Idalie｜累｜回招\n")]
-    rr2 = R.recent_report(rt)
-    check(any(l.startswith("Idalie：已查:回招(#5)") for l in rr2) and any(l.startswith("Fred：笑一下(#5)") for l in rr2),
-          "recent_report 讀回「已查」反應：行類型、雙胞胎不合體", str(rr2))
     check(R.recent_by_cast(rt, ["Fred", "George", "Ida", "Idalie"]) == ["Fred：#5 笑一下", "Idalie：#5 已查:回招"],
           "recent_by_cast：原名 Fred 找得到、Ida／Idalie 去重", str(R.recent_by_cast(rt, ["Fred", "George", "Ida", "Idalie"])))
+    # 甲：save_gate（存檔守門）；乙：health_report（偏食＋詞表沒收的反覆短句）
+    g0 = "### #9 ｜ 9/17\n\nIdalie 停了一下。「走。」她說。Idalie 又停了一下。「快。」她說。\n\n▶待選\n1. x\n\n已查：x\n"
+    check(any("缺這些人" in x for x in R.save_gate(g0)) and any("Idalie「停頓」×2" in x for x in R.save_gate(g0)), "save_gate：缺行＋同場重複 → 擋", str(R.save_gate(g0)))
+    g1 = g0 + "反應：Idalie｜剛到、拎著包、想走｜直接答→用行動回答\n反應略過：Idalie「停頓」：兩次都是在等門開\n"
+    check(R.save_gate(g1) == [], "save_gate：反應：行寫齊＋反應略過有理由 → 放行", str(R.save_gate(g1)))
+    check(R.save_gate("### #9 ｜ 9/17\n\nIdalie 走過來。「走。」她說。\n") != [], "save_gate：有核心的人卻沒有「已查」→ 擋")
+    hr = [(k, "### #%d ｜ 9/1\n\nIdalie 停了一下。Idalie 低頭撥了撥茶匙。\n" % k) for k in range(1, 6)]
+    hot, new = R.health_report(hr)
+    check(any(x.startswith("Idalie「停頓」5/5") for x in hot) and any("低頭撥了撥茶匙" in x for x in new), "health_report：偏食＋新反覆短句", str((hot, new)))
     # 反應類型表＝style〈立體〉同一份
     st = gm.read("style.md")
     check(all(t in st for t in R.TYPES), "reaction_lint.TYPES 每一類都寫在 style〈立體〉反應類型表", str([t for t in R.TYPES if t not in st]))
-    # brief 用的最近三回合摘要、--cast 往回找
-    rr = R.recent_report([(1, "Roz 停一下。"), (2, "Roz 沒說話。Idalie 換話題。")])
-    check(any(l.startswith("Roz：停頓(#1)、沉默(#2)") for l in rr) and any(l.startswith("Idalie：換話題(#2)") for l in rr),
-          "recent_report：誰在哪一回用過哪類", str(rr))
+    # brief〈反應標記〉：在場人往回找
     rc = R.recent_by_cast([(1, "真澄停一下。"), (2, "Roz 沒說話。"), (3, "Roz 笑了一下。")], ["真澄", "Roz"])
     check(rc == ["真澄：#1 停頓", "Roz：#3 笑一下；#2 沉默"], "recent_by_cast：在場人往回找最近兩次（不限前三回合）", str(rc))
     # 設計檔分段：標題、★L 行、日期行（含 ②**10/6、不帶星期）開新段
@@ -1012,8 +1028,8 @@ def test_12_reaction_lint():
     check(r.returncode == 0 and "== 同段同人同類" in r.stdout, "reaction_lint.py 命令列掃 03 正常結束", r.stderr[-300:])
     rb = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("brief.py"), "--no-roll", "--stdout", "--cast", "Idalie,Roz"],
                         capture_output=True, text=True, encoding="utf-8")
-    check("前三回合的反應標記" in rb.stdout and "讀取失敗" not in rb.stdout and "L1027" in rb.stdout,
-          "brief.py 印〈前三回合的反應標記〉與每回合提醒裡的 L1027", rb.stdout[-200:])
+    check("反應標記（同一人這回換別類" in rb.stdout and "最近兩次出場：" in rb.stdout and "讀取失敗" not in rb.stdout and "L1027" in rb.stdout,
+          "brief.py 印〈反應標記〉與每回合提醒裡的 L1027", rb.stdout[-200:])
     rules = gm.read("00_rules.md")
     check("L1027" in rules and "reaction_lint" in rules and "L1027" in gm.read("style.md"), "00_rules〈最優先②〉與 style〈立體〉有 L1027 規則")
 

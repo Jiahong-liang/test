@@ -330,6 +330,12 @@ def main():
         for subj, kw in SUBJECTS.items():
             if n in hd_of and re.search(kw, title) and subj not in les:
                 raise SystemExit("#%d 標題提到「%s」→ delta 要寫 lesson: %s=這堂講到哪（沒上課就寫 %s=無）" % (n, subj, subj, subj))
+    # ★L1027 甲：反應不套公式＝存檔守門（「反應：」行缺／錯、同場同人同類標記 ≥2 沒寫「反應略過：」→ 不准存）
+    import reaction_lint
+    for tag, n, text, d in groups:
+        bad = reaction_lint.save_gate(text)
+        if bad:
+            raise SystemExit("#%d 反應守門不過（00_rules 最優先② 7）：\n" % n + "\n".join(bad))
     fs = Files()
     msgs = []
 
