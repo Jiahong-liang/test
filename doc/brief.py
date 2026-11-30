@@ -507,12 +507,13 @@ def _run_brief(a, summary_lines):
     # L1027：最近三回合誰用過哪類反應標記（停頓、沉默、「嗯。」、換話題…）→ 同一人這回換別類（00_rules 最優先② 7）
     try:
         import reaction_lint
-        _rl = reaction_lint.recent_report([(n, "\n".join(lines[i + 1:j]).split("▶待選")[0]) for n, head, i, j in rs[-3:]])
+        # 傳整回合：正文由 reaction_lint.prep 自己切，「已查」的反應：行要讀回來
+        _rl = reaction_lint.recent_report([(n, "\n".join(lines[i + 1:j])) for n, head, i, j in rs[-3:]])
         sec("前三回合的反應標記（同一人這回換別類，L1027）")
         print("\n".join(_rl) if _rl else "（無）")
-        _cast = [gm.canon_name(x) for x in a.cast.split(",") if x.strip()]
+        _cast = [x.strip() for x in a.cast.split(",") if x.strip()]  # 原名交給 reaction_lint.canon（雙胞胎不合體）
         if _cast:
-            _rc = reaction_lint.recent_by_cast([(n, "\n".join(lines[i + 1:j]).split("▶待選")[0]) for n, head, i, j in rs[-25:]], _cast)
+            _rc = reaction_lint.recent_by_cast([(n, "\n".join(lines[i + 1:j])) for n, head, i, j in rs[-25:]], _cast)
             print("在場人最近兩次出場：" + ("｜".join(_rc) if _rc else "（無標記）"))
     except Exception as e:
         print("[反應標記] 讀取失敗：%s" % e)

@@ -53,7 +53,7 @@ _DESIGN_STRICT = {"收著", "不追問"}  # 設計檔裡沒寫主詞的「不點
 # 「看穿不講」（L1001）：check_draft〔看穿不講〕共用這一份
 KANCHUAN_RE = re.compile(
     r"(?:看得出|看出來|看出|看穿|看懂|猜到|猜得到|聽出來|聽得出)[^。！？\n」]{0,24}?"
-    r"(?:沒有問|沒問|不問|沒追問|不追問|沒說破|不說破|沒講破|不講破|沒戳破|不戳破|沒點破|不點破|"
+    r"(?:沒有問|(?:沒問|不問)(?![題到完過了起清])|沒追問|不追問|沒說破|不說破|沒講破|不講破|沒戳破|不戳破|沒點破|不點破|"
     r"什麼都沒說|什麼都不說|什麼都沒問|一句都沒問)")
 
 # 反應類型表（style〈立體〉同一份；「已查」反應：行用這些詞）
@@ -70,9 +70,10 @@ _GENERIC = ["學生", "男人", "女人", "男孩", "女孩", "老人", "小孩"
             "店員", "服務生", "侍者", "同事", "下屬", "職員", "她們", "他們", "我們", "你們", "兩個人", "兩人", "大人們"]
 _KIN = {"我媽": "媽", "我爸": "爸", "他媽": "@他媽", "他爸": "@他爸", "你媽": "?", "你爸": "?", "她爸": "@她爸", "她媽": "@她媽"}
 _FEMALE_EXTRA = {"Idalie", "Ida", "媽", "Roz", "Tonks", "Yvonne", "Nolwenn", "真澄", "Cordelia", "Daphne", "Tracey", "Astoria"}
-# 非人主詞（白霜、雨、鐘、音樂……）：子句以這些開頭＝主詞不是人
-_ENV_START = re.compile(r"^\s*(?:玻璃|白霜|霜|雨|風|雪|聲音|鐘|茶壺|壺|窗|門|火|光|燈|車|火車|水|潮|音樂|歌|電話|鈴|空氣|房間|走廊|"
-                        r"屋裡|店裡|家裡|外面|天|鍋|桌上|街上|樓上|樓下|客廳|教室|大廳|全場安靜)")
+# 非人主詞（白霜、雨勢、鐘……）：標記前最後一個子句沒有人、卻有這些＝主詞不是人；只有地點（「家裡安靜了一下」）也是
+_ENV_RE = re.compile(r"玻璃|白霜|霜|雨勢|雨聲|下雨|風|雪|聲音|鐘|茶壺|火車|潮水|音樂|歌聲|電話|鈴聲|空氣|燈光|陽光|月光|光線|天色|蠟燭|水壺")
+_PLACES = {"家裡", "客廳", "屋裡", "店裡", "走廊", "大廳", "教室", "房間", "外面", "樓上", "樓下", "車廂", "餐桌", "全場"}
+_GENERIC_F = {"女人", "女孩"}
 
 
 def _load_names():
@@ -85,6 +86,7 @@ def _load_names():
             if " " in x and re.match(r"[A-Z]", x):
                 names.add(x.split(" ")[0])
                 surnames.add(x.split(" ")[-1])
+                surnames.add(" ".join(x.split(" ")[1:]))  # 「de Valombre」
     try:
         import check_draft as cd
         names |= set(cd.ALL_SPEAKERS) | set(cd.GIRL_NAMES) | set(cd.IDA_NAMES)
@@ -120,7 +122,7 @@ def canon(tok):
 
 
 # 標記前緊貼的否定、規則語；標記所在子句有寫作規則語 → 不算反應（「不准再用回招」「刪原……＝回招」「旁白不點破」「打破沉默」）
-_META_BEFORE = re.compile(r"(?:不|別|禁|免|沒有|不准|不寫|用過|不套|不再用|禁用|打破|陷入|[＝=])[「『]?$")
+_META_BEFORE = re.compile(r"(?:不|別|禁|免|沒有|不准|不用|不寫|用過|不套|不再用|禁用|打破|陷入|[＝=])[「『]?$")
 _META_CLAUSE = re.compile(r"不准|不寫|不套|禁|別再|刪|作廢|撤回|老梗|套版|公式|旁白|讀者|演時|GM")
 _PHYS_KEEP = re.compile(r"把|放進|放回|放到|抽屜|口袋|信封|箱|收進")
 # 切句：句號、驚嘆、問號（不在引號收尾前）、換行、｜之後；→ 之前（設計檔的反應鏈）
@@ -162,35 +164,45 @@ def prep(text):
 
 
 class _Ctx:
-    """代名詞消歧：最近兩句內提到的同性別人優先（上一句的主詞最後記＝最優先）；沒有才往整場找、再用場景預設。"""
+    """代名詞消歧：最近兩句內提到的同性別人優先（上一句的主詞最後記＝最優先）；沒有才往整場找、再用場景預設。
+    路人也記（男／女），免得「有個老人……他停了一下」被整場回溯劫給早先出場的具名角色。"""
 
     def __init__(self, pov):
         self.pov = pov  # "Ellery"（第一人稱段）／"Idalie" 等（第三人稱段）／"design"／"?"
-        self.mentions = []  # [(句序, 人)]
+        self.mentions = []  # [(句序, 句中位置, 人)]；路人記成 "路人M"／"路人F"
         self.sent = 0
-        self.qs = []  # 對白說話者（交替推算用）
+        self.qs = []  # 對白說話者（交替推算用；連續同一人只記一次）
 
-    def note(self, person):
-        if person and person not in ("路人", "?"):
-            self.mentions.append((self.sent, person))
+    def note(self, person, generic_tok=None, pos=10 ** 9):
+        if generic_tok:
+            self.mentions.append((self.sent, pos, "路人F" if generic_tok in _GENERIC_F else "路人M"))
+        elif person and person not in ("路人", "?"):
+            self.mentions.append((self.sent, pos, person))
 
-    def recent(self, female, exclude=(), window=2):
-        for si, p in reversed(self.mentions):
+    def recent(self, female, exclude=(), window=2, limit=None):
+        """limit：同一句只看這個位置之前提到的人（「他要我們……」的「他」不能指後面的「我們」）。"""
+        for si, pos, p in reversed(self.mentions):
             if window is not None and self.sent - si > window:
                 break
+            if limit is not None and si == self.sent and pos >= limit:
+                continue
             if p in exclude:
+                continue
+            if p.startswith("路人"):
+                if (p == "路人F") == female:
+                    return "路人"
                 continue
             if (p in _FEMALE) == female:
                 return p
         return None
 
-    def resolve(self, tok, after=""):
+    def resolve(self, tok, after="", limit=None):
         if tok in _GENERIC:
             return "路人"
         if tok in _KIN:
             v = _KIN[tok]
             if v.startswith("@"):
-                base = self.resolve(v[1])
+                base = self.resolve(v[1], limit=limit)
                 if v == "@她爸":
                     return "Aurélien" if base == "Idalie" else "?"
                 if v == "@她媽":
@@ -202,7 +214,7 @@ class _Ctx:
         if tok == "我":
             return "Ellery" if self.pov == "Ellery" else "?"
         if tok == "她":
-            r = self.recent(True)
+            r = self.recent(True, limit=limit)
             if r:
                 return r
             if self.pov in ("Ellery", "Idalie", "design"):
@@ -210,7 +222,7 @@ class _Ctx:
             return self.pov if self.pov in _FEMALE else "?"
         if tok == "他":
             ex = ("Ellery",) if self.pov == "Ellery" else ()
-            r = self.recent(False, exclude=ex) or self.recent(False, exclude=ex, window=None)
+            r = self.recent(False, exclude=ex, limit=limit) or self.recent(False, exclude=ex, window=None, limit=limit)
             if r:
                 return r
             if self.pov == "design":
@@ -218,7 +230,7 @@ class _Ctx:
             return self.pov if (self.pov not in _FEMALE and self.pov not in ("Ellery", "Idalie", "?")) else "?"
         t = _TITLE_RE.match(after)
         if t and tok in _SURNAMES:
-            return tok + " " + t.group(1)  # 「Greengrass 先生」不是 Daphne
+            return tok + " " + t.group(1)  # 「Greengrass 先生」「de Valombre 先生」不是 Daphne、Ida
         return canon(tok)
 
 
@@ -226,62 +238,82 @@ def _cands(clause):
     return [(m.start(), m.end(), m.group(0)) for m in _TOKEN_RE.finditer(clause)]
 
 
-def _pick(clause, ctx):
+def _pick(clause, ctx, off=None):
+    """off＝這個子句在句中的起點（給代名詞 limit 用）；None＝不限。"""
     cs = _cands(clause)
     for k, (st, en, tok) in enumerate(cs):
         if k + 1 < len(cs):
             between = clause[en:cs[k + 1][0]]
             if between.strip().endswith("的") and len(between) <= 10:
                 continue  # 「Pansy 身旁的 Millicent」「坐在 Pansy 左邊靠窗的 Millicent」
+        if re.search(r"[對跟向朝給替]\s*$", clause[max(0, st - 3):st]):
+            continue  # 「轉頭對 Daphne 說」：Daphne 是聽的人
         if tok in ("媽", "爸") and clause[max(0, st - 1):st] == "的":
             return "路人"  # 「Nora 的媽媽」
-        return ctx.resolve(tok, clause[en:en + 6])
+        return ctx.resolve(tok, clause[en:en + 6], limit=None if off is None else off + st)
     return None
 
 
+def _clauses(text):
+    """[(起點, 子句)]，照 _CLAUSE_SPLIT 切。"""
+    out, st = [], 0
+    for m in _CLAUSE_SPLIT.finditer(text):
+        out.append((st, text[st:m.start()]))
+        st = m.end()
+    out.append((st, text[st:]))
+    return out
+
+
 def _subject(before, ctx, last_who, strict=False):
-    """標記前的主詞：從最後一個子句往前找第一個有人的子句；碰到非人主詞（白霜、雨、鐘）＝?。
-    strict（設計檔的收著／不追問）：同一子句沒人就不算（多半是寫作指示）。"""
-    clauses = _CLAUSE_SPLIT.split(before)
+    """標記前的主詞：從最後一個子句往前找第一個有人的子句。
+    最後子句沒有人、卻是非人主詞（白霜、雨勢、鐘）或只有地點（家裡）＝?。strict（設計檔的收著／不追問）：同子句沒人就不算。"""
+    clauses = _clauses(before)
     for idx in range(len(clauses) - 1, -1, -1):
-        cl = clauses[idx]
-        who = _pick(cl, ctx)
+        off, cl = clauses[idx]
+        who = _pick(cl, ctx, off)
         if who:
             return who
         if strict:
             return None
-        if _ENV_START.match(cl):
-            return "?"
+        if idx == len(clauses) - 1:
+            core = re.sub(r"[「」『』…\s]|[又也都才就還卻跟著]", "", cl)
+            if _ENV_RE.search(cl) or core in _PLACES:
+                return "?"
     return last_who
 
 
-def _quote_speaker(seg, qs, qe, ctx):
-    """一句對白的說話者：①前面「X說：」②後面緊接「X 說／X 把書翻過一頁」③交替推算（前前一句的人）④?。"""
+def _quote_speaker(seg, qs, qe, ctx, last_who):
+    """一句對白的說話者：①前面「X（做什麼）：」②後面「X 說／問」③引號在句首、後面接的人不是我＝他（「嗯。」Idalie 把書翻過一頁）
+    ④引號前同一句有人 ⑤交替（前前一句的人，連續同一人只算一次）⑥句首引號＝上一句的主詞（「Lupin 收好羊皮紙。「對了…」」）⑦?。"""
     before = seg[:qs].rstrip()
-    if re.search(_SAY + r"[^，。「」]{0,3}[：:]$", before):
+    if re.search(r"[：:]$", before):
         w = _subject(before.rstrip("：: "), ctx, None)
         if w and w != "?":
             return w
-    after = seg[qe:qe + 20]
-    am = _TOKEN_RE.match(after.lstrip())
+    after = seg[qe:qe + 20].lstrip()
+    am = _TOKEN_RE.match(after)
     if am:
-        return ctx.resolve(am.group(0), after.lstrip()[am.end():am.end() + 6])
-    if before and not re.search(r"[。！？」]$", before):
+        rest = after[am.end():am.end() + 8]
+        tok = am.group(0)
+        if re.match(r"[^，。「」]{0,4}?" + _SAY, rest):
+            return ctx.resolve(tok, rest)
+        if not before.strip() and tok != "我":
+            return ctx.resolve(tok, rest)
+    if before.strip() and not re.search(r"[。！？」]$", before):
         w = _subject(before, ctx, None)
-        if w:
+        if w and w != "?":
             return w
     if len(ctx.qs) >= 2:
         return ctx.qs[-2]
+    if not before.strip() and last_who not in ("?", None, "Ellery" if ctx.pov == "Ellery" else ""):
+        return last_who
     return "?"
 
 
-def scan(text, pov="design", prepped=False):
-    """回傳 [(人, 類別, 片段)]。pov：Ellery（第一人稱段）、Idalie 等（第三人稱段）、design（設計檔）、?。
-    「路人」「?」不列入同人重複。"""
-    if not prepped:
-        text = prep(text) if pov != "design" else _mask_quotes(text)
+def _analyze(text, pov):
+    """單一分析器：回傳 (hits=[(人, 類別, 片段)], talk=Counter(說話者→對白句數))。scan、core_cast 共用。"""
     ctx = _Ctx(pov)
-    hits = []
+    hits, talk = [], Counter()
     last_who = "?"
     for seg in _SENT_SPLIT.split(text):
         if not seg.strip():
@@ -289,24 +321,31 @@ def scan(text, pov="design", prepped=False):
         ctx.sent += 1
         design_line = pov == "design" or seg.lstrip().startswith("｜")
         toks = [(m.start(), m.group(0)) for m in _TOKEN_RE.finditer(seg)]
-        noted = 0
-        quotes = {m.start(): m.end() for m in re.finditer(r"「[^」\n]*」", seg)}
-        qspk = {}
+        state = {"noted": 0}
 
         def note_until(pos):
-            nonlocal noted
-            while noted < len(toks) and toks[noted][0] < pos:
-                st, tok = toks[noted]
-                if tok not in _PRON:
-                    ctx.note(ctx.resolve(tok, seg[st + len(tok):st + len(tok) + 6]))
-                noted += 1
+            while state["noted"] < len(toks) and toks[state["noted"]][0] < pos:
+                st, tok = toks[state["noted"]]
+                if tok in _GENERIC:
+                    ctx.note(None, generic_tok=tok, pos=st)
+                elif tok not in _PRON:
+                    ctx.note(ctx.resolve(tok, seg[st + len(tok):st + len(tok) + 6]), pos=st)
+                state["noted"] += 1
 
-        for qs_, qe_ in sorted(quotes.items()):
-            note_until(qs_)
-            sp = _quote_speaker(seg, qs_, qe_, ctx)
-            qspk[qs_] = sp
-            ctx.qs.append(sp)
-        for m in _MARK_RE.finditer(seg):
+        events = [(m.start(), 0, m) for m in re.finditer(r"「[^」\n]*」", seg)] + \
+                 [(m.start(), 1, m) for m in _MARK_RE.finditer(seg)]
+        qspk = {}
+        for pos, kind, m in sorted(events, key=lambda e: (e[0], e[1])):
+            note_until(pos)
+            if kind == 0:
+                sp = _quote_speaker(seg, m.start(), m.end(), ctx, last_who)
+                qspk[m.start()] = sp
+                talk[sp] += 1
+                if not ctx.qs or ctx.qs[-1] != sp:
+                    ctx.qs.append(sp)
+                if sp not in ("?", "路人"):
+                    ctx.note(sp, pos=m.start())
+                continue
             cat = _CATS[int(m.lastgroup[1:])]
             before = seg[:m.start()]
             clause = _CLAUSE_SPLIT.split(before)[-1]
@@ -314,7 +353,6 @@ def scan(text, pov="design", prepped=False):
                 continue
             if cat == "收著" and (_PHYS_KEEP.search(clause) or seg[m.end():m.end() + 1] == "了"):
                 continue
-            note_until(m.start())
             if m.group(0).startswith("「"):
                 who = qspk.get(m.start(), "?")
             else:
@@ -328,7 +366,15 @@ def scan(text, pov="design", prepped=False):
         if sub and sub != "?":
             ctx.note(sub)  # 上一句的主詞最後記＝下一句「她／他」優先指它
             last_who = sub
-    return hits
+    return hits, talk
+
+
+def scan(text, pov="design", prepped=False):
+    """回傳 [(人, 類別, 片段)]。pov：Ellery（第一人稱段）、Idalie 等（第三人稱段）、design（設計檔）、?。
+    「路人」「?」不列入同人重複。"""
+    if not prepped:
+        text = prep(text) if pov != "design" else _mask_quotes(text)
+    return _analyze(text, pov)[0]
 
 
 def repeats(hits, min_n=2):
@@ -373,7 +419,7 @@ def reaction_lines(text):
     if blk is None:
         return []
     out = []
-    for ln in re.findall(r"反應[：:]\s*([^\n]+)", blk):
+    for ln in re.findall(r"(?m)^\s*[-*•]?\s*反應[：:]\s*(.+)$", blk):
         parts = [p.strip() for p in ln.split("｜")]
         tags = [t.strip() for t in re.split(r"→|、|，|/|／", parts[-1]) if t.strip()] if len(parts) >= 3 else []
         out.append((canon(parts[0]) if parts else "?", [_TYPE_ALIAS.get(t, t) for t in tags], ln))
@@ -405,26 +451,13 @@ def check_reaction_lines(text, core=()):
 
 
 def core_cast(text, cur_mode=None):
-    """要寫「反應：」行的核心的人：正文（不含待選、已查）裡出現的 Idalie＋講了兩句以上對白的人，最多 3 個。"""
+    """要寫「反應：」行的核心的人：正文（不含待選、已查）裡出現的 Idalie＋講了兩句以上對白的人，最多 3 個（說話者跟 scan 同一套分析器）。"""
     core = []
     if re.search(r"Idalie|Ida(?![a-z])", prep(text)):
         core.append("Idalie")
     talk = Counter()
     for sc in _scenes(text, cur_mode):
-        body = prep(sc["body"])
-        ctx = _Ctx(_scene_pov(sc))
-        for seg in _SENT_SPLIT.split(body):
-            ctx.sent += 1
-            for m in re.finditer(r"「[^」\n]*」", seg):
-                for st, tok in [(t.start(), t.group(0)) for t in _TOKEN_RE.finditer(seg[:m.start()])]:
-                    if tok not in _PRON:
-                        ctx.note(ctx.resolve(tok))
-                sp = _quote_speaker(seg, m.start(), m.end(), ctx)
-                ctx.qs.append(sp)
-                talk[sp] += 1
-            sub = _pick(seg, ctx)
-            if sub and sub != "?":
-                ctx.note(sub)
+        talk.update(_analyze(prep(sc["body"]), _scene_pov(sc))[1])
     for w, n in talk.most_common():
         if n >= 2 and w not in core and w not in ("Ellery", "?", "路人"):
             core.append(w)

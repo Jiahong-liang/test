@@ -926,6 +926,8 @@ def test_12_reaction_lint():
     """L1027（玩家 2026/11/30 硬規則）：反應從當下來、不套公式＝reaction_lint 偵測同場同人同類公式標記＋已查「反應：」行。"""
     print("\n=== 12. 反應公式偵測（reaction_lint：check_draft〔反應模式〕、brief〈反應標記〉、設計檔掃描、對抗案例）===")
     import reaction_lint as R
+    def reaction_lint_kc(t):
+        return [x for x in check_draft.judgment_check("### #999 ｜ t" + chr(10) + chr(10) + t) if x.startswith("[看穿不講]")]
     # 每一類標記都至少有一個樣本抓得到（MARKERS 改壞會響；新增類別要補樣本）
     samples = {"停頓": "她停一下。", "沉默": "Roz 沒說話。", "單字應": "「嗯。」她說。", "換話題": "她換話題。",
                "收著": "Daphne 收著不講。", "不追問": "媽不追問。", "站很久": "爸在廚房站很久。", "笑一下": "Roz 笑了一下。",
@@ -965,8 +967,8 @@ def test_12_reaction_lint():
             good = any(meta["who"] in x for x in out)
         elif meta["expect"] == "flag":
             good = any(f"{meta['who']}「{meta['cat']}」" in x for x in out)
-        else:
-            good = not out
+        else:  # clean：任何〔反應模式〕都不准（含「已查」反應：行的錯）
+            good = not [x for x in check_draft.judgment_check(body) if x.startswith("[反應模式]")]
         check(good, f"對抗案例〔{meta['name']}〕{meta['expect']}", " / ".join(out)[:200])
     # 已查「反應：」行
     d = "### #999 ｜ 9/17（五）劍橋\n\nIdalie 停一下。\n\n已查：規則已注入\n反應：Idalie｜被 Garnier 搶先｜站在樓梯間｜想見他｜回招→講具體的事→回招\n"
@@ -978,6 +980,16 @@ def test_12_reaction_lint():
     check(not [x for x in check_draft.judgment_check(d3) if x.startswith("[反應模式]")], "「反應：」寫齊、類型不重複 → 不列")
     d4 = d2 + "反應：Idalie｜被搶先｜站在樓梯間｜想見他｜發呆→直接答\n"
     check(any("不在反應類型表" in x for x in check_draft.judgment_check(d4)), "類型不在表裡 → 列出")
+    d5 = d2 + "反應：Idalie｜被搶先、站在樓梯間、想見他｜直接答→講具體的事\n"
+    check(not [x for x in check_draft.judgment_check(d5) if x.startswith("[反應模式]")], "三欄「反應：名字｜當下｜類型」寫齊 → 不列")
+    check(not reaction_lint_kc("我看得出這張紙條沒問題。") and reaction_lint_kc("她看得出來，沒問。"), "〔看穿不講〕共用 KANCHUAN_RE，「沒問題」不算")
+    # brief 讀回：整回合（含已查）→ 已查反應：行的類型、雙胞胎原名
+    rt = [(5, "### #5 ｜ 9/17\n\nFred 笑了一下。\n\n▶待選\n1. 走\n\n已查：x\n反應：Idalie｜累｜回招\n")]
+    rr2 = R.recent_report(rt)
+    check(any(l.startswith("Idalie：已查:回招(#5)") for l in rr2) and any(l.startswith("Fred：笑一下(#5)") for l in rr2),
+          "recent_report 讀回「已查」反應：行類型、雙胞胎不合體", str(rr2))
+    check(R.recent_by_cast(rt, ["Fred", "George", "Ida", "Idalie"]) == ["Fred：#5 笑一下", "Idalie：#5 已查:回招"],
+          "recent_by_cast：原名 Fred 找得到、Ida／Idalie 去重", str(R.recent_by_cast(rt, ["Fred", "George", "Ida", "Idalie"])))
     # 反應類型表＝style〈立體〉同一份
     st = gm.read("style.md")
     check(all(t in st for t in R.TYPES), "reaction_lint.TYPES 每一類都寫在 style〈立體〉反應類型表", str([t for t in R.TYPES if t not in st]))
