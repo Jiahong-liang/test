@@ -123,6 +123,24 @@ def tone(im, neutral, k=0.3, eyes=True, mouth=True):
     return warp(im, np.array(src), np.array(dst))
 
 
+def sym_mouth(im, k=1.0):
+    """嘴角左右對稱：以雙眼連線為水平、兩眼中點為中線，兩邊嘴角的高度與離中線距離拉到平均（k＝拉幾成），旁邊的唇點跟一半。"""
+    L = landmarks(im)
+    e = L[88] - L[38]; ang = np.arctan2(e[1], e[0])
+    R = np.array([[np.cos(-ang), -np.sin(-ang)], [np.sin(-ang), np.cos(-ang)]]); Ri = R.T
+    o = (L[38] + L[88]) / 2
+    P = (L - o) @ R.T
+    move = {}
+    for a, b, w in ((52, 61, 1.0), (65, 69, 0.5), (55, 58, 0.5)):
+        dx = (abs(P[a][0]) + abs(P[b][0])) / 2; hy = (P[a][1] + P[b][1]) / 2
+        ta = np.array([-dx, hy]); tb = np.array([dx, hy])
+        move[a] = ((ta - P[a]) * k * w) @ Ri.T; move[b] = ((tb - P[b]) * k * w) @ Ri.T
+    fixed = list(range(0, 33)) + list(range(33, 52)) + list(range(72, 106)) + [53, 56, 59, 60, 62, 63, 67, 71, 54, 57, 66, 70, 64, 68]
+    src = [L[i] for i in move] + [L[i] for i in fixed]
+    dst = [L[i] + move[i] for i in move] + [L[i] for i in fixed]
+    return warp(im, np.array(src), np.array(dst))
+
+
 def young_eyes(im, k=0.8):
     """20 歲的笑：眼尾魚尾紋、眼下紋路淡掉 k（只留皮膚紋理）。位置由 106 點算。"""
     L = landmarks(im)
