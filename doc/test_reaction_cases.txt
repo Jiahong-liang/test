@@ -1,0 +1,270 @@
+# test_reaction_cases｜反應公式偵測（reaction_lint）對抗案例
+# test_engine.py 第 12 組讀這份：每個 ```case 區塊＝標頭（name／expect／who／cat）＋ --- ＋正文。
+#   expect: flag＝必須列出「who「cat」」（cat＝反應：行 時改查已查反應：行的錯）；clean＝任何〔反應模式〕都不准出現
+# 維護：誤判先在這裡補一個最短重現，再改 reaction_lint.py，跑 test_engine.py（00_rules 最優先② 7⑥）
+# 2026/12/01 重建（原檔從沒進 git、遺失；.gitignore 已放行）
+
+```case
+name: 同人同場停頓兩次
+expect: flag
+who: Roz
+cat: 停頓
+---
+### #999 ｜ 9/3（五）晚上・廚房
+
+Roz 把杯子放下，停了一下。
+
+「你明天幾點走？」
+
+我說八點。Roz 又愣了一下，才去開水龍頭。
+```
+
+```case
+name: 代名詞她接回同一人
+expect: flag
+who: Tracey
+cat: 沉默
+---
+### #999 ｜ 9/3（五）晚上・交誼廳
+
+Tracey 坐在壁爐邊，沒說話。
+
+「妳還好嗎？」Daphne 問。
+
+Tracey 把抱枕抱緊。她還是沒有回答。
+```
+
+```case
+name: 笑一下連用
+expect: flag
+who: Michael
+cat: 笑一下
+---
+### #999 ｜ 9/3（五）中午・大廳
+
+Michael 看到布丁，笑了一下。
+
+「你又拿三個。」Terry 說。
+
+Michael 笑出聲，把其中一個推給 Terry。
+```
+
+```case
+name: 嘆氣兩次
+expect: flag
+who: 爸
+cat: 嘆氣
+---
+### #999 ｜ 8/20（五）晚上・客廳
+
+爸看完帳單，嘆了口氣。
+
+「下個月再說。」媽說。
+
+爸又嘆氣，把帳單折起來塞進抽屜。
+```
+
+```case
+name: 點頭兩次
+expect: flag
+who: Terry
+cat: 點頭
+---
+### #999 ｜ 9/3（五）下午・圖書館
+
+Terry 聽完，點點頭。
+
+「所以你要借哪一本？」
+
+Terry 又點了點頭，指了指架子最上面那本。
+```
+
+```case
+name: 皺眉兩次
+expect: flag
+who: Daphne
+cat: 皺眉
+---
+### #999 ｜ 9/3（五）晚上・史院寢室
+
+Daphne 看著那張帳單皺眉。
+
+「那是 Tracey 的。」
+
+Daphne 皺起眉，把帳單翻過來看背面。
+```
+
+```case
+name: 不追問兩次
+expect: flag
+who: 媽
+cat: 不追問
+---
+### #999 ｜ 8/20（五）晚上・廚房
+
+我說我去 Michael 家。媽不追問，繼續切洋蔥。
+
+「幾點回來？」
+
+「晚餐前。」我說。媽也沒再問，把刀子放下。
+```
+
+```case
+name: 別開眼兩次
+expect: flag
+who: Idalie
+cat: 別開眼
+---
+### #999 ｜ 9/3（五）晚上・那個房間
+
+Idalie 看向窗外。
+
+「妳在想什麼？」
+
+Idalie 把眼睛轉開，去拉毯子的邊邊。
+
+已查：
+反應：Idalie｜剛被問到暑假的事／拉毯子／不想講｜轉移話題→用行動回答
+```
+
+```case
+name: 已查反應行類型重複
+expect: flag
+who: Idalie
+cat: 反應：行
+---
+### #999 ｜ 9/3（五）晚上・那個房間
+
+Idalie 說她明天要早起。
+
+已查：
+反應：Idalie｜剛被問到明天／收書包／想早點睡｜回招→講具體的事→回招
+```
+
+```case
+name: 已查反應行類型不在表裡
+expect: flag
+who: Idalie
+cat: 反應：行
+---
+### #999 ｜ 9/3（五）晚上・那個房間
+
+Idalie 說她明天要早起。
+
+已查：
+反應：Idalie｜剛被問到明天／收書包／想早點睡｜發呆→直接答
+```
+
+```case
+name: 不同人各停一次不算
+expect: clean
+who: -
+cat: -
+---
+### #999 ｜ 9/3（五）晚上・廚房
+
+Roz 停了一下。
+
+「你明天幾點走？」爸問。
+
+爸說完也愣了一下，好像想起什麼。
+```
+
+```case
+name: 同一人不同類不算
+expect: clean
+who: -
+cat: -
+---
+### #999 ｜ 9/3（五）中午・大廳
+
+Michael 笑了一下。
+
+「你又拿三個。」Terry 說。
+
+Michael 皺眉，把其中一個推給 Terry。
+```
+
+```case
+name: 規則語不算反應
+expect: clean
+who: -
+cat: -
+---
+### #999 ｜ 9/3（五）中午・大廳
+
+這一場不寫「停一下」老梗，也不准再用回招。
+
+Michael 把布丁推給 Terry。
+```
+
+```case
+name: 對白裡的停一下不算
+expect: clean
+who: -
+cat: -
+---
+### #999 ｜ 9/3（五）中午・大廳
+
+「你等等，停一下。」Michael 說，「我說停一下啦。」
+
+Terry 把叉子放下。
+```
+
+```case
+name: 環境物件主詞不算人
+expect: clean
+who: -
+cat: -
+---
+### #999 ｜ 9/3（五）晚上・塔上
+
+外面的雨聲停了一下。
+
+Terry 把窗戶關上。玻璃上的白霜停住了。
+```
+
+```case
+name: 打破沉默不算沉默
+expect: clean
+who: -
+cat: -
+---
+### #999 ｜ 9/3（五）晚上・客廳
+
+爸先打破沉默。
+
+「明天要不要去釣魚？」
+
+我說好。
+```
+
+```case
+name: 實體收著不算收著
+expect: clean
+who: -
+cat: -
+---
+### #999 ｜ 9/3（五）晚上・客廳
+
+媽把同意書放進抽屜先收著。
+
+「明天再簽。」她說。
+
+媽把抽屜關上，又把信封收著放回口袋。
+```
+
+```case
+name: 沒問題不算不追問
+expect: clean
+who: -
+cat: -
+---
+### #999 ｜ 9/3（五）下午・圖書館
+
+Terry 看了表格說沒問題。
+
+「那就交了。」
+
+Terry 把表格拿去櫃台，說都沒問題。
+```

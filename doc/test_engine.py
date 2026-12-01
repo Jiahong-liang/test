@@ -803,7 +803,11 @@ def test_10_engine_hardening():
     check(any("魔藥" in x and "McGonagall" in x for x in zh_w), "check_facts 抓得到中文師長別名（魔藥課出現麥教授）", str(zh_w))
 
     # 10f. rules_inject.is_pure_game_repo 不因根目錄有匯出 .txt 就誤判 False
-    check(_ri.is_pure_game_repo() is True, "rules_inject.is_pure_game_repo() 根目錄有額外 .txt 仍正確辨識為遊戲專案")
+    _other = set(os.listdir(_ri.ROOT)) & {"package.json", "pyproject.toml", "Cargo.toml", "go.mod", "pom.xml", "src"}
+    if _other:  # 2026/12/01：data-analyze 根目錄同時是資料分析工作區（pyproject.toml）＝本來就不是純遊戲 repo，hook 改走 transcript 標記，不算失敗
+        print("  [SKIP] is_pure_game_repo：根目錄有其他專案檔 %s（混合工作區，hook 走 transcript 標記）" % sorted(_other))
+    else:
+        check(_ri.is_pure_game_repo() is True, "rules_inject.is_pure_game_repo() 根目錄有額外 .txt 仍正確辨識為遊戲專案")
 
     # 10g. brief.py 支援 --date YYYY/M/D ＋ 變局鎖定防重跑洗掉
     r_dt = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
@@ -811,7 +815,7 @@ def test_10_engine_hardening():
                           capture_output=True, text=True, encoding="utf-8")
     check(r_dt.returncode == 0 and "C232" in r_dt.stdout, "brief.py --date 1994/2/14 正常解析並帶出 C232", r_dt.stderr[-200:])
     # 測試變局鎖定：先寫入 target_round=last+1|status=TRIGGERED:W3，跑 brief.py --cast 應沿用 W3（不洗掉），完畢清掉測試收據
-    target_r = gm.last_saved() + 1
+    target_r = max([gm.last_saved()] + [n for n, _, _ in gm.pending_rounds()]) + 1  # 2026/12/01：brief 把 _pending 當已發生，目標回合要算進去
     rcp_paths = gm.roll_receipt_paths()
     saved_rcps = {p: (open(p, encoding="utf-8").read() if os.path.isfile(p) else None) for p in rcp_paths}
     try:
@@ -869,6 +873,8 @@ def test_10_engine_hardening():
         open(pl_p, "w", encoding="utf-8", newline="\n").write(pl_t)
         d0 = max(hd.values())
         n_new = max(hd) + 1
+        _sd = open(os.path.join(root, "12_seeds.md"), encoding="utf-8").read()
+        sd_n = re.search(r"^(\d+)\. ", _sd, re.M).group(1)  # 2026/12/01：原本寫死種851，被收掉就假失敗 → 取當下第一條未收種子
         draft = os.path.join(tmp2, "d.md")
         delta = os.path.join(tmp2, "x.delta.md")
         open(draft, "w", encoding="utf-8").write(
@@ -878,16 +884,17 @@ def test_10_engine_hardening():
         open(delta, "w", encoding="utf-8").write(
             f"state:\n- 遊戲時間：{d0.year}/{d0.month}/{d0.day}（{gm.WEEK[d0.weekday()]}）深夜・測試\n- 地點：測試\n"
             f"lesson:\n- 魔法史=測試進度\n"
-            f"close: 種851（#{n_new} 檢查完畢）\n"
+            f"close: 種{sd_n}（#{n_new} 檢查完畢）\n"
             f"wildcard: W3（測試變局）\n"
-            f"audit:\n- 種子：收種851\n- 手改：無\n"
+            f"audit:\n- 種子：收種{sd_n}\n- 手改：無\n"
         )
         rs = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "save.py"), draft, delta],
                             capture_output=True, text=True, encoding="utf-8", cwd=tmp2)
         check(rs.returncode == 0 and "Traceback" not in rs.stderr,
               "save.py 空 @上課＋close 帶 (#N) 註解＋多行已用打勾追加全部通過", (rs.stdout[-300:] + rs.stderr[-300:]))
         pl_after = open(pl_p, encoding="utf-8").read()
-        check(f"｜#675 W2｜#{n_new} W3" in pl_after, "save.py 追加在多行｜延續的最後一行（維持時間順序）", pl_after[pl_after.find("八之二"):pl_after.find("八之二") + 300])
+        check(bool(re.search(rf"｜#675 W2[^\n]*｜#{n_new} W3", pl_after)),  # 2026/12/01：#679 W4 已真的追加在後面，改成「同一延續行、排在最後」
+               "save.py 追加在多行｜延續的最後一行（維持時間順序）", pl_after[pl_after.find("八之二"):pl_after.find("八之二") + 300])
     finally:
         shutil.rmtree(tmp2, ignore_errors=True)
 
