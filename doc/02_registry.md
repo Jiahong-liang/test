@@ -547,7 +547,7 @@
 - ★**Adrian Pucey**：史・高年級｜比較高、手撐門框｜聽到 Brioche 的理由噗一聲笑出來
 - ★**Marcus Flint**：★火車走廊上罵 Roz 十五分鐘（「她是故意的，裁判是瞎子」）——★Roz 真的是故意的，回家還表演
 - ★**Theodore Nott**：史一・高高瘦瘦｜溫室跟 Terry 一組｜Ellery 笑太大聲時轉過來看
-- ★**Millicent Bulstrode**：史一｜溫室跟 Anthony 一組，兩人都不講話，配合很好
+- ★**Millicent Bulstrode**：史一｜溫室跟 Anthony 一組，兩人都不講話，配合很好｜★（#679 W4，GM 新增）舅舅關在阿茲卡班，她七歲那年進去，媽媽不講原因；學校只有 Ida 知道（換 Ida 右手的事＝扯平）
 - ★★★**Cassandra Selwyn**：★★GM 新增｜一年級時史六→★**1992–93 史七**（log #251；6/26 畢業 C082）｜**長髮、高顴骨**｜#21 早餐一直沒笑地看著 Idalie →（`03_design` 三之 5 學姊那套規矩）｜★（#609，C175）6/11 早餐收到媽媽的信＝跟 **Ambrose Fawley** 訂婚（魔法部國際魔法合作司，★Edmund Greengrass 的下屬；很認真：那一層最晚走、抱文件回家、報告長到 Edmund 要看兩個晚上——Daphne 聽爸在家吃飯講過；Fawley＝中立觀望、第三階）；她不開心、一句不接
 - ★★★**Imogen Rosier**：★★GM 新增｜1992–93 史六（1987 入學；一年級 #69／#179 被新生誤當成與 Cassandra 同屆，#605 常跟 Cassandra 坐七年級桌，1993–94 史七見 #678）｜**戴銀色髮夾**｜同上
 - ★**Imogen Rosier**（史六，黑捲髮）：十三歲時看了 Montague 一整年｜3/22 鞋子穿反｜覺得 Cassandra 很煩｜★**Cassandra Selwyn**（1992–93 史七，金髮）
