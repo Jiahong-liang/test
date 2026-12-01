@@ -28,7 +28,7 @@ upturned cat eyes, upturned nose, heavy makeup, thick brows, very deep-set eyes,
 - 盛裝：hair fully swept up in an elegant high updo.
 - 騎馬：tight low bun.
 - 色盤：black, white, ivory, charcoal, navy, with dark brown / deep bronze accents；1998–99 一身黑。
-- 真笑（只在指定時加）：a small real smile, the apples of the cheeks lift and round softly, lower lids pushed up a little, lips parted showing only the lower edges of the upper front teeth, chin dipped and head slightly tilted.（全文見 `prompts/expr_04_truesmile_v5.txt`）
+- 真笑（只在指定時加）：a small, relaxed smile that lives in the mouth and a softening of the eyes; cheeks stay relaxed and smooth (do not bunch or bulge), lower eyelids stay where they are; lips parted showing only the lower edges of the upper front teeth, chin dipped.（全文見 `prompts/expr_04_truesmile_v6.txt`）
 
 ## 鏡頭區塊（擇一）
 - 棚拍：photorealistic editorial beauty photograph, plain mid-grey seamless backdrop, large soft key light, 85mm lens, natural skin texture, minimal makeup.
@@ -41,10 +41,10 @@ upturned cat eyes, upturned nose, heavy makeup, thick brows, very deep-set eyes,
 - **表情的做法（玩家 2026/12/01 第四次「超不自然」後定）**：
   - **一律拿母圖當唯一參考、讓 API 一次畫完整張臉**；本機只做痣，必要時眼周輕度 `face_morph.smooth_skin`（k≤0.6、只在眼周）。**不再拼部位**（貼嘴、貼眼周、變形五官、從衍生圖再衍生）——拼出來的臉頰不會跟著笑，像貼上去的。
   - **允許一點頭部與眼神的動作**（下巴微收、頭微歪、眼睛往旁邊看）；全部正面直視＝證件照換表情，不自然。構圖、光、衣服不變。
-  - **笑的時候臉頰會變圓鼓**（20 歲的蘋果肌），不要為了「臉瘦」或相似度把它收回去——收掉就只剩紋路，顯老。prompt 寫 smooth, plump skin of a twenty-year-old、NO crow's feet、no lines or hollows under the eyes；不要寫任何 creases。
-  - **她的笑一律小**；判斷先看自然，笑的相似度底線 0.70（不用變形去追分數）。笑越開模型越會畫紋路（法令紋、眼尾、眼下、太陽穴），20 歲笑時只該有鼻翼旁一道柔和淺影與下眼皮微鼓；候選挑紋路少的，紋路多就收小笑重產，不要局部補（補平會變色塊、蘋果肌扁掉，玩家 12/02 打回）。
-  - **擋笑＝忍笑**：不該笑的場合忍不住，嘴抿著、一隻手的手背指節輕擋嘴、頭低一點往旁邊看，笑只在眼睛和臉頰（`prompts/expr_11_holdlaugh_v7.txt`：笑收小、嘴角幾乎不動，並逐處寫明眼下／眼尾／鼻翼旁／太陽穴平滑——v6 笑得開，模型會把起伏畫成紋路）。不是大笑——大笑的幅度會帶出整臉紋路。
-- **慌但有禮貌**（registry 弱項②：越慌儀態越完美）＝**用力的完美禮貌笑**：慵懶眼皮收起、眼睛正常張開清醒穩定（**不瞪大**）、閉嘴微笑左右對稱、嘴唇有點緊、笑不到眼睛、頭很正、脖子有點繃（`prompts/expr_10_politepanic_v3.txt`）。跟社交微笑（#3，眼睛照舊慵懶、隨口的笑）差在一個隨便、一個用力。
+  - ~~笑的時候臉頰會變圓鼓~~（12/01 寫的，12/02 玩家改：笑肌太明顯顯老）→ 臉頰照參考圖放鬆，不鼓也不凹；prompt 寫 smooth, plump skin of a twenty-year-old、NO crow's feet、no lines or hollows under the eyes；不要寫任何 creases。
+  - **她的笑一律小**；判斷先看自然，笑的相似度底線 0.70（不用變形去追分數）。笑越用力模型越會畫紋路與笑肌（法令紋、眼尾、眼下、太陽穴、臉側陰影）。**prompt 不寫推蘋果肌、推下眼皮**（12/02 玩家「笑肌太明顯、笑太認真」）：笑只在嘴與眼神，臉頰照參考圖放鬆平滑，光照參考圖一樣柔、低反差（`expr_04_truesmile_v6`、`expr_10_politepanic_v4`、`expr_11_holdlaugh_v8`）。產完一律跑 `expr_soften.py 圖 輸出 0.15`：母圖變形對齊成「她不笑時的明暗」，整張臉只收掉比母圖多出來的起伏、細紋剪到母圖毛孔程度（不是圈一塊補一塊——`fold_fill` 在笑臉上會變色塊，被打回）；**手在臉前要 `--keep` 圈起來**（不圈手會變半透明）；會剪淡痣，所以先修再跑 `mole_batch`。臥蠶再跑 `undereye_flat.py --k=0.85`。順序：眼尾 corner_api → detail_restore → expr_soften → undereye_flat → mole_batch。
+  - **擋笑＝忍笑**：不該笑的場合忍不住，嘴抿著、一隻手的手背指節輕擋嘴、頭低一點往旁邊看，笑只在眼睛和臉頰（`prompts/expr_11_holdlaugh_v8.txt`：笑只在眼睛與抿著的嘴、臉頰不推、光照參考圖——v6 笑得開會畫紋路，v7 仍推蘋果肌）。不是大笑——大笑的幅度會帶出整臉紋路。
+- **慌但有禮貌**（registry 弱項②：越慌儀態越完美）＝**用力的完美禮貌笑**：慵懶眼皮收起、眼睛正常張開清醒穩定（**不瞪大**）、閉嘴微笑左右對稱、嘴唇有點緊、笑不到眼睛、頭很正、脖子有點繃（`prompts/expr_10_politepanic_v4.txt`：只有嘴角動、臉頰不推）。跟社交微笑（#3，眼睛照舊慵懶、隨口的笑）差在一個隨便、一個用力。
 
 ## 同一人門檻（ArcFace vs 母圖；玩家 2026/12/01 定）
 | 用途 | 正臉 | 3/4 | 側臉 | 笑 |
