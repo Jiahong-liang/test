@@ -177,3 +177,4 @@
 | api145 | 2026-12-01 | _fixc_表情_09_撐不住_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_09_撐不住_0.jpg |  | 待判定（gemini-3-pro-image） |
 | api146 | 2026-12-01 | _fixc_表情_09_撐不住_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_09_撐不住_0.jpg |  | 待判定（gemini-3-pro-image） |
 | api133–146 | 2026-12-01 | 玩家儲值後：表情 2/3/5–9 各再用裁眼修法（pass2 prompt、big 範圍）修兩次，眼尾跟母圖修三次一樣乾淨；但多次放大縮小把眼周磨糊（清晰度剩 20–74%）→ 新 detail_restore.py：明暗取修好的、細節（睫毛毛孔摺痕）取原圖，清晰度回到原圖、亮度保留。bible 眼尾那行改成現行做法 | — | — | 表情 2/3/5–9、表情表 | — | 待玩家看（ida/_陰影修正_第1批表情.jpg） |
+| (本機) | 2026-12-01 | 玩家：「母圖動啊；7 有點怪，鬥雞眼？」→ 母圖＝detail_restore(原母圖, 修三次)，清晰度 336→392、眼尾一樣乾淨（表情_01 同步）；#7 半閉眼往旁看，API 把她左眼畫成睜開、黑眼珠往中間 → detail_restore 加 --keep-eye（整隻眼含眼皮邊緣用原圖），#7 重合；其他六張並排查過眼神不變 | — | — | master、表情_01、表情_07、表情表 | — | 待玩家看 |
