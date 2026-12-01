@@ -120,3 +120,23 @@
 | (本機) | 2026-12-01 | 眼尾陰影 B 區（玩家指認：眼尾到頭髮之間那條灰帶）→ eye_corner.py 加 band_fix（提到同側眼下臉頰亮度 0.7 成），母圖、表情、髮型、角度、轉面圖全部 --band-only 重跑，總表重做 | — | — | ida/ 全部 | — | 待玩家看 |
 | (本機) | 2026-12-01 | 表情 4／10／11 第六輪（玩家：拼的超不自然；討論後定：只用母圖、整張臉一次畫、允許頭和眼神動、笑時臉頰圓鼓、11 改忍笑、10 改用力的完美禮貌笑、笑的底線 0.70）→ 04＝api89（api92 幾乎一樣，選 89）、10＝api91（api93 嘴角一邊高像冷笑，不採用）、11＝api90；三張都 eye_corner --band-only，11 再眼周 smooth_skin 0.6；api 第 94 次起 Gemini 回「月花費上限、暫時限流」，停產；#3 重做待額度恢復 | — | — | ida/表情_04／10／11 | 0.736／0.790／0.707 | 待玩家看 |
 | (本機) | 2026-12-01 | ✗ 眼尾陰影修正失敗（玩家：「你都做壞了，陰影的地方你自己看」）：eye_corner.py 兩段疊起來把她左眼眼尾抹成一塊發白發霧的亮斑、摺痕變白線 → 母圖、表情 1–3／5–9、髮型 23、角度 7、轉面圖、總表全部還原成 ba4cee3；_34_ref 從還原的轉面圖重切。表情 4／10／11（今天新產）原始檔已刪、無法還原，目前仍帶亮斑，待重產 | — | — | ida/ | — | 教訓：批次套用前要先給玩家看一張正常大小的前後對照（說好了卻跳過） |
+| api94 | 2026-12-01 | _fix_master_a | fix_leftcorner_shadow.txt | master.jpg | ida/_fix_master_a.jpg | C:\Users\hugo_liang\test\test\visual\ida\_fix_master_a.jpg 臉1（上右）：相似度 0.980（yaw +0.03） ✓ 通過 | 待判定（gemini-3-pro-image） |
+| api95 | 2026-12-01 | _fix_crop_a | fix_leftcorner_shadow_crop.txt | _crop_eye.png | ida/_fix_crop_a.jpg |  | 待判定（gemini-3-pro-image） |
+| api96 | 2026-12-01 | _fix_crop_b | fix_leftcorner_shadow_crop2.txt | _crop_eye2.png | ida/_fix_crop_b.jpg |  | 待判定（gemini-3-pro-image） |
+| api97 | 2026-12-01 | _fix_crop_c | fix_leftcorner_shadow_crop2.txt | _crop_eye3.png | ida/_fix_crop_c.jpg |  | 待判定（gemini-3-pro-image） |
+| api98 | 2026-12-01 | _fixc_e02_0 | fix_leftcorner_shadow_one.txt | _crop_tmp.png | ida/_fixc_e02_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api99 | 2026-12-01 | _fixc_e02_0 | fix_leftcorner_shadow_one.txt | _crop_tmp.png | ida/_fixc_e02_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api100 | 2026-12-01 | _fixc_e02_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_e02_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api101 | 2026-12-01 | _fixc_表情_03_社交微笑_0 | fix_leftcorner_shadow_one.txt | _crop_tmp.png | ida/_fixc_表情_03_社交微笑_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api102 | 2026-12-01 | _fixc_表情_03_社交微笑_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_03_社交微笑_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api103 | 2026-12-01 | _fixc_表情_05_使壞_0 | fix_leftcorner_shadow_one.txt | _crop_tmp.png | ida/_fixc_表情_05_使壞_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api104 | 2026-12-01 | _fixc_表情_05_使壞_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_05_使壞_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api105 | 2026-12-01 | _fixc_表情_06_炸毛_0 | fix_leftcorner_shadow_one.txt | _crop_tmp.png | ida/_fixc_表情_06_炸毛_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api106 | 2026-12-01 | _fixc_表情_06_炸毛_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_06_炸毛_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api107 | 2026-12-01 | _fixc_表情_07_累不想演_0 | fix_leftcorner_shadow_one.txt | _crop_tmp.png | ida/_fixc_表情_07_累不想演_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api108 | 2026-12-01 | _fixc_表情_07_累不想演_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_07_累不想演_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api109 | 2026-12-01 | _fixc_表情_08_冷著生氣_0 | fix_leftcorner_shadow_one.txt | _crop_tmp.png | ida/_fixc_表情_08_冷著生氣_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api110 | 2026-12-01 | _fixc_表情_08_冷著生氣_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_08_冷著生氣_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api111 | 2026-12-01 | _fixc_表情_09_撐不住_0 | fix_leftcorner_shadow_one.txt | _crop_tmp.png | ida/_fixc_表情_09_撐不住_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api112 | 2026-12-01 | _fixc_表情_09_撐不住_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_09_撐不住_0.jpg |  | 待判定（gemini-3-pro-image） |
+| (本機＋api94–112) | 2026-12-01 | 眼尾陰影改用 API 修（玩家同意）：corner_api.py 照母圖比例裁她左眼周圍→放大送 API→縮回→patch_paste 只貼眼尾那塊。母圖＝修三次（api95–97，玩家選）；其他照片每張兩次（fix_leftcorner_shadow_one＋pass2；加強版 prompt 會重畫雙眼皮線、睫毛變濃，玩家說更差，不用）。第一批：表情 2、3、5–9 | — | — | master、表情_01–03、05–09 | — | 待玩家看（對照圖 ida/_陰影修正_第1批表情.jpg）；上限 150→220 |
