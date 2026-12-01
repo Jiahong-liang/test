@@ -178,3 +178,12 @@
 | api146 | 2026-12-01 | _fixc_表情_09_撐不住_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_09_撐不住_0.jpg |  | 待判定（gemini-3-pro-image） |
 | api133–146 | 2026-12-01 | 玩家儲值後：表情 2/3/5–9 各再用裁眼修法（pass2 prompt、big 範圍）修兩次，眼尾跟母圖修三次一樣乾淨；但多次放大縮小把眼周磨糊（清晰度剩 20–74%）→ 新 detail_restore.py：明暗取修好的、細節（睫毛毛孔摺痕）取原圖，清晰度回到原圖、亮度保留。bible 眼尾那行改成現行做法 | — | — | 表情 2/3/5–9、表情表 | — | 待玩家看（ida/_陰影修正_第1批表情.jpg） |
 | (本機) | 2026-12-01 | 玩家：「母圖動啊；7 有點怪，鬥雞眼？」→ 母圖＝detail_restore(原母圖, 修三次)，清晰度 336→392、眼尾一樣乾淨（表情_01 同步）；#7 半閉眼往旁看，API 把她左眼畫成睜開、黑眼珠往中間 → detail_restore 加 --keep-eye（整隻眼含眼皮邊緣用原圖），#7 重合；其他六張並排查過眼神不變 | — | — | master、表情_01、表情_07、表情表 | — | 待玩家看 |
+| api147 | 2026-12-01 | _fixc_master_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_master_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api148 | 2026-12-01 | _fixc_表情_02_認真看人_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_02_認真看人_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api149 | 2026-12-01 | _fixc_表情_03_社交微笑_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_03_社交微笑_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api150 | 2026-12-01 | _fixc_表情_05_使壞_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_05_使壞_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api151 | 2026-12-01 | _fixc_表情_06_炸毛_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_06_炸毛_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api152 | 2026-12-01 | _fixc_表情_07_累不想演_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_07_累不想演_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api153 | 2026-12-01 | _fixc_表情_08_冷著生氣_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_08_冷著生氣_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api154 | 2026-12-01 | _fixc_表情_09_撐不住_0 | fix_leftcorner_shadow_pass2.txt | _crop_tmp.png | ida/_fixc_表情_09_撐不住_0.jpg |  | 待判定（gemini-3-pro-image） |
+| api147–154 | 2026-12-01 | 玩家：「還可以再多修一些陰影」→ 母圖＋表情 2/3/5–9 各再裁眼修一次＋detail_restore。母圖、#2、#5、#8 再淡；#3/#6/#7/#9 API 已不再變。#3 用 --boost=1.5（只放大亮度；連顏色放大會出橘粉亮斑，#6 試 1.4 就出）到跟母圖一樣；#7 keep-eye 範圍 0.22→0.06（眼神並排查過仍跟原圖一致），眼角 -77→-50；#6/#9 已不比母圖灰，不動 | — | — | master、表情 1–3、5–9、表情表 | — | 待玩家看 |
