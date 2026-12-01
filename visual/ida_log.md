@@ -190,3 +190,4 @@
 | api155 | 2026-12-02 | _under_e02 | fix_undereye.txt | u02_in.jpg | ida/_under_e02.jpg | C:\Users\hugo_liang\test\test\visual\ida\_under_e02.jpg 臉1（上右）：相似度 0.896（yaw +0.01） ✓ 通過 | 待判定（gemini-3-pro-image） |
 | api156 | 2026-12-02 | _under_c02 | fix_undereye_crop.txt | u_crop.png | ida/_under_c02.jpg |  | 待判定（gemini-3-pro-image） |
 | api155–156 | 2026-12-02 | 玩家：「有幾張的臥蠶有點重」→ 查：原圖就有，修眼尾沒有加重（上眼皮變亮後相對顯眼）。試 API 兩種（整張臉 fix_undereye、兩眼下方裁切放大 fix_undereye_crop）＋patch_paste 新增 under 範圍：API 幾乎不動下眼皮（起伏 36→36），裁切版貼回還多一片暗月牙，不用。改試本機：只在兩眼下方收掉臥蠶尺寸的明暗起伏（平均亮度不變、毛孔留著），#2 收一半／七成五做成 ida/_臥蠶試修_02.jpg | — | — | （未套用） | — | 待玩家看、指認哪幾張 |
+| (本機) | 2026-12-02 | 玩家指 #5 使壞臥蠶重 → 第一版範圍太小（#5 在笑、鼓起與弧形陰影比較寬）；改大範圍、大尺寸 → undereye_flat.py k=0.85 套 #5，對照 ida/_臥蠶試修_05.jpg；bible 加一行 | — | — | 表情_05、表情表 | — | 待玩家看 |
