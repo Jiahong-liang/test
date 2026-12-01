@@ -44,7 +44,7 @@ def api_once(im, box, tag):
 
 
 for f in sys.argv[1:]:
-    im = rd(f); H, W = im.shape[:2]
+    im = rd(f); H, W = im.shape[:2]; orig = im
     for k_, q in enumerate(sorted(faces(im), key=lambda r: r.bbox[0])):
         if abs(q.pose[1]) > 45: continue
         near = q.landmark_2d_106.mean(0)
@@ -67,4 +67,4 @@ for f in sys.argv[1:]:
             kk, r, info = best[0], best[1], best[2]
             im = r; d0, _ = lid_diff(im, near); log.append(f"第{it + 1}次 k={kk} → {d0:+.0f}")
         print(f, "臉", k_, f"yaw {yaw:.0f}", "｜".join(log))
-    wr(f, im)
+    if im is not orig: wr(f, im)                     # 沒修到就不重存（避免多壓一次 JPEG）

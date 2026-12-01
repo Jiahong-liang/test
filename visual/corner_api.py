@@ -47,4 +47,5 @@ for f in args:
         # paste 會貼所有臉；只留這張臉的那塊：用 full 只改了 crop 範圍，其他臉的 al≈原圖
         im = res; done += 1
         print(f, "臉", k, f"位移 {dx:.2f},{dy:.2f}", info, "｜", [l for l in r.stdout.splitlines() if "次｜" in l][-1:])
-    wr(f, im); print(f, f"修了 {done} 張臉")
+    if done: wr(f, im)
+    print(f, f"修了 {done} 張臉")
