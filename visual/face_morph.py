@@ -157,6 +157,32 @@ def young_eyes(im, k=0.8):
     return im
 
 
+def smooth_skin(im, k=0.8, L=None, lift=0.4):
+    """分頻去紋（只在眼周）：每隻眼睛外圍一圈（眼下、眼尾，眼睛本身／眉毛／頭髮除外）把皺紋尺度（約 1–4px）的起伏壓掉 k，毛孔與五官明暗保留；
+    比周圍暗的中尺度陰影（眼下紋的陰影、淚溝）提亮 lift。"""
+    if L is None: L = landmarks(im)
+    H, W = im.shape[:2]
+    m = np.zeros((H, W), np.float32); cut = np.zeros((H, W), np.uint8)
+    for g, sgn in ((L[33:43], -1), (L[87:97], 1)):
+        w = g[:, 0].max() - g[:, 0].min(); c = g.mean(0)
+        cv2.ellipse(m, (int(c[0] + sgn * 0.25 * w), int(c[1] + 0.15 * w)), (int(0.95 * w), int(0.55 * w)), 0, 0, 360, 1.0, -1)
+        cv2.fillPoly(cut, [cv2.convexHull(np.int32(g))], 1)
+    cut = cv2.dilate(cut, np.ones((5, 5), np.uint8))
+    for g in (L[43:52], L[97:106], L[72:87]):
+        cv2.fillPoly(cut, [cv2.convexHull(np.int32(g))], 1)
+    gray = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
+    dark = (cv2.GaussianBlur(gray, (0, 0), 2) < 80).astype(np.uint8)
+    n, lbl, st, _ = cv2.connectedComponentsWithStats(dark)
+    cut |= np.isin(lbl, [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] > 900]).astype(np.uint8)
+    m = cv2.GaussianBlur(m * (1 - cv2.dilate(cut, np.ones((3, 3), np.uint8))), (0, 0), 4)[..., None]
+    f = im.astype(np.float32)
+    g1, g2, g3 = (cv2.GaussianBlur(f, (0, 0), s) for s in (1.0, 3.5, 9))
+    mid = g1 - g2                       # 紋路本身
+    low = g2 - g3                       # 紋路旁的陰影
+    out = f - mid * m * k - np.minimum(low, 0) * m * lift
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
 def soften(im, pts, r, k=0.5):
     """法令紋、眼下紋：把 pts 連成的線附近 r 像素內的大尺度明暗起伏壓掉 k（皮膚細紋理保留）。"""
     m = np.zeros(im.shape[:2], np.float32)
