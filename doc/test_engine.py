@@ -626,7 +626,7 @@ def test_8_save_autofix():
     # 02 表格列的錨點：第二格開頭 20 字在全檔只出現一次（save 的 edit 常常往表格列尾巴接，接到超長要被提醒）
     reg = gm.read("02_registry.md").split("\n")
     tkeys = [c for l in reg if gm.is_table_row(l) and l.count("|") >= 3 and len(l) < L - 200
-             for c in [l.split("|")[2].strip()[:20]] if len(c) == 20 and "=>" not in c and sum(c in x for x in reg) == 1]
+             for c in [l.split("|")[2].strip()[:20]] if len(c) == 20 and c == c.strip() and "=>" not in c and sum(c in x for x in reg) == 1]
     check(bool(tkeys), "02_registry 挑得到唯一的表格列錨點")
     t_key = tkeys[0] if tkeys else None
     big = "測試長條目" + "".join(S + "第%d段 " % k + "字" * 300 for k in range(1, 9))
@@ -635,7 +635,7 @@ def test_8_save_autofix():
     tmp = tempfile.mkdtemp(prefix="gm_save8_")
     led = gm.read("09_ledger.md").split("\n")
     lkeys = [c for l in led if re.match(r"^\| L\d+ \|", l) and len(l) < L - 200
-             for c in [l.split("|")[2].strip()[:16]] if len(c) == 16 and "=>" not in c and sum(c in x for x in led) == 1]
+             for c in [l.split("|")[2].strip()[:16]] if len(c) == 16 and c == c.strip() and "=>" not in c and sum(c in x for x in led) == 1]
     l_key = lkeys[-1] if lkeys else None
     try:
         root = os.path.join(tmp, "doc")
