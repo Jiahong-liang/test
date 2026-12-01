@@ -1,9 +1,9 @@
 """Ida 產圖：Gemini API，一次一張，硬上限 100 次（API 回 200 才算；HTTP 錯誤不算）。
 
-金鑰：~/.config/gemini_ida_key（玩家自己放、chmod 600；程式不印出金鑰）
-用法：
-  visual/.venv/bin/python visual/gen.py --models                      # 列出可用的產圖模型（不花額度）
-  visual/.venv/bin/python visual/gen.py PROMPT檔 輸出檔名 [--ref 參考圖 ...] [--model 名稱] [--dry-run]
+金鑰：~/.config/gemini_ida_key（玩家自己放、chmod 600；Windows＝C:\\Users\\<你>\\.config\\gemini_ida_key；程式不印出金鑰）
+用法（Mac：visual/.venv/bin/python；Windows：visual/.venv/Scripts/python.exe -X utf8）：
+  PY visual/gen.py --models                      # 列出可用的產圖模型（不花額度）
+  PY visual/gen.py PROMPT檔 輸出檔名 [--ref 參考圖 ...] [--model 名稱] [--dry-run]
 產完自動：存到 visual/ida/、若有 visual/ida/master.* 就跑 face_check、記一行到 visual/ida_log.md。
 """
 import argparse, base64, json, mimetypes, os, subprocess, sys, urllib.request, urllib.error
@@ -97,8 +97,9 @@ def main():
     check = "—"
     masters = list((ROOT / "ida").glob("master.*"))
     if masters:
-        r = subprocess.run([str(ROOT / ".venv/bin/python"), str(ROOT / "face_check.py"), str(masters[0]), str(out)],
-                           capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "face_check.py"), str(masters[0]), str(out)],
+                           capture_output=True, text=True, encoding="utf-8",
+                           env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         lines = [l for l in r.stdout.splitlines() if "相似度" in l or "⚠" in l or "✓" in l]
         print("\n".join(lines))
         check = " ".join(l.strip() for l in lines)[:120]

@@ -17,7 +17,7 @@ THRESH = {"sim": 0.60, "sim_side": 0.50, "ratio_pct": 8.0}  # 2026/12/01 用玩�
 
 
 def load(path):
-    img = cv2.imread(path)
+    img = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)  # Windows 的 cv2.imread 讀不了中文路徑
     if img is None:
         sys.exit(f"讀不到圖：{path}")
     return img
