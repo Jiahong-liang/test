@@ -1,12 +1,13 @@
 # Ida 視覺聖經（產圖用）
 
-依據：`02_registry.md`〈外型〉〈外型細節〉（L517、L589、L606、L848、★L1074、★L1079）。改設定時兩邊一起改。
+依據：`02_registry.md`〈外型〉〈外型細節〉（L517、L589、L606、L848、★L1074、★L1079、★L1087）。改設定時兩邊一起改。
 規則：身分區塊＋氣場區塊**一字不改**原樣貼；只換造型／鏡頭區塊；prompt 不寫真人名字；每次都拿**母圖**當參考圖（不從衍生圖再衍生）。
 額度：agy 產圖額度低——一次一張、每張最多重試 1–2 次，失敗先改文字（見 `ida_log.md`）。
 檢測：`visual/.venv/bin/python visual/face_check.py 母圖 新圖…`（ArcFace 相似度＋比例）→ 驗收清單 → 玩家看。
+痣（★L1087）：**prompt 一律寫不要痣**（模型畫的痣太大太深，還會在臉頰亂長），產完再本機加：`PY visual/mole_batch.py 輸出資料夾 圖…`（正臉／3/4 自動；側臉 |yaw|>0.6 跳過、手動用 `mole.py` 的 `draw`）。規格＝右太陽穴靠髮際線（母圖座標 309,294）＋右側鼻樑下眼瞼高度（455,478），都很小很淡（T2：rx 1.8 ry 2.5 alpha 0.6；N1：rx 1.8 ry 1.8 alpha 0.6，乘臉的縮放）；被頭髮蓋住、或那一側轉到背面就不畫。左耳後只在綁頭髮、看得到耳後時手動加。母圖本身已經有痣，用母圖當參考圖產的新圖要先清掉模型照抄或多長的痣再加。
 
 ## 身分區塊（age 20, 1999）
-young Eurasian woman, half Japanese and half French-English, whose face leans Japanese like her mother but is noticeably mixed on a closer look; very fair, thin porcelain skin with faint blue veins at temples; eyes a blend of grey, blue and black: dark grey irises with a cool blue-grey sheen visible in daylight and a near-black outer limbal ring, reading almost black indoors; eye sockets and brow bone slightly deeper and more sculpted than typical East Asian; long eye shape with flat, level outer corners (not upturned), slightly wide-set; very thin inner-fold double eyelids; a hint of lower scleral show when looking straight ahead; straight black natural brows, medium thickness; high, narrow, straight nose bridge starting high between the brows, small non-upturned tip (a strikingly high European bridge in profile); small mouth, thinner upper lip with defined bow, full soft lower lip, pale pink; short philtrum; small narrow oval face between fashion-editorial and beauty-campaign: defined cheekbones and jawline, cheeks slightly lean below the cheekbones but not hollow; heavy jet-black hair to mid-back, mostly straight with a slight natural wave at the ends and face-framing strands; long neck, narrow flat shoulders, long fingers; tiny pale-brown mole at right temple near hairline and behind left ear; height 171 cm.
+young Eurasian woman, half Japanese and half French-English, whose face leans Japanese like her mother but is noticeably mixed on a closer look; very fair, thin porcelain skin with faint blue veins at temples; eyes a blend of grey, blue and black: dark grey irises with a cool blue-grey sheen visible in daylight and a near-black outer limbal ring, reading almost black indoors; eye sockets and brow bone slightly deeper and more sculpted than typical East Asian; long eye shape with flat, level outer corners (not upturned), slightly wide-set; very thin inner-fold double eyelids; a hint of lower scleral show when looking straight ahead; straight black natural brows, medium thickness; high, narrow, straight nose bridge starting high between the brows, small non-upturned tip (a strikingly high European bridge in profile); small mouth, thinner upper lip with defined bow, full soft lower lip, pale pink; short philtrum; small narrow oval face between fashion-editorial and beauty-campaign: defined cheekbones and jawline, cheeks slightly lean below the cheekbones but not hollow; heavy jet-black hair to mid-back, mostly straight with a slight natural wave at the ends and face-framing strands; long neck, narrow flat shoulders, long fingers; no moles on her face; height 171 cm.
 
 ## 氣場區塊
 strikingly beautiful in a quiet, cool way — the kind of face strangers turn back to look at on the street; effortless, understated elegance, no glamour styling needed; languid, heavy-lidded eyes with a faint world-weary, bored-with-everything detachment (not sad, not tired, not empty) that turn clear, intense and magnetic when meeting the camera; composed, unreadable expression; an air of distance that makes her more captivating.
@@ -46,4 +47,4 @@ upturned cat eyes, upturned nose, heavy makeup, thick brows, very deep-set eyes,
 每格另用眼睛把關，分數過但不像也重來；每張最多重試 3 次，不過就停下來討論。表情表其他表情 0.85。
 
 ## 驗收清單
-眼距稍寬｜眼尾平收不上揚｜極輕下三白｜鼻樑高窄直、鼻尖不翹｜嘴小、下唇豐｜膚極白｜髮黑重、髮尾微捲｜痣（右太陽穴、左耳後，看得到時）｜不露齒（除非指定真笑）｜氣場：清冷、眼神有吸引力
+眼距稍寬｜眼尾平收不上揚｜極輕下三白｜鼻樑高窄直、鼻尖不翹｜嘴小、下唇豐｜膚極白｜髮黑重、髮尾微捲｜痣（只有本機加的：右太陽穴、右側鼻樑兩顆很小很淡＋左耳後，看得到時；沒有別的痣）｜不露齒（除非指定真笑）｜氣場：清冷、眼神有吸引力

@@ -34,8 +34,8 @@ visual/.venv/
 visual/ida/*
 !visual/ida/master.jpg
 !visual/ida/turnaround_v2.jpg
-!visual/ida/expressions_v2_final.jpg
+!visual/ida/表情_*.jpg
 !visual/ida/髮型_*.jpg
 !visual/ida/總表_*.jpg
 !visual/ida/角度_*.jpg
-!visual/ida/smile_v1.jpg
+!visual/ida/表情表.jpg

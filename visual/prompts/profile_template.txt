@@ -4,4 +4,4 @@ A single photo: a true 90-degree side profile, face pointing toward the right si
 
 Photorealistic editorial photography, 85mm, real skin texture. Vertical 3:4. No text.
 
-Avoid: a younger or childlike face, a shorter or lower nose, upturned nose, weak or receding chin, rounder face, a different person, AI-looking face, plastic skin, makeup, text.
+Avoid: a younger or childlike face, a shorter or lower nose, upturned nose, weak or receding chin, rounder face, a different person, AI-looking face, plastic skin, makeup, moles or dark spots on the face, text.
