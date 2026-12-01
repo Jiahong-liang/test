@@ -71,6 +71,98 @@ def section_of(text, head):
     return rest[:n.start()] if n else rest
 
 
+# ---------- 時事池日期解析（2026/12/01 共用：補貨、過期、到期抽籤三處同一支；支援跨年小節與起迄日）----------
+_NEWS_HD = re.compile(r"^### (\d{4})\s*年\s*(\d{1,2})\s*月?(?:\s*[–\-～]\s*(?:(\d{4})\s*年\s*)?(\d{1,2})\s*月)?")
+
+
+def news_sec_range(line):
+    """「### 1993 年 9 月–1994 年 5 月」→ (1993, 9, 1994, 5)；「### 1993 年 7–8 月」→ (1993, 7, 1993, 8)。
+    常駐／音樂／從前留下來的小節不算有日期 → None。"""
+    head = line.split("（", 1)[0]  # 只看括號前，備註裡的字不算
+    m = _NEWS_HD.match(head)
+    if not m or re.search(r"常駐|音樂|留下來|月起", head):
+        return None
+    sy, sm = int(m.group(1)), int(m.group(2))
+    em = int(m.group(4) or sm)
+    if not (1 <= sm <= 12 and 1 <= em <= 12):
+        return None
+    ey = int(m.group(3)) if m.group(3) else (sy if em >= sm else sy + 1)
+    return sy, sm, ey, em
+
+
+def news_item_window(kind, tag, sy, sm, ey=None):
+    """條目可用期間 (起, 迄)：〔時效｜10/3–10/16〕取起迄、單日迄＝起；〔一季｜9–10 月〕〔一季｜1993/10–1994/4〕取整月。
+    只有跨年小節（ey > sy）才把「比起始月小的月份」算成下一年；同年小節一律 sy。只讀第一欄（｜前）。解析不到回 None。"""
+    ey = sy if ey is None else ey
+    tag = tag.split("｜", 1)[0]
+
+    def yr(mo, explicit):
+        return int(explicit) if explicit else (sy + 1 if (ey > sy and mo < sm) else sy)
+    try:
+        if kind == "時效":
+            ds = re.findall(r"(?:(\d{4})/)?(\d{1,2})/(\d{1,2})", tag)
+            if not ds:
+                return None
+            y0, mo0, d0 = ds[0]
+            a = dt.date(yr(int(mo0), y0), int(mo0), int(d0))
+            if len(ds) == 1:
+                return a, a
+            y1, mo1, d1 = ds[1]
+            b = dt.date(int(y1) if y1 else a.year, int(mo1), int(d1))
+            if not y1 and b < a:  # 12/28–1/5＝迄日在下一年
+                b = dt.date(a.year + 1, int(mo1), int(d1))
+            return a, b
+        mm = re.search(r"(?:(\d{4})/)?(\d{1,2})\s*月?\s*[–\-～]\s*(?:(\d{4})/)?(\d{1,2})", tag)
+        if not mm:
+            m1m = re.search(r"(?:(\d{4})/)?(\d{1,2})\s*月", tag)  # 單月〔一季｜10 月〕
+            if not m1m:
+                return None
+            y1 = yr(int(m1m.group(2)), m1m.group(1))
+            mo = int(m1m.group(2))
+            return dt.date(y1, mo, 1), dt.date(y1, mo, _calendar.monthrange(y1, mo)[1])
+        m1, m2 = int(mm.group(2)), int(mm.group(4))
+        y1 = yr(m1, mm.group(1))
+        y2 = int(mm.group(3)) if mm.group(3) else (y1 if m2 >= m1 else y1 + 1)
+        return dt.date(y1, m1, 1), dt.date(y2, m2, _calendar.monthrange(y2, m2)[1])
+    except ValueError:
+        return None
+
+
+def news_items(sec10):
+    """逐條產出 (編號, 種類, 起, 迄, 麻瓜/巫師/None, 已勾, 原行)；只走有日期的小節。"""
+    rng, side = None, None
+    for line in sec10.split("\n"):
+        if line.startswith("### "):
+            rng, side = news_sec_range(line), None
+            continue
+        if rng is None:
+            continue
+        ms = re.match(r"^\*\*(麻瓜|巫師)", line.strip())
+        if ms:
+            side = ms.group(1)
+            continue
+        mi = re.match(r"^(\d+)\.\s*〔(時效|一季)｜★?([^〕]*)〕", line)
+        if not mi:
+            continue
+        w = news_item_window(mi.group(2), mi.group(3), rng[0], rng[1], rng[2])
+        if w:
+            yield mi.group(1), mi.group(2), w[0], w[1], side, "☑" in line, line
+
+
+def news_stock(sec10, today, days=30):
+    """時事池存量：未來 days 天內還沒用、日期對得上的〔時效〕＋跨度 ≤3 個月的〔一季〕，麻瓜／巫師分開數。"""
+    end_win = today + dt.timedelta(days=days)
+    out = {"麻瓜": [], "巫師": [], "未分類": []}
+    for no, kind, a, b, side, done, _ in news_items(sec10):
+        if done:
+            continue
+        if kind == "一季" and (b.year - a.year) * 12 + (b.month - a.month) > 2:
+            continue
+        if a <= end_win and b >= today:
+            out[side or "未分類"].append(no)
+    return out
+
+
 def _parse_topic_leaves(block_text, ptopics):
     """從話題庫區塊（A 或 B）取出所有可抽的葉節點條目：(is_summer, is_done, text)。"""
     lines = block_text.split("\n")
@@ -348,27 +440,15 @@ def _run_brief(a, summary_lines):
     # ---------- 時事池補貨與過期提醒（07_pools 十之二）----------
     pools_t = gm.read("07_pools.md")
     sec10 = section_of(pools_t, "十之二、時事池")
-    max_stock, exp_news, cur_sec_yr = None, [], None
-    for line in sec10.split("\n"):
-        m_hd = re.match(r"^### (\d{4})\s*年\s*(\d{1,2})(?:[–\-](\d{1,2}))?\s*月", line)
-        if m_hd:
-            yy, m2 = int(m_hd.group(1)), int(m_hd.group(3) or m_hd.group(2))
-            cur_sec_yr = yy
-            end_d = dt.date(yy, m2, _calendar.monthrange(yy, m2)[1])
-            if max_stock is None or end_d > max_stock:
-                max_stock = end_d
-            continue
-        mm = re.match(r"^(\d+)\.\s*〔時效｜(?:★)?(\d{1,2})/(\d{1,2})", line)
-        if mm and "☑" not in line:
-            mo_n, da_n = int(mm.group(2)), int(mm.group(3))
-            try:
-                nd = dt.date(cur_sec_yr, mo_n, da_n) if cur_sec_yr else (gm.parse_when(f"{mo_n}/{da_n}") or (None, None))[1]
-            except ValueError:
-                nd = None
-            if nd and nd + dt.timedelta(days=14) < today:
-                exp_news.append("%s（%d/%d）" % (mm.group(1), mo_n, da_n))
-    if max_stock and (max_stock - today).days <= 25:
-        print("\n★ 時事池補貨提醒：07_pools 時事只備到 %s（距今 %d 天）→ 請列下兩個月時事給玩家討論補貨\n" % (max_stock.strftime("%Y/%m/%d"), (max_stock - today).days))
+    exp_news = ["%s（%d/%d）" % (no, b.month, b.day) for no, kind, a, b, side, done, _ in news_items(sec10)
+                if kind == "時效" and not done and b + dt.timedelta(days=14) < today]
+    stock = news_stock(sec10, today)
+    short = [k for k in ("麻瓜", "巫師") if len(stock[k]) < 2]
+    if short:
+        print("\n★ 時事池補貨提醒：未來 30 天能用的時事 麻瓜 %d 條、巫師 %d 條（%s 少於 2 條）→ 請列下兩個月時事給玩家逐條討論補貨\n"
+              % (len(stock["麻瓜"]), len(stock["巫師"]), "、".join(short)))
+    if stock["未分類"]:
+        print("★ 時事池有條目沒放在 **麻瓜**／**巫師** 子標題底下（不算存量）：%s" % "、".join(stock["未分類"][:8]))
     if exp_news:
         print("★ 時事池過期（〔時效〕過後逾兩週未用，存檔時可下架搬冷檔）：%s" % "、".join(exp_news[:8]))
 
@@ -491,12 +571,8 @@ def _run_brief(a, summary_lines):
             sy_lo, sy_hi = (gm.YEAR_START, 9), (gm.YEAR_START + 1, 6)
             for l in sec10.split("\n"):
                 if l.startswith("### "):
-                    mh = re.match(r"^### (\d{4})\s*年\s*(\d{1,2})(?:[–\-](\d{1,2}))?\s*月", l)
-                    if mh:
-                        hy, hm1, hm2 = int(mh.group(1)), int(mh.group(2)), int(mh.group(3) or mh.group(2))
-                        in_term_sec = not ((hy, hm2) < sy_lo or (hy, hm1) > sy_hi)
-                    else:
-                        in_term_sec = False
+                    rg = news_sec_range(l)
+                    in_term_sec = bool(rg) and not ((rg[2], rg[3]) < sy_lo or (rg[0], rg[1]) > sy_hi)
                 elif re.match(r"^\d+\.\s*〔", l.strip()) and "☑" not in l:
                     news_cands.append(l.strip())
                     if in_term_sec or "長線" in l:

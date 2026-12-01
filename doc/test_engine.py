@@ -1042,6 +1042,33 @@ def test_12_reaction_lint():
     rules = gm.read("00_rules.md")
     check("L1027" in rules and "reaction_lint" in rules and "L1027" in gm.read("style.md"), "00_rules〈最優先②〉與 style〈立體〉有 L1027 規則")
 
+def test_13_news_stock():
+    """2026/12/01（L1073）：時事補貨提醒改數實際條目；跨年小節、起迄日、麻瓜／巫師分開。"""
+    print("\n=== 13. 時事池存量（brief.news_stock／news_sec_range／news_item_window）===")
+    import datetime as _dt
+    import brief as B
+    check(B.news_sec_range("### 1993 年 9 月–1994 年 5 月（三年級）") == (1993, 9, 1994, 5), "跨年小節標題讀到 1994/5（不是只到 9/30）")
+    check(B.news_sec_range("### 1993 年 7–8 月（暑假）") == (1993, 7, 1993, 8), "同年小節 7–8 月")
+    check(B.news_sec_range("### 1993 年 7 月起：音樂") is None and B.news_sec_range("### 巫師世界的流行（★常駐）") is None, "音樂、常駐小節不算存量")
+    check(B.news_item_window("時效", "1/15", 1993, 9, 1994) == (_dt.date(1994, 1, 15),) * 2, "跨年小節裡沒寫年的 1/15＝1994")
+    check(B.news_item_window("時效", "10/3–10/16", 1993, 9, 1994) == (_dt.date(1993, 10, 3), _dt.date(1993, 10, 16)), "〔時效〕起迄日都讀")
+    check(B.news_item_window("一季", "1993/10–1994/4｜GM 編", 1993, 9, 1994) == (_dt.date(1993, 10, 1), _dt.date(1994, 4, 30)), "〔一季〕帶年份格式")
+    check(B.news_item_window("一季", "11–1 月", 1993, 9, 1994) == (_dt.date(1993, 11, 1), _dt.date(1994, 1, 31)), "〔一季〕跨年 11–1 月")
+    sec = ("### 1993 年 9 月–1994 年 5 月\n**巫師**\n1. 〔一季｜9–10 月〕a\n2. 〔一季｜1993/10–1994/4〕長的不算\n"
+           "3. 〔時效｜9/20〕b ☑ #1\n**麻瓜**\n4. 〔時效｜10/3–10/16〕c\n5. 〔時效｜12/1〕太遠\n6. 〔時效｜1/15〕d\n"
+           "### 巫師世界的流行（★常駐）\n7. 〔長線〕常駐不算\n")
+    st = B.news_stock(sec, _dt.date(1993, 10, 5))
+    check(st["巫師"] == ["1"] and st["麻瓜"] == ["4"], "存量：用過的、跨度 >3 月、30 天外、常駐都不算；10/5 還在 10/3–10/16 期間內", str(st))
+    check(B.news_item_window("一季", "6–8 月｜★演前查週次", 1993, 7, 1993) == (_dt.date(1993, 6, 1), _dt.date(1993, 8, 31)), "同年小節（1993 年 7–8 月）的 6–8 月不跳到 1994（agy 第三輪抓到 113）")
+    check(B.news_item_window("時效", "12/28–1/5", 1993, 1, 1993)[1] == _dt.date(1994, 1, 5), "〔時效〕跨年起迄：迄日進下一年")
+    check(B.news_item_window("一季", "3 月｜L1-2", 1993, 9, 1994) == (_dt.date(1994, 3, 1), _dt.date(1994, 3, 31)), "只讀第一欄、單月〔一季｜3 月〕")
+    check(B.news_sec_range("### 1993 年 11–12 月（音樂見上節）") == (1993, 11, 1993, 12) and B.news_sec_range("### 1993 年 7 月起：流行") is None, "排除詞只看括號前；「月起」不算有日期")
+    st3 = B.news_stock("### 1993 年 7–8 月\n**麻瓜**\n113. 〔一季｜6–8 月〕x\n", _dt.date(1994, 5, 15))
+    check(st3["麻瓜"] == [], "1993 暑假舊條目不灌進 1994/5 存量", str(st3))
+    st2 = B.news_stock(sec, _dt.date(1994, 1, 1))
+    check(st2["麻瓜"] == ["6"], "跨年條目 1/15 在 1994/1/1 算進存量", str(st2))
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     test_1_scenes_and_guards()
@@ -1056,6 +1083,7 @@ def main():
     test_10_engine_hardening()
     test_11_card_full_and_read_cap()
     test_12_reaction_lint()
+    test_13_news_stock()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 
