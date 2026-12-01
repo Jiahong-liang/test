@@ -1,4 +1,4 @@
-"""Ida 產圖：Gemini API，一次一張，硬上限 100 次（API 回 200 才算；HTTP 錯誤不算）。
+"""Ida 產圖：Gemini API，一次一張，硬上限 150 次（玩家 2026/12/01 從 100 放寬 50）（API 回 200 才算；HTTP 錯誤不算）。
 
 金鑰：~/.config/gemini_ida_key（玩家自己放、chmod 600；Windows＝C:\\Users\\<你>\\.config\\gemini_ida_key；程式不印出金鑰）
 用法（Mac：visual/.venv/bin/python；Windows：visual/.venv/Scripts/python.exe -X utf8）：
@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 COUNT = ROOT / "gen_count.json"
-LIMIT = 100
+LIMIT = 150
 KEY_FILE = Path.home() / ".config" / "gemini_ida_key"
 API = "https://generativelanguage.googleapis.com/v1beta"
 DEFAULT_MODEL = "gemini-2.5-flash-image"
