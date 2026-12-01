@@ -1,0 +1,14 @@
+The first image is the master photo of this woman: it defines her face. The second image shows her with the hairstyle for this sheet: it defines the hair exactly (cut, length, bangs, texture, how it is tied). The third image shows her from other angles, for face identity only (ignore its hairstyle).
+
+Every panel must show exactly this same person: identical face shape and bone structure, the same heavy, languid, long almond East Asian eyes with the thin low inner fold, the same grey-blue irises, the same slim groomed brows, the same high narrow nose, the same small closed aloof mouth with full lower lip, the same very fair skin, jet-black hair. Hairstyle in every panel: a jaw-length French bob, soft and slightly messy, with wispy see-through bangs that just graze the brows, exactly as in the second image, consistent from every angle.
+
+Create ONE hairstyle turnaround sheet as a 2x2 grid, all four panels on the same seamless pale-grey studio backdrop, same cool soft light, same plain black crew-neck top, same head-and-shoulders scale, same cool aloof expression with mouth closed. No text, no labels, no borders.
+
+Top left: front view, matching the second image.
+Top right: three-quarter view, head turned about 45 degrees so her face points toward the right side of the image, eyes toward the camera.
+Bottom left: a true 90-degree side profile, face pointing toward the right side of the image, showing how the hairstyle looks from the side.
+Bottom right: back view, showing clearly how the hairstyle looks from behind.
+
+Exactly one tiny pale-brown mole on her own right temple near the hairline, only where visible; no other moles. Photorealistic editorial photography, 85mm, real skin texture, unretouched high-end magazine quality.
+
+Avoid: any panel looking like a different person, the hairstyle changing between panels, bigger rounder eyes, double-eyelid crease, smiling, wig-like hair, AI-looking face, plastic skin, makeup, text.
