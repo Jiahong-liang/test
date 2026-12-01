@@ -1071,6 +1071,24 @@ def test_13_news_stock():
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
+    # 2026/12/01：測試會跑真的 brief.py，brief 每跑一次就覆寫當回變局收據（_pending/.last_roll＋暫存檔）；
+    # 測試殘留曾讓下一回合誤讀成「已觸發 W3」→ 整個測試前後快照、結束一律還原
+    rcp_saved = {p: (open(p, encoding="utf-8").read() if os.path.isfile(p) else None) for p in gm.roll_receipt_paths()}
+    try:
+        return _run_all()
+    finally:
+        for p, old in rcp_saved.items():
+            try:
+                if old is None:
+                    if os.path.isfile(p):
+                        os.remove(p)
+                else:
+                    open(p, "w", encoding="utf-8", newline="\n").write(old)
+            except OSError:
+                pass
+
+
+def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
     test_3_historical_samples()
