@@ -105,6 +105,40 @@ def tame(im, nose_k=0.7, mouth_w=1.15):
     return warp(im, np.array(src), np.array(dst))
 
 
+EYE_PTS = [i for i in list(range(33, 43)) + list(range(87, 97)) if i not in (38, 88)]   # 眼眶（不含瞳孔中心）
+MOUTH_PTS = list(range(52, 72))
+
+
+def tone(im, neutral, k=0.3, eyes=True, mouth=True):
+    """表情幅度往回收：把眼眶／嘴的點往「不笑的臉」（同一人，neutral）拉 k 倍。輪廓、鼻子、瞳孔中心、眉毛固定。"""
+    L = landmarks(im); N = landmarks(neutral)
+    st = [38, 88, 72, 73, 74, 86]
+    T, _ = cv2.estimateAffinePartial2D(N[st].astype(np.float32), L[st].astype(np.float32))
+    Nt = N @ T[:, :2].T + T[:, 2]
+    move = (EYE_PTS if eyes else []) + (MOUTH_PTS if mouth else [])
+    fixed = list(range(0, 33)) + list(range(72, 87)) + [38, 88] + list(range(43, 52)) + list(range(97, 106)) \
+        + ([] if eyes else EYE_PTS) + ([] if mouth else MOUTH_PTS)
+    src = [L[i] for i in move] + [L[i] for i in fixed]
+    dst = [L[i] + (Nt[i] - L[i]) * k for i in move] + [L[i] for i in fixed]
+    return warp(im, np.array(src), np.array(dst))
+
+
+def young_eyes(im, k=0.8):
+    """20 歲的笑：眼尾魚尾紋、眼下紋路淡掉 k（只留皮膚紋理）。位置由 106 點算。"""
+    L = landmarks(im)
+    for grp, sgn in ((list(range(33, 43)), -1), (list(range(87, 97)), 1)):
+        P = L[grp]; w = P[:, 0].max() - P[:, 0].min()
+        outer = P[P[:, 0].argmin()] if sgn < 0 else P[P[:, 0].argmax()]
+        low_y = P[:, 1].max()
+        for ang in (-35, -10, 15, 40):                                   # 眼尾往外放射的幾條
+            a = np.deg2rad(ang); d = np.array([sgn * np.cos(a), np.sin(a)])
+            im = soften(im, [outer + d * w * 0.08, outer + d * w * 0.45], max(6, w * 0.09), k)
+        xs = np.linspace(P[:, 0].min() + w * 0.1, P[:, 0].max() - w * 0.05, 5)
+        for off in (0.12, 0.25):                                           # 下眼皮下方兩道
+            im = soften(im, [(x, low_y + w * off) for x in xs], max(8, w * 0.12), k)
+    return im
+
+
 def soften(im, pts, r, k=0.5):
     """法令紋、眼下紋：把 pts 連成的線附近 r 像素內的大尺度明暗起伏壓掉 k（皮膚細紋理保留）。"""
     m = np.zeros(im.shape[:2], np.float32)
