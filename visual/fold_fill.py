@@ -16,12 +16,15 @@ def fill(im, polys, a=1.0, tex_s=1.6, clip=2.5):
     R = np.zeros((H, W), np.uint8)
     for P in polys: cv2.fillPoly(R, [np.int32(P)], 1)
     face = np.zeros((H, W), np.uint8); cv2.fillPoly(face, [cv2.convexHull(np.int32(L[0:33]))], 1)
-    face &= (cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (0, 0), 3) > 140).astype(np.uint8)   # 臉輪廓內、而且是皮膚
+    face &= (cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (0, 0), 3) > 95).astype(np.uint8)   # 臉輪廓內、而且是皮膚（陰影那側的皮膚也要算）
     R &= cv2.erode(face, np.ones((15, 15), np.uint8))                            # 離臉邊留一點距離
     lip = np.zeros((H, W), np.uint8); cv2.fillPoly(lip, [cv2.convexHull(np.int32(L[52:72]))], 1)
     nose = np.zeros((H, W), np.uint8); cv2.fillPoly(nose, [cv2.convexHull(np.int32(L[[76, 77, 78, 79, 80, 85, 84, 83, 82]]))], 1)
     ex = cv2.dilate(lip, np.ones((3, 3), np.uint8)) | cv2.dilate(nose, np.ones((7, 7), np.uint8))   # 嘴唇只留一點點：嘴角旁的紋路也要補到
-    ex = ex | ((lab[..., 0] < 120) & (R == 0)).astype(np.uint8)                  # 範圍外的頭髮、太暗的不當參考
+    eye = np.zeros((H, W), np.uint8)
+    for g in (L[33:43], L[87:97]): cv2.fillPoly(eye, [cv2.convexHull(np.int32(g))], 1)
+    ex = ex | cv2.dilate(eye, np.ones((9, 9), np.uint8))                          # 眼睛（睫毛、眼皮邊）不補也不當參考
+    ex = ex | ((lab[..., 0] < 95) & (R == 0)).astype(np.uint8)                  # 範圍外的頭髮、太暗的不當參考
     ys, xs = np.where(R > 0)
     y0, y1 = max(0, ys.min() - 30), min(H, ys.max() + 30); x0, x1 = max(0, xs.min() - 30), min(W, xs.max() + 30)
     sub = low[y0:y1, x0:x1].copy(); r = R[y0:y1, x0:x1] > 0; v = ex[y0:y1, x0:x1] == 0
