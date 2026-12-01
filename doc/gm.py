@@ -63,7 +63,7 @@ def unregistered_docs(root=None):
     known = set(HOT) | set(derive_cold(root))
     out = []
     for dp, dns, fns in os.walk(root):
-        dns[:] = [x for x in dns if x not in ("_pending", "__pycache__", ".git")]
+        dns[:] = [x for x in dns if x not in ("_pending", "__pycache__") and not x.startswith(".")]  # .git、.ipynb_checkpoints 等隱藏資料夾不算
         for f in fns:
             if not f.endswith(".md"):
                 continue
