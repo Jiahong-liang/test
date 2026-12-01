@@ -1,7 +1,7 @@
 """髮型改中文檔名＋重做標了名字的分類總表（本機，不花額度）。
-用法：visual/.venv/bin/python visual/hair_sheets.py
+用法：PY visual/hair_sheets.py [分類字母 ...]   # 例：D＝只重做總表_D；不給＝全部
 """
-import os, numpy as np
+import os, sys, numpy as np
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -29,8 +29,9 @@ H = [
  ("D 冷中帶可愛", "D2", "鯊魚夾＋空氣瀏海", "hair_claw", 0.813),
  ("D 冷中帶可愛", "D3", "半紮＋空氣瀏海", "hair_halfup", 0.862),
  ("D 冷中帶可愛", "D4", "低馬尾＋空氣瀏海", "hair_lowpony", 0.851),
+ ("D 冷中帶可愛", "D5", "鬆散高丸子＋空氣瀏海", "hair_highbunwispy", 0.807),
 ]
-FONT = "/System/Library/Fonts/PingFang.ttc"
+FONT = next(f for f in ("/System/Library/Fonts/PingFang.ttc", "C:/Windows/Fonts/msjh.ttc") if os.path.exists(f))
 
 def fname(code, name):
     return f"髮型_{code}_{name}.jpg"
@@ -45,6 +46,8 @@ for cat, code, name, old, s in H:
 W, Hh, CAP, COLS = 448, 600, 64, 4
 f1 = ImageFont.truetype(FONT, 30, index=0); f2 = ImageFont.truetype(FONT, 22, index=0)
 for cat in dict.fromkeys(h[0] for h in H):
+    if sys.argv[1:] and cat[0] not in sys.argv[1:]:
+        continue
     items = [h for h in H if h[0] == cat]
     rows = (len(items) + COLS - 1) // COLS
     cols = min(COLS, len(items))
