@@ -1,6 +1,6 @@
 """從 API 修過的同一張圖，只取一小塊貼回原圖（本機）。用途：API 修局部時會順手改整張（膚色、紅暈），只要修的那塊。
 用法：PY visual/patch_paste.py 原圖 API修過的圖 輸出 [區域=leftcorner]
-  她左眼（影像右）：big（預設）＝整個上眼皮＋眼尾到髮際（眼球保留原圖）；small＝只有眼尾外側（母圖修三次時用的，太小，上眼皮中間的灰貼不進來）
+  under＝兩隻眼下方（臥蠶＋陰影線，玩家 2026/12/02「有幾張臥蠶有點重」）；她左眼（影像右）：big（預設）＝整個上眼皮＋眼尾到髮際（眼球保留原圖）；small＝只有眼尾外側（母圖修三次時用的，太小，上眼皮中間的灰貼不進來）
 對齊：106 點相似變換（一張圖多張臉時每張臉分別貼，|yaw|>45 跳過）；色調：貼的範圍外圍一圈的平均色對齊原圖；邊緣羽化。"""
 import sys, warnings
 warnings.filterwarnings("ignore")
@@ -22,6 +22,15 @@ def region(L, H, W, mode="big"):
     """small＝只有眼尾外側；big＝整個上眼皮（內眼角到眉下）＋眼尾外側到髮際，眼球本身（眼裂）保留原圖。"""
     E = L[87:97]; w = E[:, 0].max() - E[:, 0].min(); oc = E[E[:, 0].argmax()]
     m = np.zeros((H, W), np.float32)
+    if mode == "under":                                               # 兩隻眼下方（臥蠶＋下面的陰影線），眼睛本身與下睫毛用原圖
+        eye = np.zeros((H, W), np.uint8)
+        for g in (L[33:43], L[87:97]):
+            ww = g[:, 0].max() - g[:, 0].min(); c = g.mean(0); lo = g[:, 1].max()
+            cv2.ellipse(m, (int(c[0]), int(lo + 0.16 * ww)), (int(0.62 * ww), int(0.24 * ww)), 0, 0, 360, 1.0, -1)
+            cv2.fillPoly(eye, [cv2.convexHull(np.int32(g))], 1)
+        eye = cv2.dilate(eye, np.ones((max(3, int(0.08 * w)),) * 2, np.uint8))
+        m *= 1 - cv2.GaussianBlur(eye.astype(np.float32), (0, 0), 1.5)
+        return m, w
     if mode == "small":
         c = oc + np.array([0.18 * w, -0.25 * w])
         cv2.ellipse(m, (int(c[0]), int(c[1])), (int(0.65 * w), int(0.62 * w)), 0, 0, 360, 1.0, -1)
