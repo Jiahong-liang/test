@@ -531,6 +531,35 @@ def full_moon_near(d, window=2):
     return None
 
 
+# ---------- Ida 經期（L1077：日期表寫在 10_calendar 的 @經期 行；不必演，撞劇情才寫）----------
+def period_dates():
+    """讀 10_calendar 的「@經期 名字: YYYY-MM-DD, …」→ {名字: [date, …]}。"""
+    out = {}
+    for line in read("10_calendar.md").split("\n"):
+        m = re.match(r"^@經期\s*([^:：]+)[:：]\s*(.+)$", line.strip())
+        if not m:
+            continue
+        ds = []
+        for t in re.findall(r"\d{4}-\d{1,2}-\d{1,2}", m.group(2)):
+            y, mo, d = map(int, t.split("-"))
+            ds.append(dt.date(y, mo, d))
+        out[m.group(1).strip()] = ds
+    return out
+
+
+def period_near(d, before=2, after=4):
+    """d 落在某人經期開始前 before 天～開始後 after 天內 → [(名字, 開始日, 天數差)]。"""
+    hits = []
+    if not d:
+        return hits
+    for who, ds in period_dates().items():
+        for p in ds:
+            diff = (p - d).days
+            if -after <= diff <= before:
+                hits.append((who, p, diff))
+    return hits
+
+
 def cohort_grade(entry_year):
     """由入學年（例 1991）對照 YEAR_START 算今年幾年級或已畢業。"""
     g = YEAR_START - entry_year + 1

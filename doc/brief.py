@@ -416,6 +416,10 @@ def _run_brief(a, summary_lines):
         fmd, diff = fm
         rel = "今天" if diff == 0 else ("還有 %d 天" % diff if diff > 0 else "剛過 %d 天" % (-diff))
         print("\n★ 滿月提醒（Lupin）：%s 滿月（%s）→ 氣色差／疲憊，當晚或隔天可能請假由 Snape 代課\n" % (gm.fmt(fmd), rel))
+    for who, pd, diff in gm.period_near(today):
+        rel = "今天開始" if diff == 0 else ("還有 %d 天開始" % diff if diff > 0 else "第 %d 天" % (1 - diff))
+        summary_lines.append("經期提醒（不必演）：%s %s（%s）" % (who, gm.fmt(pd), rel))
+        print("\n★ 經期提醒（L1077，不必演）：%s %s（%s）→ 撞上劇情（考試、比賽、要在人前撐場面）才寫；平常最多一句細節；Ellery 段只寫他看得到的\n" % (who, gm.fmt(pd), rel))
     # 疊加未存回合的 mail+ / mail-
     mails = list(gm.in_transit_mail(state))
     for n in sorted(pdelta):
