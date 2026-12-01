@@ -1,0 +1,14 @@
+The first image is the master photo of this woman. Every panel must show exactly this same person with only the hairstyle changed: identical face shape, bone structure, the same heavy, languid, long almond East Asian eyes with the thin low inner fold, the same grey-blue irises, the same slim groomed straight brows (where visible), the same high narrow nose, the same small closed aloof mouth with full lower lip, the same very fair skin, jet-black hair. The other images show the same woman, for identity only.
+
+This is a hairstyle test for one model: in every panel, copy her face from the first image as faithfully as possible (same face width, same cheek fullness, same jaw, same eye opening and heavy lids, same eye spacing, same nose and lips); only the hair changes. Do not make the face narrower, longer or more angular.
+
+Create ONE hairstyle sheet as a 2x2 grid, all panels near-front view, same seamless pale-grey studio backdrop, same cool soft light, same plain black crew-neck top, same head-and-shoulders scale, same cool aloof expression with mouth closed. No text, no labels, no borders. Hair is always jet-black, real, slightly undone, not salon-stiff.
+
+Top left: French bob ending at the jaw, soft and slightly messy, with wispy see-through bangs that just graze the brows.
+Top right: sleek blunt chin-length bob, glossy and straight, with long curtain bangs parted in the middle framing the cheekbones.
+Bottom left: short textured pixie cut with a long side-swept fringe falling over one brow, ears partly visible.
+Bottom right: collarbone-length lob with soft loose waves and curtain bangs parted in the middle.
+
+Exactly one tiny pale-brown mole on her own right temple near the hairline, only where visible; no other moles or freckles. Photorealistic editorial photography, 85mm, real skin texture, unretouched high-end magazine quality.
+
+Avoid: any panel looking like a different person, bigger rounder eyes, double-eyelid crease, thicker brows, smiling, wig-like hair, AI-looking face, plastic skin, makeup, text.

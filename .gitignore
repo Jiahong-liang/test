@@ -27,3 +27,13 @@ doc/*
 ~$*
 .ipynb_checkpoints/
 __pycache__/
+
+# 2026/12/01：Ida 產圖工具與定稿參考圖（.venv 不進；草稿圖只留本機）
+!/visual/
+visual/.venv/
+visual/ida/*
+!visual/ida/master.jpg
+!visual/ida/turnaround_v2.jpg
+!visual/ida/expressions_v2_final.jpg
+!visual/ida/hair_*.jpg
+visual/ida/hair_short_v*.jpg

@@ -1,0 +1,49 @@
+# Ida 視覺聖經（產圖用）
+
+依據：`02_registry.md`〈外型〉〈外型細節〉（L517、L589、L606、L848、★L1074、★L1076）。改設定時兩邊一起改。
+規則：身分區塊＋氣場區塊**一字不改**原樣貼；只換造型／鏡頭區塊；prompt 不寫真人名字；每次都拿**母圖**當參考圖（不從衍生圖再衍生）。
+額度：agy 產圖額度低——一次一張、每張最多重試 1–2 次，失敗先改文字（見 `ida_log.md`）。
+檢測：`visual/.venv/bin/python visual/face_check.py 母圖 新圖…`（ArcFace 相似度＋比例）→ 驗收清單 → 玩家看。
+
+## 身分區塊（age 20, 1999）
+young Eurasian woman, half Japanese and half French-English, whose face leans Japanese like her mother but is noticeably mixed on a closer look; very fair, thin porcelain skin with faint blue veins at temples; eyes a blend of grey, blue and black: dark grey irises with a cool blue-grey sheen visible in daylight and a near-black outer limbal ring, reading almost black indoors; eye sockets and brow bone slightly deeper and more sculpted than typical East Asian; long eye shape with flat, level outer corners (not upturned), slightly wide-set; very thin inner-fold double eyelids; a hint of lower scleral show when looking straight ahead; straight black natural brows, medium thickness; high, narrow, straight nose bridge starting high between the brows, small non-upturned tip (a strikingly high European bridge in profile); small mouth, thinner upper lip with defined bow, full soft lower lip, pale pink; short philtrum; small narrow oval face between fashion-editorial and beauty-campaign: defined cheekbones and jawline, cheeks slightly lean below the cheekbones but not hollow; heavy jet-black hair to mid-back, mostly straight with a slight natural wave at the ends and face-framing strands; long neck, narrow flat shoulders, long fingers; tiny pale-brown mole at right temple near hairline and behind left ear; height 171 cm.
+
+## 氣場區塊
+strikingly beautiful in a quiet, cool way — the kind of face strangers turn back to look at on the street; effortless, understated elegance, no glamour styling needed; languid, heavy-lidded eyes with a faint world-weary, bored-with-everything detachment (not sad, not tired, not empty) that turn clear, intense and magnetic when meeting the camera; composed, unreadable expression; an air of distance that makes her more captivating.
+
+## 負面清單
+upturned cat eyes, upturned nose, heavy makeup, thick brows, very deep-set eyes, fully Western features, brown eyes, blonde or brown hair, tan skin, hollow gaunt cheeks, runway-thin face, beauty-filter face, doll face, toothy smile, cartoon or illustration style.
+
+## 年齡變體（只換這段）
+- 20（1999，預設）：上面原文。
+- 17（七年級）：slightly softer cheeks, bone structure becoming defined, languid gaze just starting.
+- 13–14（三年級）：youthful softness in cheeks, clean jawline, clear steady gaze (no languid look), no makeup.
+
+## 造型區塊（擇一）
+- 法式低盤髮：low loose French chignon, a few wavy strands falling free, plain black hair clip tucked in the bun.
+- 放下：hair down, combed smooth, a plain black hair clip on the left side.
+- 盛裝：hair fully swept up in an elegant high updo.
+- 騎馬：tight low bun.
+- 色盤：black, white, ivory, charcoal, navy, with dark brown / deep bronze accents；1998–99 一身黑。
+- 真笑（只在指定時加）：genuine smile, eyes curving, a very fine gap between the front teeth.
+
+## 鏡頭區塊（擇一）
+- 棚拍：photorealistic editorial beauty photograph, plain mid-grey seamless backdrop, large soft key light, 85mm lens, natural skin texture, minimal makeup.
+- 日常：photorealistic candid photo, natural light, subtle film grain, late-1990s Paris / London.
+
+## 玩家審美備註（2026/12/01）
+- **高冷≠不高興**：閉著、平淡、微抿的嘴＝她的高冷感，要保留；不要為了「親切」把嘴角往上修。
+- 眼神＝慵懶（眼皮重、看人慢、不在乎）＋仍有眼神光與一點虹膜上緣＝小松菜奈式；太睜開＝失去慵懶，太垂＝變睏。
+- 混血＝甲為主（正臉偏東方、長平薄內雙的眼型），v5 那種圓眼明顯雙眼皮＝太西方。
+
+## 同一人門檻（ArcFace vs 母圖；玩家 2026/12/01 定）
+| 用途 | 正臉 | 3/4 | 側臉 | 笑 |
+|---|---|---|---|---|
+| 參考圖（同場棚拍） | 0.9 | 0.75 | 0.55 | 0.75 |
+| 髮型表 | 盤髮 0.9／瀏海或短髮 0.80（只修頭髮的測試圖都只有 0.833） | — | — | — |
+| 正式棚拍（換造型換光） | 0.8 | 0.7 | 0.5 | 0.7 |
+| 日常／情境 | 0.75 | 0.65 | 0.5 | 0.65 |
+每格另用眼睛把關，分數過但不像也重來；每張最多重試 3 次，不過就停下來討論。表情表其他表情 0.85。
+
+## 驗收清單
+眼距稍寬｜眼尾平收不上揚｜極輕下三白｜鼻樑高窄直、鼻尖不翹｜嘴小、下唇豐｜膚極白｜髮黑重、髮尾微捲｜痣（右太陽穴、左耳後，看得到時）｜不露齒（除非指定真笑）｜氣場：清冷、眼神有吸引力
