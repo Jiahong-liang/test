@@ -324,7 +324,7 @@
 | 人 | 執念／性格 |
 |---|---|
 | ★**Terry Boot** | ★★**他在記東西**（而他研究的對象老是消失）｜★會提三個假設｜★★★知道什麼時候該停｜生日八月（#319，暑假，從來沒在學校過過）|
-| ★★**Michael Corner** | ★**會誇大、同一件事越講越誇張**｜★★★執念＝掃帚｜生日三月（#319，一年級那年寢室倒數）★1980/3/11（L169，2026/11/9 GM 定）｜★掃帚＝**光輪 2000**（1992 耶誕收到；★想要的是 **2001**（耶誕回信「我就是大家」；#475 室友要送吃的 2001，L375）；#460 在床上騎著練右轉、問「你覺得我九月會選上嗎」）｜★媽媽寄襪子「不准再穿破的」（#461）｜★（#486）3/14「訂單」：Stephen 六月 Agrippa 巧克力蛋糕、Kevin 牧羊人派（Hilliard「雷院不賣蛋糕」）；「我知道是你」（廚房關係）→「喔。……那好吧。」｜3/22「我沒有問史萊哲林」（想要 Agrippa，Ron 換到）｜★跟全世界一樣只是懷疑 Ellery 跟 Ida（#495 存檔玩家指正） |
+| ★★**Michael Corner** | ★**會誇大、同一件事越講越誇張**｜★★★執念＝掃帚｜生日三月（#319，一年級那年寢室倒數）★1980/3/11（L169，2026/11/9 GM 定）｜★掃帚＝**光輪 2000**（1992 耶誕收到；★想要的是 **2001**（耶誕回信「我就是大家」；#475 室友要送吃的 2001，L375）；#460 在床上騎著練右轉、問「你覺得我九月會選上嗎」）｜★媽媽寄襪子「不准再穿破的」（#461）｜★（#486）3/14「訂單」：Stephen 六月 Agrippa 巧克力蛋糕、Kevin 牧羊人派（Hilliard「雷院不賣蛋糕」）；「我知道是你」（廚房關係）→「喔。……那好吧。」｜3/22「我沒有問史萊哲林」（想要 Agrippa，Ron 換到）｜★跟全世界一樣只是懷疑 Ellery 跟 Ida（#495 存檔玩家指正）｜★#696 1993/9/11 選上雷院追蹤手（隊長 Roger） |
 | ★★★**Anthony Goldstein** | ★不參加吵鬧｜★★要準備好才肯開始｜★★★★★**會替別人收東西，而且不解釋**｜★執念＝巫師棋｜生日 1979/11/16（GM 定；#318「去年」寢室吃蛋糕，1991 秋、學期中）｜★（#440）去過一次合唱團、因為 Agnes 退出；會在浴室唱歌（Michael 聽到） |
 | ★**Stephen Cornfoot** | 生日 1980/6/3（GM 定；★#600 演了：十三歲，天剛亮就拆媽媽的包裹「十二點一過就是今天了」）｜★#600 媽媽寄的柳橙大小天球儀（星座照真的天空轉）；卡片看完不唸、耳朵紅；知道 Michael 訂蛋糕、看他假裝上廁所會偷笑｜性格待補 |
 | ★**Kevin Entwhistle** | ★（#513）選課看「哪一科早上沒課」、把學長的舊課表疊起來對著燈看；覺得這樣選理所當然（「不然要看什麼？」）＝怕早起、很務實、不覺得自己好笑｜其餘待補 |
@@ -482,7 +482,7 @@
 **高年級（★改記「入學年」，`brief.py --cast` 依 `gm.YEAR_START` 自動換算今年幾年級或已畢業）**
 - **葛**：Percy Weasley（1987 入學・級長／男學生主席）／Oliver Wood（1987 入學・隊長）／**Rosalind Marlowe**（1987 入學）／Nicola Frayne（1987 入學・★Roz 的朋友）／Angelina Johnson（1989 入學）／Fred & George Weasley（1989 入學）／Lee Jordan（1989 入學）／Katie Bell（1990 入學）／★Glenys Pike（1989 入學，Fred／George／Lee 同屆｜L398）
 - **赫**：Cedric Diggory（1989 入學）／Hector Pryce（1987 入學・追求者，#356 那封信）／★Bryony Hartwell（1987 入學，Hector 同屆｜L398）／★Rory Fenwick（球隊打擊手，#552）／★Gwen Talbot（球隊追蹤手，#552）
-- **雷**：Penelope Clearwater（1987 入學・級長）／★Robert Hilliard（1987 入學・級長，#480 起）／★Agnes Fairweather（1987 入學・合唱團練習室固定練琴，03 六-60（06_archive_y2））／Roger Davies（1989 入學）／Eddie Carmichael（1988 入學）／Cho Chang（1990 入學）／★Marietta Edgecombe（1990 入學・Cho 的朋友｜☑#443 背景｜L398）／★Oscar Pennifold（1988 入學・Eddie 同屆｜#619 普等巫測蛋杯「走掉了」）／★Harriet Lyle（1988 入學・Eddie 同屆｜#619 看得出 Eddie 在打聽 Roz、會算「算不算」）
+- **雷**：Penelope Clearwater（1987 入學・級長）／★Robert Hilliard（1987 入學・級長，#480 起）／★Agnes Fairweather（1987 入學・合唱團練習室固定練琴，03 六-60（06_archive_y2））／Roger Davies（1989 入學）／Eddie Carmichael（1988 入學）／Cho Chang（1990 入學）／★Marietta Edgecombe（1990 入學・Cho 的朋友｜☑#443 背景｜L398）／★Oscar Pennifold（1988 入學・Eddie 同屆｜#619 普等巫測蛋杯「走掉了」）／★Harriet Lyle（1988 入學・Eddie 同屆｜#619 看得出 Eddie 在打聽 Roz、會算「算不算」）｜★#696 1993/9/11 選上雷院打擊手（雷六）
 - **史**：Marcus Flint（1987 入學・隊長）／Adrian Pucey／Terence Higgs（找球手）／Stretton（1986 入學・1993 畢・備用伴奏，#357）／★Honoria Yaxley（1990 入學＝原「三年級純血女生」）／★Imogen Rosier（1987 入學；#605 史六、1993–94 史七 #678）／★Gemma Farley（1987 入學・級長）／★Warrington（1988 入學）／★Mirabel Burke（1987 入學｜L398）／★Silas Rowle（1989 入學・備用｜L398）
 
 **非學生**：Filch（＋Mrs Norris）／Peeves／差點沒頭的尼克（葛）／血腥男爵（史）／胖修士（赫）／★灰女士（雷・不講話）
