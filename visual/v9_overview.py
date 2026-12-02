@@ -24,8 +24,10 @@ FRONT = [
 # 角度表（2x2：正面、3/4、側臉、背面）
 ANGLE = [
     ("v9_01_轉身表.png", "轉身表（無瀏海）"),
+    ("v9_13_角度A1.png", "A1  法式鮑伯＋空氣瀏海"),
     ("v9_09_角度B2.png", "B2  長髮＋空氣瀏海"),
     ("v9_10_角度C4.png", "C4  低髻＋空氣瀏海"),
+    ("v9_14_角度D1.png", "D1  慵懶低盤髮＋空氣瀏海"),
     ("v9_11_角度D2.png", "D2  鯊魚夾＋空氣瀏海"),
     ("v9_12_角度D5.png", "D5  鬆散高丸子＋空氣瀏海"),
 ]
@@ -46,7 +48,7 @@ def front_sheet():
 
 
 def angle_sheet():
-    S, CAP, COLS, GAP = 680, 48, 3, 16
+    S, CAP, COLS, GAP = 600, 48, 4, 16
     rows = (len(ANGLE) + COLS - 1) // COLS
     sheet = Image.new("RGB", (COLS * S + (COLS - 1) * GAP, rows * (S + CAP) + (rows - 1) * GAP), "white")
     d = ImageDraw.Draw(sheet)
