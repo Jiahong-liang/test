@@ -629,6 +629,15 @@ def _run_brief(a, summary_lines):
             print("近 20 回合反覆出現、詞表沒收的短句（是套版就加進 reaction_lint.MARKERS）：" + "、".join(_new))
     except Exception as e:
         print("[反應標記] 讀取失敗：%s" % e)
+    # ★2026/12/02（玩家定）面向輪替：在場的人哪些面向能用、冷卻中、建議先用哪條（13_facets；save.py 守門 facet:／shape:）
+    if a.cast.strip():
+        try:
+            import facets
+            sec("面向輪替（13_facets｜挑「可用」的；delta 寫 facet:、shape:）")
+            _fn = gm.last_saved() + 1 + len(gm.pending_rounds())
+            print("\n".join(facets.brief_lines([x.strip() for x in a.cast.split(",") if x.strip()], _fn, gm.game_date())))
+        except Exception as e:
+            print("[面向輪替] 讀取失敗：%s" % e)
 
     cast = list(dict.fromkeys(gm.canon_name(x) for x in a.cast.split(",") if x.strip()))
     if near or overdue:
@@ -1007,6 +1016,7 @@ def brief_rules_reminder():
 - **對白與書信（L612/L617/L620/L623）**：依人設×年紀×對象切口氣；排程引號句禁原樣硬塞；書信只抓 1–2 焦點、講完事實就停、不發誓不週報；不寫反駁三拍與字幕短句。
 - **不死板與立體（L424/L447）**：抽到意外必演、骨架跟前三回至少兩項不同；配角有自己的事、會撲空拒答不太順；GM 自創動物不出貓優先用狗（L617）。
 - **反應不套公式（L1027 硬規則，全文 00_rules 最優先② 7）**：先答三件（剛遇到什麼／手上身體在做什麼／這一刻想要什麼）；看上面〈反應標記〉換別類；「已查」寫反應：行（save.py 守門）。
+- **面向輪替（2026/12/02 硬規則，00_rules 最優先② 9）**：看上面〈面向輪替〉挑可用的面向（優先「建議」）；delta 寫 facet:、shape:（save.py 守門）。
 - **節奏彈性與去劇透（L647）**：節奏絕不鎖死（慢時一天可演數回、快時可一回跳數天，依場面密度伸縮）；待選只寫當下可做行動，禁洩露 C###／L###／種### 或未演結果；若 roll_round 觸發隱藏變局（W1–W4）優先演變局、絕不預告，且「已查」必附「變局：未觸發／冷卻中／已演 W#」供 check_draft 跨檔對帳。
 - **場域與雙視角（L524/L608）**：純血宅無麻瓜電器與地址、Marlowe 家日常不用魔法（L605）；Ellery 段「她」＝Ida（首提寫名）、Idalie 段多女同場明確寫名；家書真澄末行日文、法文翻中文放〈〉。"""
 

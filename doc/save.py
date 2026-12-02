@@ -34,6 +34,9 @@
 #   insert: - 檔名 | 錨點那一行裡唯一的一段字 => 插在錨點下一行的新行   （加表格列、常駐限制、@梗、等玩家決定、02 稱呼…）
 #   tablecut: - 檔名 | 那一列裡唯一的一段字 => 小節名   ★L879：表格列超過 2000 字（表格不能換行）→ 最長那格搬到表格正下方〈小節名〉
 #           （存檔若會新造成拆不掉的超長行＝不准存，錯誤訊息會直接給這行怎麼寫；帳本列則改開新 L）
+#   facet:  - Michael=魔藥學, 迷信兆頭｜Ron=家裡     ★2026/12/02：這回合每個人用了 13_facets 的哪條面向（核心的人必填；冷卻中要用就寫「鍵!理由」）
+#   facet+: - Michael=自｜長高｜袍子短了、膝蓋痛｜依據#698     新面向（當場加進池子、算用過）
+#   shape:  收尾=動作, 出場=路過, 意外=他人衝突·事後被追問   結構輪替（13_facets〈結構〉；#697 起必填，無意外不寫意外）
 #   audit:  - 種子：逐段掃過的結果（記成哪幾條；沒記的寫「不記，因為…」）
 #           - 手改：02_registry／03_design／07_pools 時事／04 常駐限制、等玩家決定／11_now〈四〉／style、00_rules 各改了什麼，沒有就寫「無」
 #           （--pending 時每回合的 delta 都要有這兩行，沒有就不存）
@@ -50,7 +53,7 @@ import gm  # noqa: E402
 
 KNOWN = {"state", "options", "done", "drop", "move", "cal", "now", "rel", "know", "seeds", "close", "ledger",
          "ledger_done", "count", "accident", "wildcard", "ida", "news", "topic", "pause+", "pause-", "limit-", "mail+", "mail-", "feedback",
-         "edit", "insert", "audit", "lesson", "tablecut"}
+         "edit", "insert", "audit", "lesson", "tablecut", "facet", "facet+", "shape"}
 NO_EDIT = set(gm.LOGS)  # log 只能由回合全文接上去（★L877：所有年級的 log，從檔名推）
 MOVED_TO = {"10_calendar.md": "cold/calendar_done.md", "12_seeds.md": "cold/seeds_done.md", "09_ledger.md": "cold/09_ledger_done.md"}
 
@@ -338,6 +341,18 @@ def main():
             raise SystemExit("#%d 反應守門不過（00_rules 最優先② 7）：\n" % n + "\n".join(bad))
     fs = Files()
     msgs = []
+    # ★2026/12/02（玩家定）面向輪替守門：核心的人要寫 facet:、用到冷卻中的面向擋、shape: 收尾不連用、意外換寫法、常出場的人要建池（13_facets）
+    import facets
+
+    def _now_names(d):
+        out = []
+        for v in d.get("now", []):
+            m = re.match(r"^(.+?)[：:]", v)
+            if m and "想做的" not in m.group(1) and not m.group(1).startswith("（"):
+                out.append(gm.canon_name(m.group(1).strip()))
+        return out
+    facets.save_gate(groups, fs, msgs, reaction_lint.core_cast, _now_names,
+                     lambda n: gm.near_date(hd_of[n][1], hd_of[n][2]) if n in hd_of else None)
 
     # ---------- log ----------
     log = fs.get(gm.CUR_LOG)

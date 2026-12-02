@@ -1,0 +1,554 @@
+# 人物面向池與結構輪替（★玩家 2026/12/02 定｜資料在 13_facets.md｜規則 00_rules〈最優先②〉9）
+#
+#   python -X utf8 -I doc/facets.py --cast Michael,Ron [--n 698]   印在場的人的面向狀態（brief.py --cast 會自動呼叫）
+#   python -X utf8 -I doc/facets.py --draft 草稿.md                 check_draft 用：招牌冷卻中卻出現在正文
+#
+# save.py 用 save_gate(groups, fs, msgs)：檢查 delta 的 facet:／facet+:／shape:，通過就改 13_facets（上次、近況、退休、搬冷檔）。
+import datetime as dt
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gm  # noqa: E402
+
+FILE = "13_facets.md"
+COLD = "cold/13_facets_cold.md"
+CLASSES = ("招", "自", "關", "暗")
+SKIP_NAMES = {"Ellery", "Idalie"}
+SHAPE_FROM = 697  # 這回合起 delta 一定要寫 shape:
+HEAD_RE = re.compile(r"^### (.+?)\s*｜\s*(.+)$")
+FACET_RE = re.compile(r"^- \[([^\]]+)\] ([^｜]+?)\s*(?:｜(.*))?$")
+
+
+def _num(s, default):
+    try:
+        return int(s)
+    except (TypeError, ValueError):
+        return default
+
+
+class Facet:
+    def __init__(self, idx, cls, key, rest):
+        self.idx, self.cls, self.key = idx, cls, key.strip()
+        parts = [p.strip() for p in (rest or "").split("｜")]
+        self.desc = parts[0] if parts else ""
+        self.fields = parts[1:] if len(parts) > 1 else []
+        f = " ".join(parts)
+        m = re.search(r"上次 #(\d+)", f)
+        self.last = int(m.group(1)) if m else None
+        m = re.search(r"(?:^|｜|\s)re: ([^｜]+)", "｜" + "｜".join(parts))
+        self.re = m.group(1).strip() if m else None
+        m = re.search(r"停到 (C\d+|\d{4}/\d{1,2}/\d{1,2})", f)
+        self.until = m.group(1) if m else None
+        m = re.search(r"(?:^|｜)至 (C\d+|\d{4}/\d{1,2}/\d{1,2})", "｜" + "｜".join(parts))
+        self.expire = m.group(1) if m else None
+        m = re.search(r"(?:^|｜)組 ([^｜\s]+)", "｜" + "｜".join(parts))
+        self.group = m.group(1) if m else None
+        self.retired = False
+
+
+class Person:
+    def __init__(self, name, raw, tags, start):
+        self.name, self.raw, self.tags, self.start = name, raw, tags, start
+        self.end = start
+        self.facets, self.retire_idx, self.recent_idx = [], None, None
+        self.contra, self.bans, self.rules = None, [], []
+        self.recent = []  # [(n, [鍵…])]
+
+    @property
+    def deep(self):
+        return "深" in self.tags
+
+    @property
+    def fixed(self):
+        return "固定" in self.tags
+
+
+class Pool:
+    def __init__(self, text, cold_text=""):
+        self.lines = text.split("\n")
+        self.cold_lines = cold_text.split("\n") if cold_text else []
+        self.cfg = {}
+        for l in self.lines:
+            m = re.match(r"^@(冷卻 [^\s:：]+|搬冷|建池|久沒用|深檢)\s*[：:]?\s*(.+)$", l)
+            if m:
+                self.cfg[m.group(1).replace("冷卻 ", "冷卻:")] = m.group(2).strip()
+        self.struct = []
+        self.persons = self._parse(self.lines)
+        self.cold = self._parse(self.cold_lines) if self.cold_lines else {}
+        self.struct = [f for f in self._facets_in(self.lines, 0, self._struct_end()) if not f.cls.startswith("_")]
+
+    def _struct_end(self):
+        return next((i for i, l in enumerate(self.lines) if l.startswith("## 人物")), len(self.lines))
+
+    @staticmethod
+    def _facets_in(lines, a, b):
+        out = []
+        for i in range(a, b):
+            m = FACET_RE.match(lines[i])
+            if m:
+                out.append(Facet(i, m.group(1), m.group(2), m.group(3)))
+        return out
+
+    @staticmethod
+    def _parse(lines):
+        persons, cur = {}, None
+        for i, l in enumerate(lines):
+            m = HEAD_RE.match(l)
+            if m:
+                raw = m.group(1).strip()
+                name = gm.canon_name(re.sub(r"（.*?）", "", raw).strip())
+                cur = Person(name, raw, m.group(2).split(), i)
+                persons[name] = cur
+                continue
+            if cur is None:
+                continue
+            if l.startswith("## ") or (l.startswith("### ") and not HEAD_RE.match(l)):
+                cur = None
+                continue
+            if l.strip():
+                cur.end = i
+            if l.startswith("#### 已退休"):
+                cur.retire_idx = i
+                continue
+            if l.startswith("@矛盾 "):
+                cur.contra = l[4:].strip()
+            elif l.startswith("@禁 "):
+                cur.bans.append(l[3:].strip())
+            elif l.startswith("@規則 "):
+                m2 = re.match(r"^@規則 組 (\S+) 每 (\d+)", l)
+                if m2:
+                    cur.rules.append((m2.group(1), int(m2.group(2))))
+            elif l.startswith("@近況 "):
+                cur.recent_idx = i
+                for seg in l[4:].split("｜"):
+                    m2 = re.match(r"^\s*#(\d+)\s+(.*)$", seg)
+                    if m2:
+                        cur.recent.append((int(m2.group(1)), [x.strip() for x in m2.group(2).split(",") if x.strip()]))
+            else:
+                m2 = FACET_RE.match(l)
+                if m2:
+                    f = Facet(i, m2.group(1), m2.group(2), m2.group(3))
+                    f.retired = cur.retire_idx is not None
+                    cur.facets.append(f)
+        return persons
+
+    def cd(self, cls):
+        return _num(self.cfg.get("冷卻:%s" % cls), 3)
+
+    def get(self, name):
+        n = gm.canon_name(name)
+        return self.persons.get(n) or self.cold.get(n)
+
+    def text(self):
+        return "\n".join(self.lines)
+
+
+def find(person, key):
+    """鍵完全相同 → 那條；不然鍵或描述含這個字、而且只有一條 → 那條。"""
+    key = key.strip()
+    act = [f for f in person.facets]
+    hit = [f for f in act if f.key == key]
+    if len(hit) == 1:
+        return hit[0], None
+    hit = [f for f in act if key in f.key] or [f for f in act if key in f.desc]
+    if len(hit) == 1:
+        return hit[0], None
+    if not hit:
+        return None, "%s 沒有面向「%s」（新的用 facet+:）" % (person.name, key)
+    return None, "%s 的「%s」對到 %d 條（%s）→ 寫完整的鍵" % (person.name, key, len(hit), "、".join(f.key for f in hit))
+
+
+def _cal_active(cid):
+    return any(l.startswith("- [%s]" % cid) for l in gm.read("10_calendar.md").split("\n"))
+
+
+def _date(s):
+    m = re.match(r"^(\d{4})/(\d{1,2})/(\d{1,2})$", s)
+    return dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
+
+
+def blocked(pool, f, n, day, cal_active=_cal_active):
+    """這條面向在第 n 回合（遊戲日 day）能不能用；不能用回傳理由。"""
+    if f.retired:
+        return "已退休"
+    if f.until:
+        if f.until.startswith("C"):
+            if cal_active(f.until):
+                return "停到 %s 演完" % f.until
+        elif day and _date(f.until) and day < _date(f.until):
+            return "停到 %s" % f.until
+    if f.last is not None and f.cls in CLASSES + ("收尾",) and n - f.last < pool.cd(f.cls):
+        return "冷卻到 #%d（上次 #%d）" % (f.last + pool.cd(f.cls), f.last)
+    return None
+
+
+def parse_facet_items(items, where):
+    """facet: 的內容 → [(名字, [(鍵, 放行理由或 None)])]。"""
+    out = []
+    for raw in items:
+        for it in re.split(r"[｜;；]", raw):
+            it = it.strip()
+            if not it:
+                continue
+            m = re.match(r"^(.+?)\s*[=＝]\s*(.+)$", it)
+            if not m:
+                raise SystemExit("%s facet: 格式錯（名字=鍵, 鍵）：%s" % (where, it))
+            keys = []
+            for k in re.split(r"[,，、]", m.group(2)):
+                k = k.strip()
+                if not k:
+                    continue
+                kk, _, why = k.partition("!")
+                keys.append((kk.strip(), why.strip() or None))
+            out.append((m.group(1).strip(), keys))
+    return out
+
+
+def parse_shape(items):
+    d = {}
+    for raw in items:
+        for it in re.split(r"[,，｜]", raw):
+            m = re.match(r"^\s*(收尾|出場|意外)\s*[=＝]\s*(.+?)\s*$", it)
+            if m:
+                d.setdefault(m.group(1), []).append(m.group(2))
+    return d
+
+
+def _set_last(line, n):
+    if re.search(r"上次 (#\d+|—)", line):
+        return re.sub(r"上次 (#\d+|—)", "上次 #%d" % n, line, count=1)
+    return line + "｜上次 #%d" % n
+
+
+def _round_titles(last_k, extra=()):
+    """最近 last_k 回合的標題（log ＋ 這次要存的）。"""
+    _, rs = gm.rounds()
+    heads = [(n, h) for n, h, _, _ in rs[-last_k:]] + list(extra)
+    return heads[-last_k:]
+
+
+def _mentions(name, titles):
+    alias = [k for k, v in gm.PERSON_ALIAS.items() if v == name] + [name]
+    return [n for n, h in titles if any(a and a in h for a in alias)]
+
+
+def save_gate(groups, fs, msgs, core_of, now_names_of, round_day):
+    """groups：[(tag, n, text, delta)]。錯誤 → SystemExit；通過 → 改 fs 裡的 13_facets（與冷檔）。
+    core_of(text) → 核心的人；now_names_of(delta) → now: 裡的名字；round_day(n) → 遊戲日。"""
+    if not gm.exists(FILE):
+        return
+    pool = Pool(fs.get(FILE), fs.get(COLD) if gm.exists(COLD) else "")
+    errs, warns = [], []
+    extra_titles = [(n, text.split("\n", 1)[0]) for _, n, text, _ in groups]
+    titles20 = _round_titles(20, extra_titles)
+    moved_back = set()
+    for tag, n, text, d in groups:
+        day = round_day(n)
+        used = parse_facet_items(d.get("facet", []), "#%d" % n)
+        # ---- facet+：新面向（當場加、當場算用過）
+        for raw in d.get("facet+", []):
+            m = re.match(r"^(.+?)\s*[=＝]\s*(招|自|關|暗)\s*｜\s*([^｜]+?)\s*｜\s*(.+)$", raw)
+            if not m:
+                errs.append("#%d facet+ 格式錯（名字=類｜鍵｜描述｜依據#N）：%s" % (n, raw))
+                continue
+            p = pool.get(m.group(1))
+            if not p:
+                errs.append("#%d facet+：%s 還沒有面向池 → 先在 13_facets 建池（### 名字 ｜常駐）" % (n, m.group(1)))
+                continue
+            for ban in p.bans:
+                if re.search(ban, m.group(4)) or re.search(ban, m.group(3)):
+                    errs.append("#%d facet+：%s 的新面向「%s」碰到禁區「%s」（跟 Ida 撞型或已被玩家否決）" % (n, p.name, m.group(3), ban))
+            if any(f.key == m.group(3).strip() for f in p.facets):
+                errs.append("#%d facet+：%s 已經有「%s」" % (n, p.name, m.group(3)))
+                continue
+            line = "- [%s] %s｜%s｜上次 —" % (m.group(2), m.group(3).strip(), m.group(4).strip())
+            lines = pool.lines if p.name in pool.persons else pool.cold_lines
+            at = p.retire_idx if p.retire_idx is not None else p.end + 1
+            lines.insert(at, line)
+            pool = Pool("\n".join(pool.lines), "\n".join(pool.cold_lines))
+            used.append((p.name, [(m.group(3).strip(), None)]))
+            msgs.append("13_facets：%s 新面向 [%s] %s（%s）" % (p.name, m.group(2), m.group(3).strip(), tag))
+        # ---- 核心的人要寫 facet
+        core = [c for c in core_of(text) if c not in SKIP_NAMES]
+        named = {gm.canon_name(nm) for nm, _ in used}
+        for c in core:
+            if pool.get(c) and gm.canon_name(c) not in named:
+                errs.append("#%d %s 是核心的人（講兩句以上）→ delta 要寫 facet: %s=這回用了哪條面向（13_facets）" % (n, c, c))
+            elif not pool.get(c):
+                warns.append("#%d %s 講了兩句以上、還沒有面向池（出場多了會被擋，先想他自己在忙什麼）" % (n, c))
+        # ---- 用過的面向：存在、沒冷卻、沒停用
+        recent_add = {}
+        for nm, keys in used:
+            p = pool.get(nm)
+            if not p:
+                errs.append("#%d facet: %s 沒有面向池" % (n, nm))
+                continue
+            if p.name in pool.cold:
+                moved_back.add(p.name)
+            for k, why in keys:
+                f, e = find(p, k)
+                if e:
+                    errs.append("#%d " % n + e)
+                    continue
+                b = blocked(pool, f, n, day)
+                if b and not why:
+                    errs.append("#%d %s「%s」%s → 換一條，或真的需要就寫 %s=%s!理由" % (n, p.name, f.key, b, p.name, f.key))
+                recent_add.setdefault(p.name, []).append(f)
+        # ---- @規則：組 X 每 N 次出場至少一次
+        for pname, fl in recent_add.items():
+            p = pool.get(pname)
+            for grp, every in p.rules:
+                hist = [ks for _, ks in p.recent[-(every - 1):]] if every > 1 else []
+                if len(hist) == every - 1 and not any(f.group == grp for f in fl):
+                    gkeys = {f.key for f in p.facets if f.group == grp}
+                    if not any(set(ks) & gkeys for ks in hist):
+                        errs.append("#%d %s 連 %d 次出場沒用「%s」組（13_facets @規則）→ 這次要輪到一條：%s" % (
+                            n, pname, every, grp, "、".join(sorted(gkeys))))
+        # ---- 深刻畫：每 @深檢 回至少用一次暗或關
+        win = _num(pool.cfg.get("深檢"), 10)
+        for pname, fl in recent_add.items():
+            p = pool.get(pname)
+            if not p.deep:
+                continue
+            kinds = {f.cls for f in fl}
+            for rn, ks in p.recent:
+                if n - rn < win:
+                    kinds |= {f.cls for f in p.facets if f.key in ks}
+            apps = 1 + sum(1 for rn, _ in p.recent if n - rn < win)
+            if apps >= 3 and not kinds & {"暗", "關"}:
+                warns.append("#%d %s 近 %d 回出場 %d 次都沒用到暗面或關係（深刻畫的人別只剩一層）" % (n, pname, win, apps))
+        # ---- 建池：now: 裡沒池子的人，近 20 回出場 ≥ 門檻 → 擋
+        lim = _num((pool.cfg.get("建池") or "3/20").split("/")[0], 3)
+        for nm in now_names_of(d):
+            if nm in SKIP_NAMES or pool.get(nm) or re.search(r"[、／/]", nm):
+                continue
+            k = len(set(_mentions(nm, titles20)) | {n})
+            if k >= lim:
+                errs.append("#%d %s 近 20 回出場 %d 次、還沒有面向池 → 在 13_facets 建池（### %s ｜常駐，至少 2 條「自」）" % (n, nm, k, nm))
+            elif k == lim - 1:
+                warns.append("#%d %s 近 20 回出場 %d 次，再出場一次就要建池" % (n, nm, k))
+        # ---- shape：收尾、出場理由、意外寫法
+        sh = parse_shape(d.get("shape", []))
+        if n >= SHAPE_FROM and not d.get("shape"):
+            errs.append("#%d delta 要寫 shape: 收尾=…, 出場=…, 意外=…（無意外就不寫意外；13_facets〈結構〉）" % n)
+        for kind, vals in sh.items():
+            for v in vals:
+                cand = [f for f in pool.struct if (f.cls == "收尾" and kind == "收尾") or (f.cls == "出場" and kind == "出場")
+                        or (f.cls.startswith("意外") and kind == "意外")]
+                f = next((x for x in cand if x.key == v), None) or (lambda h: h[0] if len(h) == 1 else None)(
+                    [x for x in cand if v in x.key])
+                if not f:
+                    errs.append("#%d shape %s=%s：13_facets〈結構〉沒有這種（可用：%s）" % (n, kind, v, "、".join(x.key for x in cand)[:300]))
+                    continue
+                if kind == "收尾":
+                    b = blocked(pool, f, n, day)
+                    if b:
+                        errs.append("#%d 收尾「%s」%s → 換一種收尾" % (n, f.key, b))
+                if kind == "意外":
+                    acc = " ".join(d.get("accident", []))
+                    m = re.match(r"^\s*(\d)", acc)
+                    if m and f.cls != "意外" + m.group(1):
+                        errs.append("#%d shape 意外=%s 是 %s，可是 accident 抽到 %s 類" % (n, f.key, f.cls, m.group(1)))
+                    same = [x for x in pool.struct if x.cls == f.cls and x.last is not None]
+                    if same and max(same, key=lambda x: x.last) is f:
+                        errs.append("#%d 意外「%s」上次 %s 類就是這種寫法（#%d）→ 換一種：%s" % (
+                            n, f.key, f.cls, f.last, "、".join(x.key for x in pool.struct if x.cls == f.cls and x is not f)))
+                pool.lines[f.idx] = _set_last(pool.lines[f.idx], n)
+        if d.get("shape") and "出場" in sh and not any(re.search(r"路過|背景", v) for v in sh["出場"]):
+            warns.append("#%d 出場理由沒有「路過」或「背景」：這回每個配角都是衝著 Ellery 來的？" % n)
+        acc = " ".join(d.get("accident", []))
+        if n >= SHAPE_FROM and re.match(r"^\s*\d", acc) and "意外" not in sh:
+            errs.append("#%d 有抽到意外 → shape 要寫 意外=哪一種寫法（13_facets〈結構〉意外寫法）" % n)
+        # ---- 寫回：上次、近況
+        for pname, fl in recent_add.items():
+            p = pool.get(pname)
+            lines = pool.lines if pname in pool.persons else pool.cold_lines
+            for f in fl:
+                lines[f.idx] = _set_last(lines[f.idx], n)
+            seg = "#%d %s" % (n, ", ".join(f.key for f in fl))
+            old = [("#%d %s" % (rn, ", ".join(ks))) for rn, ks in p.recent][-5:]
+            new_line = "@近況 " + "｜".join(old + [seg])
+            if p.recent_idx is not None:
+                lines[p.recent_idx] = new_line
+            else:
+                lines.insert(p.start + 1, new_line)
+            pool = Pool("\n".join(pool.lines), "\n".join(pool.cold_lines))
+    if errs:
+        raise SystemExit("面向輪替守門不過（13_facets｜00_rules 最優先② 9）：\n  " + "\n  ".join(errs))
+    for w in warns:
+        print("WARN " + w)
+    last_n, last_day = groups[-1][1], round_day(groups[-1][1])
+    pool = retire_expired(pool, last_day, msgs)
+    pool = move_cold(pool, moved_back, last_n, _round_titles(_num(pool.cfg.get("搬冷"), 40), extra_titles), msgs)
+    fs.put(FILE, pool.text())
+    if pool.cold_lines:
+        fs.put(COLD, "\n".join(pool.cold_lines))
+
+
+def retire_expired(pool, last_day, msgs, cal_active=None):
+    """「至 C…／至 日期」過了 → 搬到該人的〈已退休〉。人從後往前處理，行號不亂。"""
+    cal_active = cal_active or _cal_active
+    for p in sorted(pool.persons.values(), key=lambda x: -x.start):
+        gone = []
+        for f in p.facets:
+            if f.retired or not f.expire:
+                continue
+            if f.expire.startswith("C"):
+                done = not cal_active(f.expire)
+            else:
+                done = bool(last_day and _date(f.expire) and last_day > _date(f.expire))
+            if done:
+                gone.append(f)
+        if not gone:
+            continue
+        blk = pool.lines[p.start:p.end + 1]
+        moved = [pool.lines[f.idx] for f in gone]
+        blk = [l for l in blk if l not in moved]
+        if not any(l.startswith("#### 已退休") for l in blk):
+            blk.append("#### 已退休")
+        blk += moved
+        pool.lines[p.start:p.end + 1] = blk
+        for f in gone:
+            msgs.append("13_facets：%s「%s」到期退休（%s）" % (p.name, f.key, f.expire))
+    return Pool("\n".join(pool.lines), "\n".join(pool.cold_lines))
+
+
+def move_cold(pool, moved_back, last_n, titles, msgs):
+    """常駐的人 @搬冷 回沒出場 → 搬冷檔；冷檔的人這次又用到 → 搬回。"""
+    lim = _num(pool.cfg.get("搬冷"), 40)
+    back = []
+    for name in sorted(moved_back, key=lambda x: -pool.cold[x].start):
+        p = pool.cold[name]
+        back = pool.cold_lines[p.start:p.end + 1] + [""] + back
+        del pool.cold_lines[p.start:p.end + 1]
+        msgs.append("13_facets：%s 又出場，面向池從冷檔搬回" % name)
+    out = []
+    for p in sorted(pool.persons.values(), key=lambda x: -x.start):
+        if p.fixed or "常駐" not in p.tags:
+            continue
+        if _mentions(p.name, titles) or any(rn > last_n - lim for rn, _ in p.recent):
+            continue
+        out = pool.lines[p.start:p.end + 1] + [""] + out
+        del pool.lines[p.start:p.end + 1]
+        msgs.append("13_facets：%s %d 回沒出場 → 面向池搬到 %s" % (p.name, lim, COLD))
+    if back:
+        pool.lines = pool.lines + [""] + back
+    if out:
+        pool.cold_lines = (pool.cold_lines or ["# 13_facets_cold ｜ 久沒出場的人的面向池（出場時 save.py 自動搬回；格式同 13_facets）", ""]) + out
+    return Pool("\n".join(pool.lines), "\n".join(pool.cold_lines))
+
+
+# ---------- brief ----------
+def brief_lines(cast, n, day=None, cal_active=_cal_active, text=None):
+    if text is None and not gm.exists(FILE):
+        return ["（沒有 13_facets.md）"]
+    pool = Pool(text if text is not None else gm.read(FILE), gm.read(COLD) if gm.exists(COLD) else "")
+    out = []
+    lim_old = _num(pool.cfg.get("久沒用"), 15)
+    for raw in cast:
+        p = pool.get(raw)
+        if not p:
+            if gm.canon_name(raw) not in SKIP_NAMES:
+                out.append("%s：沒有面向池（講兩句以上就先想他今天自己在忙什麼；常出場會被 save.py 要求建池）" % raw)
+            continue
+        out.append("■ %s%s" % (p.name, "（深）" if p.deep else ""))
+        if p.contra:
+            out.append("  矛盾：%s" % p.contra)
+        ok, no = [], []
+        for f in p.facets:
+            if f.retired:
+                continue
+            if f.cls == "變":
+                out.append("  這學年：%s" % (f.key + ("｜" + f.desc if f.desc else "")))
+                continue
+            b = blocked(pool, f, n, day, cal_active)
+            tag = "%s·%s" % (f.cls, f.key)
+            if b:
+                no.append("%s（%s）" % (tag, b))
+            else:
+                age = "沒用過" if f.last is None else "%d 回前" % (n - f.last)
+                ok.append((f.last if f.last is not None else -1, "%s［%s］" % (tag, age), f))
+        ok.sort(key=lambda x: x[0])
+        out.append("  可用：" + ("、".join(s for _, s, _ in ok) or "（全部冷卻中！換人或用 facet+ 加新面向）"))
+        if no:
+            out.append("  冷卻／停用：" + "、".join(no))
+        sug = [f for _, _, f in ok if f.cls in ("自", "關")][:2]
+        if sug:
+            out.append("  建議優先：" + "、".join("%s·%s" % (f.cls, f.key) for f in sug))
+        old = [f.key for _, _, f in ok if f.last is not None and n - f.last >= lim_old]
+        if old:
+            out.append("  久沒用（≥%d 回）：%s" % (lim_old, "、".join(old)))
+        for grp, every in p.rules:
+            gkeys = {f.key for f in p.facets if f.group == grp}
+            hist = [ks for _, ks in p.recent[-(every - 1):]]
+            if len(hist) == every - 1 and not any(set(ks) & gkeys for ks in hist):
+                out.append("  ★這次一定要用「%s」組（連 %d 次沒用）：%s" % (grp, every - 1, "、".join(sorted(gkeys))))
+        if p.bans:
+            out.append("  禁區（跟 Ida 撞型或玩家否決）：%s" % "、".join(p.bans))
+        if p.recent:
+            out.append("  近況：" + "｜".join("#%d %s" % (rn, ",".join(ks)) for rn, ks in p.recent[-3:]))
+    # 結構
+    ends = [f for f in pool.struct if f.cls == "收尾"]
+    banned = [f.key for f in ends if blocked(pool, f, n, day, cal_active)]
+    out.append("■ 結構：收尾不能用 → %s｜出場理由至少一個「路過」或「背景」" % ("、".join(banned) or "無"))
+    return out
+
+
+# ---------- check_draft ----------
+def draft_hits(text, pool_text=None, cal_active=_cal_active):
+    """招牌冷卻中（或停用中）卻在正文出現 → 提示。正文＝「▶待選」之前、去掉標題。"""
+    if pool_text is None:
+        if not gm.exists(FILE):
+            return []
+        pool_text = gm.read(FILE)
+    pool = Pool(pool_text)
+    m = re.search(r"^### #(\d+) ｜ (\d{1,2})/(\d{1,2})", text, re.M)
+    if not m:
+        return []
+    n = int(m.group(1))
+    day = gm.near_date(int(m.group(2)), int(m.group(3)))
+    body = text.split("\n", 1)[1] if "\n" in text else ""
+    body = body.split("▶待選")[0].split("\n已查")[0]
+    out = []
+    for p in pool.persons.values():
+        alias = [k for k, v in gm.PERSON_ALIAS.items() if v == p.name] + [p.name, re.sub(r"（.*?）", "", p.raw)]
+        if not any(a and a in body for a in alias):
+            continue
+        for f in p.facets:
+            if not f.re or f.retired:
+                continue
+            b = blocked(pool, f, n, day, cal_active)
+            if not b:
+                continue
+            for mm in re.finditer(f.re, body):
+                s = max(0, mm.start() - 14)
+                out.append("[面向冷卻] %s「%s」%s：…%s…（換別的面向；真的要用就 facet: %s=%s!理由）" % (
+                    p.name, f.key, b, body[s:mm.end() + 14].replace("\n", " "), p.name, f.key))
+                break
+    for w, k in (("袖", 2), ("看了一眼", 2), ("頭髮", 3)):
+        c = body.count(w)
+        if c > k:
+            out.append("[全場高頻詞] 「%s」×%d（上限 %d）：換具體動作（13_facets 全場老毛病）" % (w, c, k))
+    return out
+
+
+def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cast", default="")
+    ap.add_argument("--n", type=int, default=0)
+    ap.add_argument("--draft", default="")
+    a = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    if a.draft:
+        hits = draft_hits(open(a.draft, encoding="utf-8").read())
+        print("\n".join(hits) if hits else "無命中")
+        return
+    n = a.n or gm.last_saved() + 1 + len(gm.pending_rounds())
+    print("\n".join(brief_lines([x for x in a.cast.split(",") if x.strip()], n, gm.game_date())))
+
+
+if __name__ == "__main__":
+    main()

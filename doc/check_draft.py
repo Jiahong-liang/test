@@ -840,6 +840,10 @@ def main():
     jj = p_pron + j_judg
     report.append('==== 判斷型（記性、回聲、不是X是Y｜逐條判斷，「已查」要交代）====')
     report.append('\n'.join(jj) if jj else '無命中')
+    import facets
+    fc = facets.draft_hits(text)
+    report.append('==== 面向輪替（13_facets｜招牌冷卻中卻出現、全場高頻詞；換面向或在 delta 寫「鍵!理由」）====')
+    report.append('\n'.join(fc) if fc else '無命中')
     fp = fact_probe(text)
     report.append('==== 歷史反查（fact_probe｜自動比對 02／11／recap，防未知的未知吃書）====')
     report.append('\n'.join(fp) if fp else '無命中')
@@ -864,6 +868,7 @@ def main():
         print(f'check_facts：{cf_warn}｜tic_scan：' + ('、'.join(f'{k} {v}' for k, v in counts.items()) or '無'))
         print(f'禁用詞：{len(hits)}｜提示：{len(hh)}｜節奏輪替(rhythm)：{len(rhy_lines)}')
         print(f'設定守門：guard {len(g_guard)}｜world {len(g_world)}｜oil {len(g_oil)}｜prose {len(g_prose)}｜label {len(g_label)}｜register {len(g_reg)}')
+        print(f'面向輪替：{len(fc)}')
         print(f'判斷型：{jn}（含 pronoun {len(p_pron)}）｜歷史反查(fact_probe)：{fp_n} 條｜對白自審：{len(da)} 行')
         print(f'全文：{sys.argv[2]}')
     else:

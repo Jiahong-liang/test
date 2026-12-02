@@ -16,6 +16,7 @@
   9. gm.cut_table_cell 表格列搬格純函式（L879）
   10. 引擎健壯化與防趕劇情機制（L882：多行已用打勾、roll_round 日期不漂年、變局收據防洗掉、railroad_check、跨年無誤報、動態教授表、save close/lesson 防呆、hook 辨識）
   12. 反應公式偵測（L1027）：reaction_lint 標記、主詞判斷、check_draft〔反應模式〕、save 守門、brief〈反應標記〉偏食體檢、設計檔掃描
+  14. 面向輪替（2026/12/02）：13_facets 解析、冷卻、停用、brief 建議、check_draft 招牌冷卻、save 守門與寫回、退休、搬冷檔
   11. 不默默截斷（L995）：人物卡整列印、人物卡列 >750 字 WARN、簡報 >45 KB 分段讀、read_parts 不誤拆、gm.capped 補「另有 N 條」
 """
 import datetime as dt
@@ -648,7 +649,7 @@ def test_8_save_autofix():
         head_part = ("state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n- 地點：測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()]) +
                      "insert:\n- 03_design.md | %s => %s\nedit:\n- 03_design.md | %s => %s\n" % (a_ins, big, a_edit, tail) +
                      ("- 02_registry.md | %s => %s\n" % (t_key, t_tail) if t_key else ""))
-        audit = "audit:\n- 種子：測試，不記\n- 手改：無\n"
+        audit = "audit:\n- 種子：測試，不記\n- 手改：無\nshape: 收尾=動作, 出場=路過\n"
         save = lambda: subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "save.py"), draft, delta],  # noqa: E731
                                       capture_output=True, text=True, encoding="utf-8", cwd=tmp)
         snap = lambda: {f: open(os.path.join(root, f), "rb").read() for f in ("03_design.md", "02_registry.md", "09_ledger.md", gm.CUR_LOG)}  # noqa: E731
@@ -886,7 +887,7 @@ def test_10_engine_hardening():
             f"lesson:\n- 魔法史=測試進度\n"
             f"close: 種{sd_n}（#{n_new} 檢查完畢）\n"
             f"wildcard: W3（測試變局）\n"
-            f"audit:\n- 種子：收種{sd_n}\n- 手改：無\n"
+            f"audit:\n- 種子：收種{sd_n}\n- 手改：無\nshape: 收尾=動作, 出場=路過\n"
         )
         rs = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "save.py"), draft, delta],
                             capture_output=True, text=True, encoding="utf-8", cwd=tmp2)
@@ -1069,6 +1070,131 @@ def test_13_news_stock():
     check(st2["麻瓜"] == ["6"], "跨年條目 1/15 在 1994/1/1 算進存量", str(st2))
 
 
+def test_14_facets():
+    """2026/12/02（玩家定）面向輪替：13_facets 解析、冷卻、停用、brief 建議、check_draft 招牌冷卻、save 守門與寫回、退休、搬冷檔。"""
+    print("\n=== 14. 面向輪替（facets.py／13_facets） ===")
+    import facets as F
+    pool_txt = "\n".join([
+        "# t", "@冷卻 招: 8", "@冷卻 自: 3", "@冷卻 關: 3", "@冷卻 暗: 6", "@冷卻 收尾: 2", "@搬冷 40", "@深檢 10", "",
+        "## 結構", "### 收尾",
+        "- [收尾] 別人一句話｜x｜上次 #100", "- [收尾] 動作｜x｜上次 —",
+        "### 出場", "- [出場] 路過｜x", "- [出場] 找他｜x",
+        "### 意外寫法",
+        "- [意外5] 他人衝突·拉人評理｜x｜上次 #100", "- [意外5] 他人衝突·事後被追問｜x｜上次 —",
+        "", "## 人物", "",
+        "### Michael ｜常駐",
+        "- [招] 魁地奇隊｜x｜re: 選拔|快浮｜上次 #100",
+        "- [自] 家裡｜媽媽寄東西｜上次 #95",
+        "- [自] 魔藥學｜被退｜上次 —",
+        "- [自] 迷信｜兆頭｜至 1993/9/11｜上次 —",
+        "- [關] Terry 對槓｜x｜上次 #99",
+        "",
+        "### Roz ｜深",
+        "@矛盾 測試矛盾",
+        "@規則 組 Eddie 每 3",
+        "@禁 掌控",
+        "@近況 #96 魁地奇｜#98 護弟",
+        "- [招] 魁地奇｜x｜上次 #96",
+        "- [招] 護弟｜x｜上次 #98",
+        "- [自] NEWT｜x｜上次 —",
+        "- [關] Eddie 人後｜x｜組 Eddie｜上次 —",
+        "- [暗] 出頭過頭｜x｜上次 —",
+        "",
+        "### Ron ｜常駐",
+        "- [招] 棋｜x｜re: 下棋|棋盤｜停到 C934｜上次 —",
+        "- [自] 家裡｜x｜上次 —",
+        "", "### Zed ｜常駐", "- [自] a｜x｜上次 #5", "- [自] b｜x｜上次 #5", ""])
+    P = F.Pool(pool_txt)
+    check(set(P.persons) >= {"Michael", "Roz", "Ron", "Zed"}, "解析出人物", str(list(P.persons)))
+    check(P.persons["Roz"].contra == "測試矛盾" and P.persons["Roz"].rules == [("Eddie", 3)] and P.persons["Roz"].deep, "解析 @矛盾、@規則、深")
+    check(len(P.struct) == 6 and P.cd("招") == 8 and P.cd("收尾") == 2, "解析結構與冷卻", str(len(P.struct)))
+    mi = P.persons["Michael"]
+    f, e = F.find(mi, "魁地奇")
+    check(f is not None and f.key == "魁地奇隊", "鍵部分符合且唯一 → 找到")
+    f2, e2 = F.find(mi, "不存在")
+    check(f2 is None and "facet+" in e2, "找不到 → 提示用 facet+")
+    off = lambda c: False  # noqa: E731
+    on = lambda c: True  # noqa: E731
+    check("冷卻到 #108" in (F.blocked(P, F.find(mi, "魁地奇隊")[0], 101, None, off) or ""), "招牌 8 回冷卻")
+    check(F.blocked(P, F.find(mi, "家裡")[0], 101, None, off) is None, "自 3 回冷卻過了 → 可用")
+    check("停到 C934" in (F.blocked(P, F.find(P.persons["Ron"], "棋")[0], 101, None, on) or ""), "停到 C 編號：還沒演完 → 擋")
+    check(F.blocked(P, F.find(P.persons["Ron"], "棋")[0], 101, None, off) is None, "停到 C 編號：演完 → 放行")
+    # brief
+    bl = "\n".join(F.brief_lines(["Michael", "Roz", "Wood"], 101, None, off, text=pool_txt))
+    check("建議優先：自·魔藥學" in bl and "冷卻到 #108" in bl, "brief：建議沒用過的自、列冷卻", bl[:300])
+    check("一定要用「Eddie」組" in bl, "brief：連兩次沒用組 → 提醒這次一定要", bl)
+    check("Wood：沒有面向池" in bl and "收尾不能用 → 別人一句話" in bl, "brief：沒池子的人、收尾冷卻")
+    # check_draft
+    d = "### #101 ｜ 9/12（日）球場\n\nMichael 一直在講選拔的事。\n\n▶待選\n1. a\n"
+    hits = F.draft_hits(d, pool_txt, off)
+    check(any("[面向冷卻] Michael「魁地奇隊」" in h for h in hits), "check_draft：招牌冷卻中出現在正文 → 列", str(hits))
+    check(not F.draft_hits(d.replace("#101", "#109"), pool_txt, off), "check_draft：冷卻過了 → 不列")
+    check(any("[全場高頻詞]" in h for h in F.draft_hits("### #101 ｜ 9/12（日）x\n\n袖袖袖\n", pool_txt, off)), "全場高頻詞「袖」超量 → 列")
+
+    # save_gate（假的 fs；回合號用 #101 起，_round_titles 讀真 log 不影響）
+    class FS:
+        def __init__(self, t):
+            self.d = {F.FILE: t}
+        def get(self, k):
+            return self.d.get(k, "")
+        def put(self, k, v):
+            self.d[k] = v
+    real_cal, real_from = F._cal_active, F.SHAPE_FROM
+    F._cal_active, F.SHAPE_FROM = (lambda c: False), 0
+
+    def run(delta, text="### #101 ｜ 9/12（日）x\n\n正文\n", t=pool_txt, core=(), n=101):
+        fs, msgs = FS(t), []
+        try:
+            F.save_gate([("#%d" % n, n, text, delta)], fs, msgs, lambda _t: list(core), lambda dd: [], lambda n: dt.date(1993, 9, 12))
+            return fs, msgs, None
+        except SystemExit as ex:
+            return fs, msgs, str(ex)
+    try:
+        sh = ["收尾=動作, 出場=路過"]
+        _, _, err = run({"shape": sh}, core=["Michael"])
+        check(err and "核心的人" in err, "核心的人沒寫 facet → 擋", str(err))
+        _, _, err = run({"facet": ["Michael=魁地奇隊"], "shape": sh})
+        check(err and "冷卻到" in err, "用冷卻中的面向 → 擋", str(err))
+        _, _, err = run({"facet": ["Michael=魁地奇隊!玩家要"], "shape": sh})
+        check(err is None, "「鍵!理由」放行", str(err))
+        _, _, err = run({"facet": ["Michael=家裡"]})
+        check(err and "shape" in err, "沒寫 shape → 擋", str(err))
+        _, _, err = run({"facet": ["Michael=家裡"], "shape": ["收尾=別人一句話, 出場=路過"]})
+        check(err and "收尾「別人一句話」冷卻到 #102" in err, "收尾連兩回 → 擋", str(err))
+        _, _, err = run({"facet": ["Michael=家裡"], "shape": ["收尾=別人一句話, 出場=路過"]}, n=102)
+        check(err is None, "收尾隔一回可以再用", str(err))
+        t2 = pool_txt.replace("別人一句話｜x｜上次 #100", "別人一句話｜x｜上次 #100").replace("@冷卻 收尾: 2", "@冷卻 收尾: 2")
+        _, _, err = run({"facet": ["Michael=家裡"], "shape": ["收尾=別人一句話, 出場=路過"]}, t=t2.replace("上次 #100\n- [收尾] 動作", "上次 #100\n- [收尾] 動作").replace("- [收尾] 別人一句話｜x｜上次 #100", "- [收尾] 別人一句話｜x｜上次 #100").replace("@冷卻 收尾: 2", "@冷卻 收尾: 5"))
+        check(err and "收尾「別人一句話」冷卻到" in err, "收尾冷卻中 → 擋", str(err))
+        _, _, err = run({"facet": ["Michael=家裡"], "accident": ["5 他人衝突濺到（x）"], "shape": ["收尾=動作, 出場=路過, 意外=拉人評理"]})
+        check(err and "換一種" in err, "意外同類連用同一種寫法 → 擋", str(err))
+        _, _, err = run({"facet": ["Michael=家裡"], "accident": ["5 他人衝突濺到（x）"], "shape": ["收尾=動作, 出場=路過"]})
+        check(err and "意外=哪一種寫法" in err, "有意外沒寫寫法 → 擋", str(err))
+        _, _, err = run({"facet": ["Roz=NEWT"], "shape": sh})
+        check(err and "Eddie" in err, "@規則 組 Eddie 每 3：連三次沒用 → 擋", str(err))
+        fs, msgs, err = run({"facet": ["Roz=Eddie 人後, NEWT"], "shape": sh})
+        out = fs.d[F.FILE]
+        check(err is None and "- [關] Eddie 人後｜x｜組 Eddie｜上次 #101" in out and "@近況 #96 魁地奇｜#98 護弟｜#101 Eddie 人後, NEWT" in out,
+              "通過 → 寫回上次與 @近況", str(err))
+        check("- [收尾] 動作｜x｜上次 #101" in out, "shape 寫回收尾的上次")
+        fs, msgs, err = run({"facet+": ["Roz=暗｜掌控弟弟｜她想掌控｜新"], "shape": sh})
+        check(err and "禁區" in err, "facet+ 碰到 @禁 → 擋", str(err))
+        fs, msgs, err = run({"facet+": ["Michael=自｜長高｜袍子短了｜依據#101"], "shape": sh})
+        check(err is None and "- [自] 長高｜袍子短了｜依據#101｜上次 #101" in fs.d[F.FILE], "facet+ 加進池子並算用過", str(err))
+        check("#### 已退休" in fs.d[F.FILE] and fs.d[F.FILE].index("迷信") > fs.d[F.FILE].index("#### 已退休"), "「至 日期」過了 → 自動退休")
+        check("Zed" not in fs.d[F.FILE] and "### Zed" in fs.d.get(F.COLD, ""), "常駐 40 回沒出場 → 搬冷檔")
+        fs2, msgs2, err = run({"facet": ["Zed=a"], "shape": sh}, t=fs.d[F.FILE] + "\n")
+        check(err and "沒有面向池" in err, "冷檔的人：沒帶冷檔時算沒池子（save 會一起讀冷檔）", str(err))
+    finally:
+        F._cal_active, F.SHAPE_FROM = real_cal, real_from
+    # 真資料：13_facets 讀得進來、深刻畫的人都有矛盾
+    RP = F.Pool(gm.read(F.FILE))
+    check(len(RP.persons) >= 25, "13_facets 至少 25 人", str(len(RP.persons)))
+    check(all(p.contra for p in RP.persons.values() if p.deep), "深刻畫的人都有 @矛盾")
+    check(all(sum(1 for f in p.facets if f.cls == "自" and not f.retired) >= 2 for p in RP.persons.values() if "常駐" in p.tags),
+          "常駐的人至少 2 條「自」", str([p.name for p in RP.persons.values() if sum(1 for f in p.facets if f.cls == "自") < 2]))
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     # 2026/12/01：測試會跑真的 brief.py，brief 每跑一次就覆寫當回變局收據（_pending/.last_roll＋暫存檔）；
@@ -1102,6 +1228,7 @@ def _run_all():
     test_11_card_full_and_read_cap()
     test_12_reaction_lint()
     test_13_news_stock()
+    test_14_facets()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 
