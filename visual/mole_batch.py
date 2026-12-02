@@ -1,7 +1,7 @@
 """批次改痣（2026-12-01 玩家定 T2＋(a)＋N1）：右太陽穴那顆照原位置改小改淡，右側鼻樑加一顆小淡痣。
 位置以母圖為準（master 座標），用每張臉的雙眼＋鼻尖換算；側臉（|yaw|>0.6）跳過，另外手動。
 用法：PY visual/mole_batch.py 輸出資料夾 圖1 圖2 ...   → 寫出改好的圖＋_review.jpg（每張臉改前／改後放大對照）
-母圖 master.jpg 本身已經改過就不要再跑（會再找一次痣）。"""
+母圖 master.png 本身已經改過就不要再跑（會再找一次痣）。"""
 import sys, json, warnings
 warnings.filterwarnings("ignore")
 import cv2, numpy as np
@@ -13,9 +13,9 @@ D = Path(__file__).resolve().parent / "ida"
 rd = lambda p: cv2.imdecode(np.fromfile(str(p), np.uint8), cv2.IMREAD_COLOR)
 wr = lambda p, im: cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 95])[1].tofile(str(p))
 
-# 母圖座標（原始 master，改痣前）：五點、太陽穴痣、鼻樑痣；尺寸以母圖為 1
-M_KPS = np.array([[370.3, 431.8], [590.6, 439.1], [488.1, 585.2]], np.float32)
-TEMPLE, NOSE = (309.0, 294.0), (455.0, 478.0)
+# 母圖座標（master.png，2026-12-02 換母圖 v8b＝OpenArt 第 2 張）：五點、太陽穴痣、鼻樑痣；尺寸以母圖為 1
+M_KPS = np.array([[364.2, 438.6], [543.9, 437.2], [453.7, 559.9]], np.float32)
+TEMPLE, NOSE = (310.0, 327.0), (433.0, 472.0)
 T_SPEC = dict(rx=1.8, ry=2.5, alpha=0.6, angle=-15)   # T2
 N_SPEC = dict(rx=1.8, ry=1.8, alpha=0.6, angle=0)     # N1
 

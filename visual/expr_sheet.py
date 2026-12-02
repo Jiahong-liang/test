@@ -14,7 +14,7 @@ rd = lambda p: cv2.imdecode(np.fromfile(str(p), np.uint8), cv2.IMREAD_COLOR)
 out, cols, items = sys.argv[1], int(sys.argv[2]), [a.split("=", 1) for a in sys.argv[3:]]
 app = FaceAnalysis(name="buffalo_l", providers=["CPUExecutionProvider"], allowed_modules=["detection", "recognition"])
 app.prepare(ctx_id=-1, det_size=(640, 640))
-master = rd(D / "master.jpg"); H, W = master.shape[:2]
+master = rd(D / "master.png"); H, W = master.shape[:2]
 mf = app.get(master)[0]; ref = mf.kps[:3]
 CW, CH, CAP = 450, 600, 70
 f1 = ImageFont.truetype(FONT, 30); f2 = ImageFont.truetype(FONT, 22)
@@ -28,6 +28,6 @@ for i, (fn, label) in enumerate(items):
     x, y = (i % cols) * CW, (i // cols) * (CH + CAP)
     sheet.paste(Image.fromarray(cv2.cvtColor(al, cv2.COLOR_BGR2RGB)).resize((CW, CH)), (x, y))
     d.text((x + 12, y + CH + 6), label, font=f1, fill="black")
-    d.text((x + CW - 12, y + CH + 42), "母圖" if fn == "master.jpg" else f"相似度 {sim:.3f}", font=f2, fill="#666", anchor="ra")
+    d.text((x + CW - 12, y + CH + 42), "母圖" if fn == "master.png" else f"相似度 {sim:.3f}", font=f2, fill="#666", anchor="ra")
 sheet.save(D / out, quality=92)
 print(out, len(items), "格")

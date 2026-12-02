@@ -73,7 +73,7 @@ def smile(im, up=7.0, out=4.0):
 
 def slim(im, k=0.6):
     """把下半臉輪廓（顴骨以下）往母圖輪廓拉 k 倍；眉眼鼻嘴不動。"""
-    L = landmarks(im); M = landmarks(rd(ROOT / "ida" / "master.jpg"))
+    L = landmarks(im); M = landmarks(rd(ROOT / "ida" / "master.png"))
     stable = [38, 88, 72, 73, 74, 86]                    # 雙眼、鼻樑
     T, _ = cv2.estimateAffinePartial2D(M[stable].astype(np.float32), L[stable].astype(np.float32))
     Mt = M @ T[:, :2].T + T[:, 2]
@@ -87,7 +87,7 @@ def slim(im, k=0.6):
 
 def tame(im, nose_k=0.7, mouth_w=1.15):
     """笑的時候模型把鼻翼、嘴撐太寬：鼻翼往母圖拉 nose_k 倍；嘴寬收到母圖的 mouth_w 倍（嘴角跟著帶上下唇）。"""
-    L = landmarks(im); M = landmarks(rd(ROOT / "ida" / "master.jpg"))
+    L = landmarks(im); M = landmarks(rd(ROOT / "ida" / "master.png"))
     stable = [38, 88, 72, 73, 74]
     T, _ = cv2.estimateAffinePartial2D(M[stable].astype(np.float32), L[stable].astype(np.float32))
     Mt = M @ T[:, :2].T + T[:, 2]

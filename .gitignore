@@ -32,10 +32,7 @@ __pycache__/
 !/visual/
 visual/.venv/
 visual/ida/*
-!visual/ida/master.jpg
-!visual/ida/turnaround_v2.jpg
-!visual/ida/表情_*.jpg
-!visual/ida/髮型_*.jpg
-!visual/ida/總表_*.jpg
-!visual/ida/角度_*.jpg
-!visual/ida/表情表.jpg
+# 2026/12/02：換母圖 v8b，舊 jpg 整組作廢；定稿改追蹤 v9 PNG（_raw/ 候選與草稿只留本機）
+!visual/ida/master.png
+!visual/ida/v9_*.png
+!visual/ida/v9_總表_*.jpg

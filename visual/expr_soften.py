@@ -11,7 +11,7 @@ import cv2, numpy as np
 from face_morph import rd, wr, landmarks, warp
 
 from pathlib import Path
-MASTER = str(Path(__file__).resolve().parent / 'ida' / 'master.jpg')
+MASTER = str(Path(__file__).resolve().parent / 'ida' / 'master.png')
 
 
 def skin_mask(im, L):
