@@ -480,3 +480,5 @@
 - **#687**：Ellery 新知道：選拔下禮拜六早上；Nora 爸爸在布里斯托銀行上班、是麻瓜｜Idalie、Daphne、Tracey 新知道：Astoria 被 Percy 扣兩分、Percy 對 Marlowe 說「你應該看著她」（Astoria 自己講）｜Megan 新知道：de Valombre 當眾罵 Marlowe（看起來兩人在吵）｜Michael 新知道：選拔日期、Roger 說尾枝還可以｜Nora 新知道：Marlowe 的爸爸是麻瓜
 - **#690**：Ellery 新知道：Megan 認定 9/2 晚上他是去走廊跟她吵架、不再守那條走廊（Megan 自己講）｜Megan、Hannah 新知道：（以為）兩人分手、9/2 是去吵架｜Michael 新知道：分手是演給 Megan 看的（自己猜到一半，Ellery 沒講）；Ellery 對外說「我們又沒在一起」｜Tracey 新知道：Idalie 右手很冰、要坐壁爐前是因為地窖冷（「一半是這樣」）；另一半「不是我一個人的事」；Idalie 寫信叫 Twilfitt 拆滾邊｜【謠言】#690 赫院 Megan 版本＝「他們禮拜四晚上是跑去走廊吵架，吵完就分了」
 - **#689**：Ellery 新知道：分手謠言已傳到葛院（Lavender、Parvati→Hermione），說是 Pansy 聽 de Valombre 自己講的；Idalie 排在 Granger 後面借字典；Percy 在鏡子前面練致詞被 Penelope 講出去｜Hermione 新知道：Marlowe 被 Pince 禁借到 9/7；他聽到分手沒否認、還在笑｜【謠言】#689 葛院版本＝「他們分手了，de Valombre 自己跟 Pansy 講的」（Lavender、Parvati 早餐傳）
+- **#692**：Ellery 新知道：Roger 留著二年級那張紙條沒送、要趁「分手」自己送給她，問他她喜歡什麼｜Roger 新知道：（以為）她甩了 Marlowe；Marlowe 沒否認也沒承認｜Michael 看到 Roger 坐在 Ellery 旁邊（不知道在講什麼）
+- **#691**：Ellery 新知道：麥教授不放心海格禮拜三那堂、Draco Malfoy 在那班、「他父親很會寫信」（不知道指什麼）；鷹馬叫巴嘴｜麥教授新知道：禮拜五那堂 Michael「腳滑」、沒人受傷（Ellery 講）
