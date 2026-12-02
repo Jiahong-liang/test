@@ -482,3 +482,4 @@
 - **#689**：Ellery 新知道：分手謠言已傳到葛院（Lavender、Parvati→Hermione），說是 Pansy 聽 de Valombre 自己講的；Idalie 排在 Granger 後面借字典；Percy 在鏡子前面練致詞被 Penelope 講出去｜Hermione 新知道：Marlowe 被 Pince 禁借到 9/7；他聽到分手沒否認、還在笑｜【謠言】#689 葛院版本＝「他們分手了，de Valombre 自己跟 Pansy 講的」（Lavender、Parvati 早餐傳）
 - **#692**：Ellery 新知道：Roger 留著二年級那張紙條沒送、要趁「分手」自己送給她，問他她喜歡什麼｜Roger 新知道：（以為）她甩了 Marlowe；Marlowe 沒否認也沒承認｜Michael 看到 Roger 坐在 Ellery 旁邊（不知道在講什麼）
 - **#691**：Ellery 新知道：麥教授不放心海格禮拜三那堂、Draco Malfoy 在那班、「他父親很會寫信」（不知道指什麼）；鷹馬叫巴嘴｜麥教授新知道：禮拜五那堂 Michael「腳滑」、沒人受傷（Ellery 講）
+- **#693**：Ellery 新知道：Michael 要照 Roger 去年的針腳縫快浮｜Roger 新知道：Marlowe 說兩人本來就只是比較好的朋友；de Valombre 說「我喜歡的東西，都已經有了」、託他帶「我聽到了」給 Marlowe｜Idalie 新知道：Marlowe 對 Corner 說「又沒在一起」（Tracey 轉述）；Marlowe 叫 Roger 自己來問她｜Tracey 新知道：Roger 當面問 Ida 喜歡什麼｜Daphne 新知道：同上，並看出 Ida 帶話的用意｜【謠言】雷院傳「Marlowe 自己說他們從來沒在一起」（Corner→Padma→Parvati）
