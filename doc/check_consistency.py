@@ -426,6 +426,21 @@ def check_calendar(valid, seeds):
 
 
 # ---------- 8. 種子期限、帳本狀態過時（★2026/11/22，L567）----------
+def check_birthdays():
+    """L1128：03 六-59 生日總表裡，本學年最後已演日期以後的生日，都要已經排進 10_calendar。"""
+    try:
+        import birthdays
+        year = LAST_PLAYED.year if LAST_PLAYED.month >= 9 else LAST_PLAYED.year - 1
+        for r, y in birthdays.missing(year, after=LAST_PLAYED):
+            warn(f"生日還沒排進 10_calendar：{r['name']} {y}/{r['m']}/{r['d'] or '?'}（{r['tier']}）→ python3 -X utf8 -I doc/birthdays.py --write（L1128）")
+        if LAST_PLAYED.month in (7, 8):
+            nxt = birthdays.missing(year + 1)
+            if nxt:
+                warn(f"下一學年（{year + 1}–{year + 2}）還有 {len(nxt)} 個生日沒排 → 開學前跑 birthdays.py --year {year + 1} --write（00_rules 8之二）")
+    except Exception as e:  # noqa: BLE001
+        warn(f"birthdays.py 讀不到生日總表：{e}")
+
+
 def check_deadlines():
     sys.path.insert(0, DOC)
     import gm
@@ -488,6 +503,7 @@ def main():
     check_turn_refs()
     check_log_structure()
     check_deadlines()
+    check_birthdays()
     for w in WARN:
         print("WARN ", w)
     for e in ERR:

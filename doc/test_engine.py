@@ -133,6 +133,9 @@ def test_1_scenes_and_guards():
     for bw in ("一個人扛", "背挺得筆直", "漂亮話"):
         check(bw in check_draft.BANNED, f"BANNED 包含「{bw}」")
     import re as _re
+    import birthdays as _bd
+    check(len(_bd.table()) >= 20 and not _bd.missing(1993, after=__import__("datetime").date(1993, 10, 1)) and len(_bd.missing(1994)) >= 15,
+          "L1128 birthdays：生日總表讀得到、1993 學年已排齊、1994 學年還沒排會被抓到")
     check(bool(_re.search(check_draft.BANNED_DLG, "「那就不要念。」")) and not _re.search(check_draft.BANNED_DLG, "「那就好。」") and not _re.search(check_draft.BANNED_DLG, "「那早餐怎麼辦？」"), "L1125 BANNED_DLG 抓「那就X」、放過那就好與問句")
     subj_w = check_facts.check_subjects("今天上古代魔文的時候 Snape 教授走進來講課。")
     check(any("古代魔文" in w and "Babbling" in w for w in subj_w), "check_facts 抓古代魔文錯老師（Babbling）", str(subj_w))
