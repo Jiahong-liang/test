@@ -432,7 +432,26 @@ def check_birthdays():
         import birthdays
         year = LAST_PLAYED.year if LAST_PLAYED.month >= 9 else LAST_PLAYED.year - 1
         for r, y in birthdays.missing(year, after=LAST_PLAYED):
-            warn(f"生日還沒排進 10_calendar：{r['name']} {y}/{r['m']}/{r['d'] or '?'}（{r['tier']}）→ python3 -X utf8 -I doc/birthdays.py --write（L1128）")
+            msg = f"生日還沒排進 10_calendar：{r['name']} {y}/{r['m']}/{r['d'] or '?'}（{r['tier']}）→ python3 -X utf8 -I doc/birthdays.py --write（L1128）"
+            soon = r["d"] is not None and (dt.date(y, r["m"], r["d"]) - LAST_PLAYED).days <= 30
+            (err if soon else warn)(msg + ("｜★30 天內，不排不准存" if soon else ""))
+        # 排了卻過了日期還沒演（沒 done／move／drop）→ 不准存（玩家：「你確認不會到時候漏喔」）
+        for i, line in enumerate(read("10_calendar.md"), 1):
+            mm = re.match(r"- \[(C\d+)\] (\d{4})/(\d{1,2})/(\d{1,2})[^|]*\|[^|]*\|([^|]*)", line)
+            if not mm or not re.search(r"【生日｜|歲生日", mm.group(5)[:40]):
+                continue
+            d0 = dt.date(int(mm.group(2)), int(mm.group(3)), int(mm.group(4)))
+            if d0 < LAST_PLAYED:
+                err(f"10_calendar:{i} {mm.group(1)} 生日 {d0} 已經過了還沒演（最後已演 {LAST_PLAYED}）→ 補演、或存檔時 done／move；drop 先問玩家（L1128）")
+        # 只有月份的生日（例：Terry「1994/8」）→ 那個月過完還沒演也擋
+        for i, line in enumerate(read("10_calendar.md"), 1):
+            mm = re.match(r"- \[(C\d+)\] (\d{4})/(\d{1,2}) \|[^|]*\|([^|]*)", line)
+            if not mm or not re.search(r"【生日｜", mm.group(4)[:40]):
+                continue
+            y0, m0 = int(mm.group(2)), int(mm.group(3))
+            end = dt.date(y0 + (m0 == 12), m0 % 12 + 1, 1)
+            if end <= LAST_PLAYED:
+                err(f"10_calendar:{i} {mm.group(1)} 生日 {y0}/{m0} 那個月過完了還沒演（最後已演 {LAST_PLAYED}）→ 補演或 done／move（L1128）")
         if LAST_PLAYED.month in (7, 8):
             nxt = birthdays.missing(year + 1)
             if nxt:
