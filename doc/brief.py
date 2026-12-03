@@ -980,6 +980,14 @@ def print_voice_sample(kind, cast, pov, cur_mode, has_mail=False):
     if not explicit and kind != "letter" and (has_mail or (cur_mode == "暑假" and ("Idalie" in set(cast) or pov == "Idalie"))):
         picks.append("letter")
     for k in picks:
+        if k == "school":
+            # 2026/12/03 玩家：對白彼此反駁、離範文越來越遠 → 學期預設改印 style 範文一～五（人在講自己的事、不互相拆台），不再印 #649 搶話群戲
+            st = gm.read("style.md")
+            m = re.search(r"\*\*範文一.*?(?=\*\*範文六)", st, re.S)
+            if m:
+                sec("語感對照範本（style 範文一～五｜人在做事、講自己的事，回話是接內容不是拆台；抓手感、不抄句子）")
+                print(m.group(0).strip())
+                continue
         fname, s_ln, e_ln, label = SAMPLES[k]
         if not gm.exists(fname):
             continue

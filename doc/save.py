@@ -238,6 +238,8 @@ def load_pending(last):
             raise SystemExit("%s 裡的回合標題要剛好一個 #%d（現在：%s）" % (f, n, hs))
         if "▶待選" not in text:
             raise SystemExit("#%d 沒有「▶待選」" % n)
+        if "TODO" in gm.read(dl) or "TODO" in text.split("▶待選", 1)[-1]:
+            raise SystemExit("#%d 的 delta 或「已查」還有 TODO（delta_stub.py 骨架沒填完）" % n)
         d = parse_delta(gm.read(dl).replace("\r\n", "\n"), dl)
         au = " ".join(d.get("audit", []))
         miss = [t for t in ("種子", "手改") if not re.search(r"(^|\s)%s[：:]" % t, " " + au)]
