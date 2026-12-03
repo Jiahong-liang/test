@@ -10,7 +10,7 @@ WEEK = "一二三四五六日"
 # ---------- 檔案登記（★L877：唯一一份；別的程式都從這裡推，不要在別處另抄清單）----------
 # HOT＝還在改的檔（q.py 先搜、check_consistency 查帳本 ID 與超長行）。新增一個還在改的檔＝只加在這裡；
 # 沒登記的 .md 會被 check_consistency 抓出來（unregistered_docs）。
-HOT = ["04_state.md", "10_calendar.md", "11_now.md", "12_seeds.md", "09_ledger.md", "13_facets.md",
+HOT = ["04_state.md", "10_calendar.md", "11_now.md", "12_seeds.md", "09_ledger.md", "13_facets.md", "14_threads.md",
        "02_registry.md", "01_world.md", "03_design.md", "07_pools.md", "style.md", "00_rules.md",
        "cold/postwar_agenda.md", "cold/postwar_threads.md", "cold/postwar_letters.md"]  # ★L876：戰後議程討論時常改，q.py 熱檔一起搜｜★L1062：線索總表每條 L 都改、信件定稿要搜得到
 

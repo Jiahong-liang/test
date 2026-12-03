@@ -21,7 +21,8 @@
 - **保養、外表、穿搭**：
   - Tracey 的變色指甲油（顏色跟心情走，藏不住情緒）
   - Ida 盤髮以後 Tracey 想學、頭髮太蓬學不會；Daphne 會綁但不幫
-  - 巫師護髮劑 vs Linda 寄的護唇膏／防曬乳；真澄寄來的日本保養品 Ida 不太用、Tracey 研究包裝日文
+  - 巫師護髮劑 vs Linda 寄的護唇膏／防曬乳；真澄寄來的**日本巫師保養品**（★L1121 玩家定：魔法的，例如會照天氣調濕度的化妝水、睡前抹了會微微發光的乳霜）Ida 不太用、Tracey 研究包裝日文、Daphne 嘴上說沒興趣卻偷偷試
+  - ★（L1121）麻瓜那一套：Linda 寄的 Impulse 身體噴霧、Lip Smackers 護唇膏、Tracey 偷看的《Just Seventeen》；Tracey 在寢室試睫毛膏刷到眼睛；長痘痘時 Daphne 說 Sprout 講過泡泡莖膿汁（原作）；Ida 幾乎不化妝
   - 《女巫週刊》九月「黑色回來了」（N4）＋Tracey 剪貼簿；Pansy 照真澄照片仿的黑袍
   - 活米村風雅牌「東雲款」仿製品（N5）：Tracey 想買、Daphne「那個滾邊是錯的」（★「比妳整個衣櫃還貴」#507 已用過，不重用）
   - 寢室借衣大災難（L598）：Tracey 借 Ida 前衛寬版外套穿成賣火柴小女孩，Daphne 冷補「妳腿少她一截」
@@ -39,6 +40,7 @@
   - **拿 Ellery 虧 Ida（守住 Tracey 不知道密室！）**：Tracey 追問「妳跟 Marlowe 縮小躲在水桶／掃帚間裡整天到底幹嘛啦！」→ Ida 面無表情一句「下棋」把她噎死（「水桶裡怎麼下棋啦？！」），Daphne 補一句冷吐槽
   - **《女巫週刊》魔杖與未來心理測驗（L638｜Daphne、Tracey 一年級開學第一晚已同時知道 Ida 是山茱萸＋麒麟角）**：Tracey 拿週刊「從魔杖木與杖芯看未來性格與對象」查完自己與 Daphne（順帶帶出三人魔杖互動），發現表上根本沒麒麟角這格吐槽「週刊每次都漏掉妳這種高級訂製的！」→ Daphne 冷冷翻山茱萸木條目（「古怪調皮、愛惡作劇」）順手虧 Ida 私下使壞那一面（不劇透 Ellery 鬃毛）
   - **三個十四歲女生對未來的碎嘴（L637）**：Tracey 糾結畢業後不想當護士也不想坐魔法部辦公桌、Daphne 抱怨家裡開始塞社交禮儀書、Ida 聽完默默把譜本合起不接話
+  - ★（L1121）誰喜歡誰：Tracey 先看出 Terry 在看 Daphne、Daphne 裝沒看到；Hector×Bryony、Percy×Penelope、Roz×Eddie 從八卦帶出（長線見 14_threads）
   - Tracey 繼續花癡 Cedric；偶爾提 Justin（朋友非戀愛，L529）；Terry 好像喜歡 Daphne（只有 Tracey 看出來）；Ida 追求者背景
   - Lupin 袍子很舊人很好｜Sirius Black 與催狂魔（晚上不敢一個人去廁所）｜Hermione 怎麼同時上兩堂課
   - Astoria 入學（自己定的「學校不講姊姊們的事」常破功）｜Pansy 十四歲生日舞會（Ida 被邀不去、Daphne 沒被邀）｜1994/2 排行榜（Tracey 只剩手肘）

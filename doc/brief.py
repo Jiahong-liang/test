@@ -546,6 +546,17 @@ def _run_brief(a, summary_lines):
 
     # ---------- 節奏 ----------
     lines, rs = gm.rounds(pending=True)
+    # L1121：長線鋪陳（14_threads）＋話題池多久沒用——沒日期的線不在排程裡，不提醒就會漏
+    import threads as _thr
+    _od = _thr.overdue(lines, rs, today=today)
+    _tu, _tg = _thr.topic_gap(gm.read("07_pools.md"), pdelta, last)
+    if _od or _tg is None or _tg >= _thr.TOPIC_GAP:
+        sec("長線該鋪了（14_threads｜到期的讓它在背景出現一下，不必整場；話題池場景對到就用）")
+        if _tg is None or _tg >= _thr.TOPIC_GAP:
+            print("- 話題池（07_pools 二～七）：%s → 這回合場景對得上就用一條，delta 寫 topic:" % ("從沒用過" if _tu is None else "上次 #%d，隔 %d 回" % (_tu, _tg)))
+        for name, every, h, gap, nxt in _od:
+            print("- %s（每 %d 回）：%s｜%s" % (name, every, "還沒出現過" if h is None else "上次 #%d，隔 %d 回" % (h, gap), nxt))
+        summary_lines.append("長線該鋪：%s" % "、".join(([] if (_tg is not None and _tg < _thr.TOPIC_GAP) else ["話題池"]) + [x[0] for x in _od][:6]))
     sec("節奏提醒（最後回合 #%d）" % last)
     lastval = dict(re.findall(r"^@上次 (.+?): (.*)$", state, re.M))
     # 未存回合的 count／accident／ida 蓋上去（存檔時 save.py 會寫進 04）

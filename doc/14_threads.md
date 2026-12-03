@@ -1,0 +1,23 @@
+# 14_threads ｜ 長線鋪陳追蹤（L1121）
+
+> 沒有日期、不在 10_calendar 的長線（暗戀、記仇、配角之間的線）寫在這裡。`brief.py` 每回掃 log 正文，超過間隔沒碰到就印〈長線該鋪了〉。
+> ★不寫死：間隔、關鍵字（正規式）、下一拍都在這一行改；`｜起：YYYY/M/D` 之前不提醒；線收了在行尾加「｜收」。
+> ★鋪的意思是「讓它在背景出現一下」：一兩句、一個動作、別人嘴裡帶過，不是每次都演整場；照 00_rules 面向輪替與「外人眼光每 5 回最多 1 回」。
+> 格式：`@線 名稱｜每 N 回｜正規式｜下一拍：…[｜起：YYYY/M/D]`
+
+## 感情與曖昧
+@線 Tracey 迷 Cedric｜每 10 回｜Tracey[^\n]{0,80}(Cedric|Diggory)|(Cedric|Diggory)[^\n]{0,80}Tracey｜下一拍：10/31 活米村 Tracey 遠遠看到 Cedric 硬裝沒看到；11/6 暴雨賽 Cedric 抓到金探子後要求重賽（C943）她更迷；四年級 Cedric×Cho＝失戀（種470）
+@線 Terry 喜歡 Daphne｜每 12 回｜Terry[^\n]{0,60}(Greengrass|Daphne)|(Greengrass|Daphne)[^\n]{0,60}Terry｜下一拍：Tracey 先看出來、Daphne 裝沒看到；Terry 練拼字；Ellery 知道、不傳話（種126）｜雙向曖昧留到四年級耶誕舞會
+@線 Michael 在意 Morag｜每 12 回｜Michael[^\n]{0,60}Morag|Morag[^\n]{0,60}Michael｜下一拍：嘴上說選拔後很尷尬、其實在意她；Terry 或 Stephen 先看出來
+@線 Megan×Anthony 互嗆｜每 15 回｜Megan[^\n]{0,60}Anthony|Anthony[^\n]{0,60}Megan｜下一拍：六月押注舊帳互嗆，被旁人當成曖昧，兩人都否認
+@線 Roz×Eddie｜每 12 回｜Eddie｜下一拍：Eddie 打聽 Roz、Harriet 會算「算不算」（種773）
+@線 Percy×Penelope｜每 20 回｜Percy[^\n]{0,60}Penelope|Penelope[^\n]{0,60}Percy｜下一拍：原作情侶，一兩句日常（圖書館、級長巡邏）
+
+## 欺負與記仇
+@線 Garrett 找碴｜每 6 回｜Garrett|Holloway｜下一拍：見 C954（赫四、去年情人節卡片沒回、輸給麻瓜的兒子）｜起：1993/10/11
+@線 Draco 記恨｜每 10 回｜Draco|Malfoy｜下一拍：見 C955（巴嘴、他常去海格那裡；有觀眾才酸；這條 Ellery 自己回擊）
+
+## 主角群與配角群
+@線 Ida 替他決定→三年級爆一次｜每 8 回｜又是妳想|我來想|替我決定|背著我|妳先做了｜下一拍：10/3 小吵（C937）→ Garrett 那件她背著處理（C954）→ C234 大吵
+@線 哈利三人組｜每 7 回｜Harry|Hermione|Granger｜下一拍：Roz 的球隊練習碰到 Harry；算命學 Hermione；Ron 下棋；10/31 Harry 沒許可單留在城堡
+@線 Astoria 六人團｜每 4 回｜Astoria|Nora|Toby|Callum|Felix｜下一拍：一年級的第一次（C956）、C940、C941；Astoria 會主動跑來找 Ellery 問問題

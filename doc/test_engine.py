@@ -1215,6 +1215,32 @@ def test_15_stiff_and_length():
     check(not any(x.startswith("[篇幅") for x in check_draft.stiff_check(one)), "篇幅夠 → 不提示")
 
 
+def test_16_threads():
+    """L1121：長線鋪陳追蹤（14_threads）＋話題池提醒；用假 log，不綁現在的劇情。"""
+    print("\n=== 16. 長線鋪陳與話題池（L1121）===")
+    import threads as thr
+    spec = ("@線 甲線｜每 3 回｜Cedric｜下一拍：測試\n"
+            "@線 乙線｜每 2 回｜Morag｜下一拍：測試｜起：1993/10/11\n"
+            "@線 丙線｜每 5 回｜Agnes｜下一拍：測試｜收\n")
+    ts = thr.parse(spec)
+    check([x["name"] for x in ts] == ["甲線", "乙線"], "解析：收掉的線不算", str(ts))
+    log = ("### #1 ｜ 9/1（三）\n\nTracey 看到 Cedric。\n\n▶待選（#1 結尾）：\n1. Morag\n"
+           "### #2 ｜ 9/2（四）\n\n上課。\n"
+           "### #3 ｜ 9/3（五）\n\n吃飯。\n"
+           "### #4 ｜ 9/4（六）\n\n睡覺。\n")
+    lines = log.split("\n")
+    rs = [(n, lines[i], i, j) for n, i, j in [(1, 0, 5), (2, 6, 8), (3, 9, 11), (4, 12, 14)]]
+    od = thr.overdue(lines, rs, spec, today=dt.date(1993, 9, 4))
+    check([x[0] for x in od] == ["甲線"], "到期：甲線隔 3 回提醒；乙線未到起日不提醒；待選裡的字不算命中", str(od))
+    od2 = thr.overdue(lines, rs, spec, today=dt.date(1993, 10, 12))
+    check(any(x[0] == "乙線" and x[2] is None for x in od2), "起日後：從沒出現過的線提醒", str(od2))
+    pools = "## 二～七、日常素材庫\n- 某條 ☑ #5\n## 八、意外\n- 別的 ☑ #9\n"
+    check(thr.topic_gap(pools, {}, 9) == (5, 4), "話題池：只看二～七、算隔幾回")
+    check(thr.topic_gap(pools, {9: "topic: 某條"}, 9) == (9, 0), "話題池：未存 delta 的 topic: 也算")
+    check(thr.topic_gap("## 二～七、日常素材庫\n- 沒勾\n", {}, 9) == (None, None), "話題池：從沒用過")
+    check(len(thr.parse()) >= 5, "14_threads.md 至少 5 條線可解析")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     # 2026/12/01：測試會跑真的 brief.py，brief 每跑一次就覆寫當回變局收據（_pending/.last_roll＋暫存檔）；
@@ -1250,6 +1276,7 @@ def _run_all():
     test_13_news_stock()
     test_14_facets()
     test_15_stiff_and_length()
+    test_16_threads()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

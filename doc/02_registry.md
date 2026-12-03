@@ -481,7 +481,7 @@
 
 **高年級（★改記「入學年」，`brief.py --cast` 依 `gm.YEAR_START` 自動換算今年幾年級或已畢業）**
 - **葛**：Percy Weasley（1987 入學・級長／男學生主席）／Oliver Wood（1987 入學・隊長）／**Rosalind Marlowe**（1987 入學）／Nicola Frayne（1987 入學・★Roz 的朋友）／Angelina Johnson（1989 入學）／Fred & George Weasley（1989 入學）／Lee Jordan（1989 入學）／Katie Bell（1990 入學）／★Glenys Pike（1989 入學，Fred／George／Lee 同屆｜L398）
-- **赫**：Cedric Diggory（1989 入學）／Hector Pryce（1987 入學・追求者，#356 那封信）／★Bryony Hartwell（1987 入學，Hector 同屆｜L398）／★Rory Fenwick（球隊打擊手，#552）／★Gwen Talbot（球隊追蹤手，#552）
+- **赫**：Cedric Diggory（1989 入學）／Hector Pryce（1987 入學・追求者，#356 那封信）／★Bryony Hartwell（1987 入學，Hector 同屆｜L398）／★Rory Fenwick（球隊打擊手，#552）／★Gwen Talbot（球隊追蹤手，#552）／★**Garrett Holloway**（1990 入學＝1993–94 赫四・預備追蹤手｜L1121 原創）：純血小家族、人前人緣好愛開玩笑、Sprout 和大人面前很乖、照顧自己院的低年級、怕 Cedric 看不起；1993/2/14 送 Ida 會唱歌的情人節卡沒回，暑假小報寫「麻瓜之子」後覺得輸給麻瓜的兒子很丟臉 → 對 Marlowe 只用推得掉的方式找碴（C954）
 - **雷**：Penelope Clearwater（1987 入學・級長）／★Robert Hilliard（1987 入學・級長，#480 起）／★Agnes Fairweather（1987 入學・合唱團練習室固定練琴，03 六-60（06_archive_y2））／Roger Davies（1989 入學）／Eddie Carmichael（1988 入學）／Cho Chang（1990 入學）／★Marietta Edgecombe（1990 入學・Cho 的朋友｜☑#443 背景｜L398）／★Oscar Pennifold（1988 入學・Eddie 同屆｜#619 普等巫測蛋杯「走掉了」）／★Harriet Lyle（1988 入學・Eddie 同屆｜#619 看得出 Eddie 在打聽 Roz、會算「算不算」）｜★#696 1993/9/11 選上雷院打擊手（雷六）
 - **史**：Marcus Flint（1987 入學・隊長）／Adrian Pucey／Terence Higgs（找球手）／Stretton（1986 入學・1993 畢・備用伴奏，#357）／★Honoria Yaxley（1990 入學＝原「三年級純血女生」）／★Imogen Rosier（1987 入學；#605 史六、1993–94 史七 #678）／★Gemma Farley（1987 入學・級長）／★Warrington（1988 入學）／★Mirabel Burke（1987 入學｜L398）／★Silas Rowle（1989 入學・備用｜L398）
 
