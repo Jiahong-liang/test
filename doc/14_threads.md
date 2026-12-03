@@ -6,9 +6,9 @@
 > 格式：`@線 名稱｜每 N 回｜正規式｜下一拍：…[｜起：YYYY/M/D]`
 
 ## 感情與曖昧
-@線 Tracey 迷 Cedric｜每 10 回｜Tracey[^\n]{0,80}(Cedric|Diggory)|(Cedric|Diggory)[^\n]{0,80}Tracey｜下一拍：10/31 活米村 Tracey 遠遠看到 Cedric 硬裝沒看到；11/6 暴雨賽 Cedric 抓到金探子後要求重賽（C943）她更迷；四年級 Cedric×Cho＝失戀（種470）
+@線 Tracey 迷 Cedric｜每 10 回｜Tracey[^\n]{0,80}(Cedric|Diggory)|(Cedric|Diggory)[^\n]{0,80}Tracey｜下一拍：★#721 入口大廳 Diggory 經過，Tracey 話停住、課表拿反（Daphne 轉正）；10/31 活米村 Tracey 遠遠看到 Cedric 硬裝沒看到；11/6 暴雨賽 Cedric 抓到金探子後要求重賽（C943）她更迷；四年級 Cedric×Cho＝失戀（種470）
 @線 Terry 喜歡 Daphne｜每 12 回｜Terry[^\n]{0,60}(Greengrass|Daphne)|(Greengrass|Daphne)[^\n]{0,60}Terry｜下一拍：Tracey 先看出來、Daphne 裝沒看到；Terry 練拼字；Ellery 知道、不傳話（種126）｜雙向曖昧留到四年級耶誕舞會
-@線 Michael 在意 Morag｜每 12 回｜Michael[^\n]{0,60}Morag|Morag[^\n]{0,60}Michael｜下一拍：嘴上說選拔後很尷尬、其實在意她；Terry 或 Stephen 先看出來
+@線 Michael 在意 Morag｜每 12 回｜Michael[^\n]{0,60}Morag|Morag[^\n]{0,60}Michael｜下一拍：★#720 Stephen 當眾看出來（Michael 偷倒白鮮、Morag 整把倒回）；Michael 在天文塔問 Ellery 沒問完；10/13 重鋪白鮮去不去幫；Terry 遲早記進筆記本｜★#721 下塔 Michael 問 Ellery 平常怎麼對 de Valombre，被 Ellery 問是不是喜歡 Morag，否認、拿「比較好的朋友」堵回來＝Ellery 也看出來了
 @線 Megan×Anthony 互嗆｜每 15 回｜Megan[^\n]{0,60}Anthony|Anthony[^\n]{0,60}Megan｜下一拍：六月押注舊帳互嗆，被旁人當成曖昧，兩人都否認
 @線 Roz×Eddie｜每 12 回｜Eddie｜下一拍：Eddie 打聽 Roz、Harriet 會算「算不算」（種773）
 @線 Percy×Penelope｜每 20 回｜Percy[^\n]{0,60}Penelope|Penelope[^\n]{0,60}Percy｜下一拍：原作情侶，一兩句日常（圖書館、級長巡邏）
