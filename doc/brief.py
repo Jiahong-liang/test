@@ -987,6 +987,11 @@ def print_voice_sample(kind, cast, pov, cur_mode, has_mail=False):
             if m:
                 sec("語感對照範本（style 範文一～五｜人在做事、講自己的事，回話是接內容不是拆台；抓手感、不抄句子）")
                 print(m.group(0).strip())
+                # 2026/12/03 玩家：#716 寫得非常好、以後參考這版鋪陳 → 一併印 style 範文七
+                m7 = re.search(r"\*\*範文七.*?(?=\n---)", st, re.S)
+                if m7:
+                    sec("劇情鋪陳範本（style 範文七｜#716：意外從埋好的東西長出來、計畫講清楚、兩人多話、最後一句浪漫）")
+                    print(m7.group(0).strip())
                 continue
         fname, s_ln, e_ln, label = SAMPLES[k]
         if not gm.exists(fname):
