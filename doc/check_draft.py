@@ -9,6 +9,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gm  # noqa: E402
 BANNED = ['那個表情', '肩膀在抖', '嘴角', '門框', '一個人扛', '背挺得筆直', '漂亮話']
+# L1125（玩家 2026/12/03）：「那就 X」冷面定案接話，只掃正文對白開頭；「那就好」「那就是」與問句不算
+BANNED_DLG = r'「(?:……|…)?那(?:就|你就|妳就|你|妳)(?!好|是)[^」？?]{0,24}[。！]?」'
 HINT = ['臉紅', '耳朵紅']  # 2026/11/15 玩家：偶爾可用（一陣子一次）
 
 def run(script, path):
@@ -838,6 +840,8 @@ def main():
         for m in re.finditer(w, text):
             s = max(0, m.start() - 12); e = min(len(text), m.end() + 12)
             hits.append(f'[{w}] … {text[s:e].replace(chr(10), " ")}')
+    for m in re.finditer(BANNED_DLG, prose_only(text)):
+        hits.append(f'[那就X接話｜L1125] {m.group(0)}（改成先對上眼前：問、反應、動手、開玩笑、講自己的感覺）')
     report.append('\n'.join(hits) if hits else '無命中')
 
     report.append('==== 提示（偶爾可用，一陣子一次）====')

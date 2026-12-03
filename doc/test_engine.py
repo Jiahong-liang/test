@@ -132,6 +132,8 @@ def test_1_scenes_and_guards():
     check(any("Ida段歧義" in x for x in pb), "Idalie 段同段前 40 字接他女後用「她」→ pronoun_check 必抓", str(pb))
     for bw in ("一個人扛", "背挺得筆直", "漂亮話"):
         check(bw in check_draft.BANNED, f"BANNED 包含「{bw}」")
+    import re as _re
+    check(bool(_re.search(check_draft.BANNED_DLG, "「那就不要念。」")) and not _re.search(check_draft.BANNED_DLG, "「那就好。」") and not _re.search(check_draft.BANNED_DLG, "「那早餐怎麼辦？」"), "L1125 BANNED_DLG 抓「那就X」、放過那就好與問句")
     subj_w = check_facts.check_subjects("今天上古代魔文的時候 Snape 教授走進來講課。")
     check(any("古代魔文" in w and "Babbling" in w for w in subj_w), "check_facts 抓古代魔文錯老師（Babbling）", str(subj_w))
     draft_cn_nob = "### #670 ｜ 8/15（日）傍晚・倫敦\n\n「可不是嗎，令嬡果然有魄力，請便，失禮了。」\n"
