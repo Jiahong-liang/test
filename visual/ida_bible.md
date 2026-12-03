@@ -14,6 +14,8 @@
 ## ★★★ v12 定案（2026/12/03 晚；優先於下面「新版重產計畫」）
 - **母圖＝`ida/master_v12.png`**（舊母圖 `_old_v10/master.png` 輕度年輕化，`prompts/v12/中和_乙_輕年輕化.txt`；OpenArt id `8nenYstkzTJEZFwydp1T`）。vs 舊母圖 0.96、vs v11 0.74。玩家：「原本的就很好了」——**不做本機去累／提亮／收下顎**（`ida/_raw/v12/` 試過都不採用）。
 - **作廢**：下面計畫裡的基準「中」、`master_v11`、v11 驗收表（v11 系列全在 `ida/_raw/_v11作廢/`）。產圖項目照 `ida/產圖清單.md`。
+- **氣質（玩家 12/03 晚定）**：平常＝高冷＋高級感＋有特色就好；甜只在笑的時候出現（小真笑）。不為了「冷六甜四」改臉或改沒表情的樣子；嘴角微勾維持現在的寫法（偏「想到什麼但不說」）。
+- **瀏海寫法（12/03 晚，B2 起用）**：A1 寫「wispy see-through bangs of separated strands」被畫成一縷縷垂到眼睛、像濕髮、扣高級感。改寫：「soft, light, airy see-through bangs that rest on her brows, fine and feathery, never covering her eyes; clean and well-kept, not stringy, wet-looking or clumped into strands」；Avoid 加「stringy or wet-looking bangs, bangs over the eyes」。
 - **方向**：保留辨識度（窄臉、顴骨下淡陰影、慵懶厚眼皮、低平眉、高直鼻樑、灰藍眼）＝別往平均臉推；年輕感交給髮型（瀏海）和正面平光，不改骨架。乾淨正面棚拍做 AI edit 幾乎不動骨架＝別花點數走那條。
 - **prompt**：身分區塊＋氣場區塊原樣貼（第 43、46 行），加鼻子句「a straight, slender nose with a high bridge and good length; a small, softly rounded tip that points straight forward — neither turned up nor hanging down. Never hooked, humped, drooping or upturned.」；角度表成對角度用「同一排互相對看」。
 - **v12 驗收標準**（取代下面的表）：
