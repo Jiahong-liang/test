@@ -11,7 +11,7 @@ from mole import remove, draw
 
 D = Path(__file__).resolve().parent / "ida"
 rd = lambda p: cv2.imdecode(np.fromfile(str(p), np.uint8), cv2.IMREAD_COLOR)
-wr = lambda p, im: cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 95])[1].tofile(str(p))
+wr = lambda p, im: (cv2.imencode(".png", im)[1] if str(p).lower().endswith(".png") else cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 95])[1]).tofile(str(p))  # 12/03：.png 寫真 PNG
 
 # 母圖座標（master.png，2026-12-02 換母圖 v8b＝OpenArt 第 2 張）：五點、太陽穴痣、鼻樑痣；尺寸以母圖為 1
 M_KPS = np.array([[364.2, 438.6], [543.9, 437.2], [453.7, 559.9]], np.float32)

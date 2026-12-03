@@ -23,5 +23,6 @@ for (cx, cy), sgn in ((k[3], -1), (k[4], 1)):  # 影像左邊的嘴角往左推�
     my += up * g          # 反向取樣：從下面取 → 內容往上
     mx -= sgn * out_ * g  # 從內側取 → 內容往外
 res = cv2.remap(im, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
-cv2.imencode(".jpg", res, [cv2.IMWRITE_JPEG_QUALITY, 95])[1].tofile(dst)
+ext = ".png" if dst.lower().endswith(".png") else ".jpg"  # 2026-12-03：.png 檔名寫真 PNG（以前一律 JPEG，整張多壓一次）
+cv2.imencode(ext, res, [cv2.IMWRITE_JPEG_QUALITY, 95] if ext == ".jpg" else [])[1].tofile(dst)
 print(f"嘴角 {k[3].round()} {k[4].round()}｜上推 {up}px 外推 {out_}px 半徑 {sig}px → {dst}")
