@@ -1,0 +1,16 @@
+Create ONE photorealistic character turnaround sheet of the woman in image 1, as a 3x3 grid of nine equal square panels with thin white gutters. She is exactly the same person in every panel — keep her face exactly as in image 1: the soft, youthful cheeks with no hollows, the softly rounded jaw and chin, her dark cool grey-blue eyes with a near-black outer ring, the long almond eye shape with thin inner-fold lids, her brows, her high narrow nose bridge, her mouth and proportions, her very fair cool porcelain skin. Never replace her with a different or more Western-looking woman. Hair in every panel exactly as in image 1: jet-black jaw-length French bob with wispy see-through bangs grazing her brows, consistent from every angle.
+
+All nine panels: head and shoulders, the same plain black crew-neck top, the same plain light mid-grey seamless studio backdrop, the same soft, flat, diffused frontal light (no side light, no contour shadows), calm neutral expression with lips closed and eyes clear and awake, natural matte skin with fine pores, 85mm, high-end editorial quality.
+
+Panels, reading left to right, top to bottom:
+1. Front view, facing the camera straight on, looking into the lens.
+2. Three-quarter view, head turned toward the camera's left, eyes to the lens.
+3. Three-quarter view, head turned toward the camera's right, eyes to the lens.
+4. Full profile facing the camera's left.
+5. Full profile facing the camera's right.
+6. Back view, the back of her head and shoulders.
+7. Back to the camera, looking back over her shoulder at the lens.
+8. Head bowed, looking down as if reading, face still visible.
+9. Chin raised, looking up slightly above the camera.
+
+Avoid: a different woman in any panel, inconsistent faces between panels, a Western or Caucasian-looking face, warm or tan skin, shiny skin, contour shadows, hollow cheeks, round or big eyes, double eyelids, brown or hazel or green eyes, smile, teeth, different hairstyles between panels, thick blunt bangs, text, labels, numbers, watermark, moles, freckles.

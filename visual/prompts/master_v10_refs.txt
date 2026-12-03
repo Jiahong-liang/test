@@ -1,0 +1,14 @@
+Create a new photorealistic studio portrait of the woman in the reference images. All three references show the same young woman: use image 1 as the main reference for her face from the front (eye shape, brows, nose, mouth), image 2 as a second front view, and image 3 for her nose bridge and bone structure from the side. Blend them into one consistent face; do not invent a new face.
+
+Keep from the references: very fair, thin porcelain skin; straight dark natural brows; long, level almond eyes with thin inner-fold lids and slightly heavy, languid upper lids; a high, narrow, straight nose bridge with a small tip; a small mouth with a full, soft lower lip; a long slender neck; her cool, quietly bored, unreadable expression. She is subtly Eurasian: a slightly higher brow bone and a little more depth to the eye sockets than a typical East Asian face, but the face still leans Japanese.
+
+Face shape: a refined soft oval. The cheeks below the cheekbones are smoothly filled, like a healthy twenty-year-old, not hollow. The outline flows in one smooth curve from the cheekbones to a gently rounded small chin; the lower face is not narrow or pointed, with no visible jaw angle. Elegant and slender, but not long.
+
+Change only these:
+- Eyes: dark grey irises with a cool blue-grey sheen, the upper lid just resting on the top edge of the iris, a soft catchlight in each eye. Looking straight at the camera, calm and indifferent, never annoyed.
+- Hair: no fringe or bangs. Heavy jet-black hair with a center part, worn down past the shoulders, mostly straight with a slight natural wave at the ends, a few fine strands near the face.
+- No moles or freckles on the face.
+
+Photo: head and shoulders, facing the camera straight on, head level. Plain black crew-neck top. Plain light mid-grey seamless backdrop, soft, even frontal light with gentle shadows, 85mm lens, natural skin texture with fine pores, no makeup look, muted elegant tones, high-end editorial quality.
+
+Avoid: long face, narrow pointed chin, narrow jaw, hollow sunken cheeks, gaunt, round or wide face, chubby cheeks, square jaw, bangs, fringe, hair bun, coat, street background, frowning, glaring, sulky look, downturned mouth, brown eyes, big round eyes, heavy double eyelids, upturned nose, thick brows, moles, freckles, heavy makeup, smile, teeth, beauty filter, plastic skin, cartoon, illustration, 3d render, text, watermark.

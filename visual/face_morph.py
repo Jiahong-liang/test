@@ -6,7 +6,8 @@
   out = warp(im, src_pts, dst_pts)        # 讓 src_pts 那些點移到 dst_pts
 命令列：
   PY face_morph.py smile 輸入 輸出 [上提=7] [外拉=4]        閉嘴微笑：只拉嘴角，嘴唇中間不動
-  PY face_morph.py slim  輸入 輸出 [強度=0.6]               下半臉輪廓往母圖拉（笑把臉撐寬時用）"""
+  PY face_morph.py slim  輸入 輸出 [強度=0.6]               下半臉輪廓往母圖拉（笑把臉撐寬時用）
+  PY face_morph.py widen 輸入 輸出 [比例=0.03] [下巴底=1] [下巴放寬=0]   下半臉直接加寬（改母圖本身用）；下巴底<1＝鵝蛋不方"""
 import sys, warnings
 warnings.filterwarnings("ignore")
 import cv2, numpy as np
@@ -73,7 +74,7 @@ def smile(im, up=7.0, out=4.0):
 
 def slim(im, k=0.6):
     """把下半臉輪廓（顴骨以下）往母圖輪廓拉 k 倍；眉眼鼻嘴不動。"""
-    L = landmarks(im); M = landmarks(rd(ROOT / "ida" / "master.png"))
+    L = landmarks(im); M = landmarks(rd(ROOT / "ida" / "_old_v10" / "master.png"))
     stable = [38, 88, 72, 73, 74, 86]                    # 雙眼、鼻樑
     T, _ = cv2.estimateAffinePartial2D(M[stable].astype(np.float32), L[stable].astype(np.float32))
     Mt = M @ T[:, :2].T + T[:, 2]
@@ -85,9 +86,36 @@ def slim(im, k=0.6):
     return warp(im, np.array(src), np.array(dst))
 
 
+def widen(im, p=0.03, end=1.0, chin=0.0, peak="mouth"):
+    """下半臉輪廓（鼻尖以下）直接往外推：離臉中線的距離 ×(1+p×w)。
+    w：鼻尖 0 → 嘴中 1 → 下巴底 end（end=1 一路推到底＝下顎角最外推、容易方；end<1＝鵝蛋，下顎角少推）。
+    chin：下巴兩側（下 1/4）額外放寬比例，V 變 U。
+    不參考母圖（拿來改母圖本身）；眉眼鼻嘴、上半臉輪廓固定，只動寬度不動高度。"""
+    L = landmarks(im)
+    cx = L[86][0]                                        # 鼻尖 x 當臉中線
+    y0, y1 = L[86][1], L[52:72][:, 1].mean()             # 鼻尖 → 嘴中
+    y2 = L[0:33][:, 1].max()                             # 下巴底
+    if peak == "nose":                                   # 峰值提到鼻尖：從眼下開始推，下顎角（嘴高）已在收→不出直角
+        y0, y1 = L[87:97][:, 1].max() + 0.3 * (L[86][1] - L[87:97][:, 1].max()), L[86][1]
+    jaw = [i for i in range(0, 33) if L[i][1] > y0 - 10]
+    fixed = ANCHOR + list(range(52, 72)) + [i for i in range(0, 33) if i not in jaw]
+
+    def w(y):
+        if y <= y1:
+            return float(np.clip((y - y0) / (y1 - y0), 0, 1))
+        return 1 + (end - 1) * (y - y1) / (y2 - y1)
+
+    def c(y):
+        return chin * float(np.clip((y - (y2 - (y2 - y1) * 0.35)) / ((y2 - y1) * 0.35), 0, 1))
+
+    dst = [L[i] + np.array([(L[i][0] - cx) * (p * w(L[i][1]) + c(L[i][1])), 0]) for i in jaw] + [L[i] for i in fixed]
+    src = [L[i] for i in jaw] + [L[i] for i in fixed]
+    return warp(im, np.array(src), np.array(dst))
+
+
 def tame(im, nose_k=0.7, mouth_w=1.15):
     """笑的時候模型把鼻翼、嘴撐太寬：鼻翼往母圖拉 nose_k 倍；嘴寬收到母圖的 mouth_w 倍（嘴角跟著帶上下唇）。"""
-    L = landmarks(im); M = landmarks(rd(ROOT / "ida" / "master.png"))
+    L = landmarks(im); M = landmarks(rd(ROOT / "ida" / "_old_v10" / "master.png"))
     stable = [38, 88, 72, 73, 74]
     T, _ = cv2.estimateAffinePartial2D(M[stable].astype(np.float32), L[stable].astype(np.float32))
     Mt = M @ T[:, :2].T + T[:, 2]
@@ -197,6 +225,6 @@ if __name__ == "__main__":
     mode, a, b = sys.argv[1:4]
     extra = [float(x) for x in sys.argv[4:]]
     im = rd(a)
-    res = smile(im, *extra) if mode == "smile" else slim(im, *extra)
+    res = {"smile": smile, "slim": slim, "widen": widen}[mode](im, *extra)
     wr(b, res)
     print(mode, "→", b)

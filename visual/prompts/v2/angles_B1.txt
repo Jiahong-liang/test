@@ -1,0 +1,14 @@
+The first image is the master photo of this woman: it defines her face. The second image shows her with the hairstyle for this sheet: it defines the hair exactly (cut, length, bangs, texture, how it is tied). The third image shows her from other angles (front, three-quarter, profile, back), for face identity only (ignore its hairstyle).
+
+Every panel must show exactly this same person: identical face shape and bone structure; the same long eyes with flat, level outer corners and very thin inner-fold eyelids, relaxed lids and long straight lashes angled slightly downward; the same deep-set eye area with a soft, cool shadow under the brow bone; the same dark grey-blue irises; the same straight black natural brows of medium thickness set fairly close to the eyes; the same high narrow nose with a high nasal root; the same small closed mouth with full lower lip; the same small oval face with a clean jaw tapering to a narrow, well-defined chin; the same very fair skin, jet-black hair. Hairstyle in every panel: long and heavy past the shoulders with a slight wave at the ends, with long curtain bangs parted in the middle that sweep outward to frame the cheekbones, exactly as in the second image, consistent from every angle.
+
+Create ONE hairstyle turnaround sheet as a 2x2 grid, all four panels on the same seamless pale-grey studio backdrop, same cool soft light, same plain black crew-neck top, same head-and-shoulders scale, same cool, calm, unbothered expression with mouth closed and relaxed, brows relaxed and level (no frown, no glare). No text, no labels, no borders.
+
+Top left: front view, matching the second image.
+Top right: three-quarter view, head turned about 45 degrees so her face points toward the right side of the image, eyes toward the camera.
+Bottom left: a true 90-degree side profile, face pointing toward the right side of the image, showing how the hairstyle looks from the side.
+Bottom right: back view, showing clearly how the hairstyle looks from behind.
+
+No moles, freckles or dark spots on the face. Photorealistic editorial photography, 85mm, real skin texture, unretouched high-end magazine quality.
+
+Avoid: any panel looking like a different person, the hairstyle changing between panels, bigger rounder eyes, a visible double-eyelid crease, curled lashes, sleepy eyes, thick block brows, a younger face, smiling, wig-like hair, AI-looking face, plastic skin, makeup, text.

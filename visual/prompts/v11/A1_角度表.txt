@@ -1,0 +1,17 @@
+Create ONE photorealistic character turnaround sheet of the woman in image 1, as a 3x3 grid of nine equal square panels with thin white gutters. Image 1 is the front view of her face: she is exactly the same person in every panel — the soft, youthful cheeks with no hollows, the softly rounded jaw and chin, her dark cool grey-blue eyes with a near-black outer ring, the long almond eye shape with thin inner-fold lids, her brows, her high narrow nose bridge, her mouth and proportions, her very fair cool porcelain skin. Never replace her with a different or more Western-looking woman, and keep her face exactly as in image 1 in every panel. Hair in every panel exactly as in image 1: jet-black jaw-length French bob with wispy see-through bangs grazing her brows, consistent from every angle.
+
+All nine panels: head and shoulders, the same plain black crew-neck top, the same plain light mid-grey seamless studio backdrop, the same soft, flat, diffused light (no contour shadows), calm neutral expression, lips closed, a slightly languid gaze with the upper lids resting softly on the top edge of the irises (never tired), natural matte skin with fine pores, 85mm, high-end editorial quality.
+
+Panels, reading left to right, top to bottom:
+1. Front view, facing the camera straight on, looking into the lens.
+2. Three-quarter view: her nose points toward the LEFT edge of the image, so we see more of her right cheek; eyes to the lens.
+3. Three-quarter view, the mirror of panel 2: her nose points toward the RIGHT edge of the image, so we see more of her left cheek; eyes to the lens.
+4. Full profile: her nose points to the LEFT edge of the image.
+5. Full profile, the mirror of panel 4: her nose points to the RIGHT edge of the image.
+6. Back view: the back of her head and shoulders, face not visible.
+7. Her back and shoulders toward the camera, head turned back over her shoulder to look at the lens.
+8. Head bowed, looking down as if reading, face still visible from the front.
+9. Chin raised a little, looking slightly up above the camera, face from the front.
+Panels 2 and 3 must face opposite directions; panels 4 and 5 must face opposite directions.
+
+Avoid: a different woman in any panel, inconsistent faces between panels, two panels facing the same way where they should be mirrored, a Western or Caucasian-looking face, warm or tan skin, shiny skin, contour shadows, hollow cheeks, round or big eyes, double eyelids, brown or hazel or green eyes, smile, teeth, different hairstyles between panels, thick blunt bangs, text, labels, numbers, watermark, moles, freckles.

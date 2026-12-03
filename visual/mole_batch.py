@@ -68,6 +68,8 @@ def main():
             before = im.copy()
             # 太陽穴：找到舊痣就補掉，在舊痣位置畫淡的；找不到但是皮膚就畫在換算位置
             hit = find_mole(new, tx, ty, s)
+            if hit and not skin_ok(new, hit[0], hit[1], s):   # 12/03：亮髮絲被當痣、補出一塊模糊斑
+                hit = None
             if hit:
                 new = remove(new, hit[0], hit[1], hit[2]); tx, ty = hit[0], hit[1]
             if hit or skin_ok(new, tx, ty, s):
@@ -79,8 +81,12 @@ def main():
             if yaw < -0.15:
                 notes.append("鼻樑在背光側：不畫")
             elif skin_ok(new, nx, ny, s):
+                # 12/03：模型照抄的鼻樑點跟換算位置差一點，會變成兩顆——先補掉舊點、畫在舊點位置
+                nhit = find_mole(new, nx, ny, s * 0.6)
+                if nhit and skin_ok(new, nhit[0], nhit[1], s):
+                    new = remove(new, nhit[0], nhit[1], nhit[2]); nx, ny = nhit[0], nhit[1]
                 new = draw(new, nx, ny, N_SPEC["rx"] * s, N_SPEC["ry"] * s, N_SPEC["alpha"])
-                notes.append(f"鼻樑 ({nx:.0f},{ny:.0f})")
+                notes.append(f"鼻樑{'（補掉舊點）' if nhit else ''} ({nx:.0f},{ny:.0f})")
             def z(img, x, y):
                 r = int(30 * s); H_, W_ = img.shape[:2]
                 c = img[max(int(y) - r, 0):min(int(y) + r, H_), max(int(x) - r, 0):min(int(x) + r, W_)]

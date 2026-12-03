@@ -11,7 +11,7 @@ import cv2, numpy as np
 from face_morph import rd, wr, landmarks, warp
 
 from pathlib import Path
-MASTER = str(Path(__file__).resolve().parent / 'ida' / 'master.png')
+MASTER = str(Path(__file__).resolve().parent / 'ida' / '_old_v10' / 'master.png')
 
 
 def skin_mask(im, L):
@@ -39,7 +39,9 @@ def bands(Lc, sk):
 def soften(im, k=0.15, kc=0.0, keep=()):
     H, W = im.shape[:2]
     M = rd(MASTER); Lx = landmarks(im); Lm = landmarks(M)
-    Mw = warp(M, Lm, Lx)                                                   # 母圖變形成這張的五官位置
+    if M.shape[:2] != (H, W):                                             # 母圖跟表情圖尺寸不同：母圖放進同尺寸畫布（左上對齊，點位不變）
+        M = cv2.copyMakeBorder(M, 0, max(H - M.shape[0], 0), 0, max(W - M.shape[1], 0), cv2.BORDER_REPLICATE)[:H, :W]
+    Mw = warp(M, Lm, Lx)                                                  # 母圖變形成這張的五官位置
     lab = cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32)
     labm = cv2.cvtColor(Mw, cv2.COLOR_BGR2LAB).astype(np.float32)
     sk = skin_mask(im, Lx) & skin_mask(Mw, Lx)
