@@ -244,6 +244,34 @@ def world_check(text):
     return gm.capped(out, 20)
 
 
+# L1118（2026/12/03）：書面腔／情緒標籤。#709–#710 的「眉頭微鎖、神色絲毫未變、語速偏快條理分明」舊守門全漏。
+# ★不寫死：單一詞偶爾用沒關係，全篇累積達門檻才要處理；新抓到的套語只加進這張表（test_engine 15 用 #704/#706 正樣本防誤報）。
+STIFF_PAT = (
+    r'眉頭微鎖|絲毫|下意識|條理分明|一臉[^。，、\n「」]{1,5}|臉上(?:露出|滿是|多了|的鎮定)|嘴邊(?:扯|壓|掛)|'
+    r'目光(?:移|掃|落|飄|不自覺)|(?:語氣|口氣|語調|語速|神色|神情)(?:平穩|誠懇|正經|放緩|偏快|如常|不變|冷淡|衝|又冷又穩|尖酸)|'
+    r'看在眼裡|透著|不太友善|破天荒|心神不寧|一頭霧水|猛地'
+)
+STIFF_LIMIT = 3      # 全篇 ≥ 3 處才列為要處理（1–2 處只是提示）
+LENGTH_FLOOR = 6000  # 正文字數低於這個數提示篇幅（L1118：精簡流程不准變短；重要日、短場可在「已查」寫理由略過）
+
+
+def stiff_check(text):
+    body = prose_only(text)
+    ms = list(re.finditer(STIFF_PAT, body))
+    out = []
+    if ms:
+        words = '、'.join(dict.fromkeys(m.group(0) for m in ms))
+        tag = '[書面腔]' if len(ms) >= STIFF_LIMIT else '[書面腔〔提示〕]'
+        out.append(f'{tag} {len(ms)} 處：{words}（改成人在做的動作或刪掉；門檻 {STIFF_LIMIT}，L1118）')
+    chk = re.search(r'\n已查[：:](.*)$', text, re.S)
+    if chk and '劇情：' not in chk.group(1):
+        out.append('[劇情自審〔提示〕] 「已查」缺「劇情：合理…｜豐富…｜有趣…｜可讀…」一行（00_rules〈每回合〉2之二，L1118）')
+    n = len(re.sub(r'\s', '', body))
+    if n < LENGTH_FLOOR:
+        out.append(f'[篇幅〔提示〕] 正文約 {n} 字，低於 {LENGTH_FLOOR}（場面有沒有被摘要句跳過？短是有理由的就在「已查」寫，L1118）')
+    return out
+
+
 def oil_check(text):
     """L621：言情小說腔／古裝貴族腔獨立守門（與 guard／world_check 分離，互不截斷排擠）。"""
     body = prose_only(text)
@@ -823,7 +851,7 @@ def main():
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
     g_guard = guard(text) + option_spoiler_check(text) + wildcard_audit_check(text) + railroad_check(text)
     g_world = world_check(text)
-    g_oil = oil_check(text)
+    g_oil = oil_check(text) + stiff_check(text)
     g_prose = prose_metrics(text)
     g_label = label_check(text)
     g_reg = register_check(text)

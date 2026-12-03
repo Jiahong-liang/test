@@ -1195,6 +1195,26 @@ def test_14_facets():
           "常駐的人至少 2 條「自」", str([p.name for p in RP.persons.values() if sum(1 for f in p.facets if f.cls == "自") < 2]))
 
 
+def test_15_stiff_and_length():
+    """L1118：書面腔累積門檻＋篇幅下限（正樣本取自真 log，不綁現在的劇情內容）。"""
+    print("\n=== 15. 書面腔與篇幅（L1118）===")
+    by_n = {}
+    for _name in gm.LOGS:
+        _lines, _rs = gm.rounds(_name)
+        by_n.update({n: "\n".join(_lines[i:j]) for n, _, i, j in _rs})
+    for good_n in (704, 706):
+        if good_n in by_n:
+            hard = [x for x in check_draft.stiff_check(by_n[good_n]) if x.startswith("[書面腔]")]
+            check(not hard, f"正樣本 #{good_n} 書面腔未達門檻", str(hard))
+    if 710 in by_n:
+        check(any(x.startswith("[書面腔]") for x in check_draft.stiff_check(by_n[710])), "負樣本 #710 必抓書面腔")
+    one = "### #999 ｜ t\n\n" + "他把書放回架上，走回桌邊坐下。" * 500 + "她猛地站起來。\n"
+    check(not any(x.startswith("[書面腔]") for x in check_draft.stiff_check(one)), "單一處只提示、不列要處理（不寫死）")
+    short = "### #999 ｜ t\n\n他把書放回架上。\n"
+    check(any(x.startswith("[篇幅〔提示〕]") for x in check_draft.stiff_check(short)), "正文太短 → 篇幅提示")
+    check(not any(x.startswith("[篇幅") for x in check_draft.stiff_check(one)), "篇幅夠 → 不提示")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     # 2026/12/01：測試會跑真的 brief.py，brief 每跑一次就覆寫當回變局收據（_pending/.last_roll＋暫存檔）；
@@ -1229,6 +1249,7 @@ def _run_all():
     test_12_reaction_lint()
     test_13_news_stock()
     test_14_facets()
+    test_15_stiff_and_length()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 
