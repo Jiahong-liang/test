@@ -224,7 +224,8 @@ def test_4_brief_contract():
           "brief.py 預設帶出 roll_round 隨機中大型變局區塊", r_roll.stderr)
     check("Ida 暗中出手" in r_roll.stdout,
           "brief.py 只要 Idalie 在場即自動帶 --ida 抽〈九〉出手池", r_roll.stderr)
-    check("結果（07 九之二｜L864）" in r_roll.stdout and "delta 寫 ida: 招〔" in r_roll.stdout,
+    check(("結果（07 九之二｜L864）" in r_roll.stdout and "delta 寫 ida: 招〔" in r_roll.stdout)
+          or "冷卻中（上次真的出手" in r_roll.stdout,  # L1123：間隔未到印冷卻
           "brief.py 的 Ida 出手區塊帶出結果與 delta 寫法（L864）", r_roll.stderr)
 
     # 預設模式自動寫檔防終端截斷

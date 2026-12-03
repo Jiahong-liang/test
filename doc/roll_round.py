@@ -162,6 +162,11 @@ def ida_outcome(r, history):
     name, desc = next((nm, ds) for top, nm, ds in IDA_OUTCOMES if r < top)
     last = next((t for _, t in reversed(history) if t != "無" and not t.startswith("無（")), "")
     note = ""
+    # L1123：最近兩次真的出手都「成功」→ 這次不准再成功（改被看穿）
+    reals = [t for _, t in history if t != "無" and not t.startswith("無（")][-2:]
+    if name == "成功" and len(reals) == 2 and all("〔成功" in t for t in reals):
+        name, desc = IDA_OUTCOMES[1][1], IDA_OUTCOMES[1][2]
+        note = "（最近兩次都成功 → 這次改被看穿，L1123）"
     if name == "有代價" and "〔有代價" in last:
         name, desc = IDA_OUTCOMES[0][1], IDA_OUTCOMES[0][2]
         note = "（上一次出手已是有代價 → 這次改成功，不連續兩次）"
@@ -376,6 +381,19 @@ def main():
         print("== Ida 暗中出手（07 九）==")
         if recent_txt:
             print("最近用過：" + recent_txt[:300])
+        # L1123（玩家 2026/12/03「我一直在看她暗示我」）：間隔放寬到 6–8 回；未存回合的 ida: 也算
+        real = [(int(n), t) for n, t in history if t != "無" and not t.startswith("無（")]
+        for pn, _, dl in gm.pending_rounds():
+            mm = re.search(r"^ida:\s*(.+)$", gm.read(dl), re.M) if dl else None
+            if mm and not mm.group(1).startswith("無"):
+                real.append((pn, mm.group(1)))
+        real.sort()
+        cur_n = max([r[0] for r in gm.rounds(pending=True)[1]] or [0]) + 1
+        gap = cur_n - real[-1][0] if real else 99
+        if gap < 6:
+            print("冷卻中（上次真的出手 #%d，間隔要 6–8 回；這回 ida: 無）" % real[-1][0])
+            print()
+            return
         print("抽到：" + rng.choice(cand))
         print("她不承認；旁邊的人有時看到，看懂多少看他知道多少。")
         # L864：以上輸出與舊版完全相同（亂數順序不變）；結果與缺陷一律接在後面
