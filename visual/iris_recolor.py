@@ -20,7 +20,7 @@ def recolor(src,dst,tb=125.5,lg=1.12):
     out=lab.copy()
     out[...,1]=lab[...,1]*(1-M)+128.5*M; out[...,2]=lab[...,2]*(1-M)+tb*M
     out[...,0]=lab[...,0]*(1-ring)+lab[...,0]*lg*ring
-    cv2.imwrite(dst,cv2.cvtColor(np.clip(out,0,255).astype(np.uint8),cv2.COLOR_LAB2BGR))
+    cv2.imencode(".png",cv2.cvtColor(np.clip(out,0,255).astype(np.uint8),cv2.COLOR_LAB2BGR))[1].tofile(dst)  # 中文路徑也能寫
 
 if __name__ == "__main__":
     # 用法：.venv/bin/python iris_recolor.py 原圖 輸出 [b目標=125.5] [虹膜環亮度倍率=1.12]
