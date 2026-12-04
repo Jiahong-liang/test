@@ -10,7 +10,7 @@
 @線 Terry 喜歡 Daphne｜每 12 回｜Terry[^\n]{0,60}(Greengrass|Daphne)|(Greengrass|Daphne)[^\n]{0,60}Terry｜下一拍：Tracey 先看出來、Daphne 裝沒看到；Terry 練拼字；Ellery 知道、不傳話（種126）｜雙向曖昧留到四年級耶誕舞會
 @線 Michael 在意 Morag｜每 12 回｜Michael[^\n]{0,60}Morag|Morag[^\n]{0,60}Michael｜下一拍：★#720 Stephen 當眾看出來（Michael 偷倒白鮮、Morag 整把倒回）；Michael 在天文塔問 Ellery 沒問完；10/13 重鋪白鮮去不去幫；Terry 遲早記進筆記本｜★#721 下塔 Michael 問 Ellery 平常怎麼對 de Valombre，被 Ellery 問是不是喜歡 Morag，否認、拿「比較好的朋友」堵回來＝Ellery 也看出來了
 @線 Megan×Anthony 互嗆｜每 15 回｜Megan[^\n]{0,60}Anthony|Anthony[^\n]{0,60}Megan｜下一拍：六月押注舊帳互嗆，被旁人當成曖昧，兩人都否認
-@線 Roz×Eddie｜每 12 回｜Eddie｜下一拍：Eddie 打聽 Roz、Harriet 會算「算不算」（種773）
+@線 Roz×Eddie｜每 12 回｜Eddie｜下一拍：Eddie 打聽 Roz、Harriet 會算「算不算」（種773）｜★#724 Carmichael 太太親筆邀 Roz 明年暑假去住、Roz 回信先答吃的；#725 傳成 Roz 退了 Carmichael 家，Roz「他不問我才更煩」
 @線 Percy×Penelope｜每 20 回｜Percy[^\n]{0,60}Penelope|Penelope[^\n]{0,60}Percy｜下一拍：原作情侶，一兩句日常（圖書館、級長巡邏）
 
 ## 欺負與記仇
@@ -18,6 +18,6 @@
 @線 Draco 記恨｜每 10 回｜Draco|Malfoy｜下一拍：見 C955（巴嘴、他常去海格那裡；有觀眾才酸；這條 Ellery 自己回擊）
 
 ## 主角群與配角群
-@線 Ida 替他決定→三年級爆一次｜每 8 回｜又是妳想|我來想|替我決定|背著我|妳先做了｜下一拍：10/3 小吵（C937）→ Garrett 那件她背著處理（C954）→ C234 大吵
+@線 Ida 替他決定→三年級爆一次｜每 8 回｜又是妳想|我來想|替我決定|背著我|妳先做了｜下一拍：10/3 小吵（C937）→ Garrett 那件她背著處理（C954）→ C234 大吵｜★#725 背景一拍：她心裡定了活米村那架琴錢她付、不跟他講
 @線 哈利三人組｜每 7 回｜Harry|Hermione|Granger｜下一拍：Roz 的球隊練習碰到 Harry；算命學 Hermione；Ron 下棋；10/31 Harry 沒許可單留在城堡
 @線 Astoria 六人團｜每 4 回｜Astoria|Nora|Toby|Callum|Felix｜下一拍：一年級的第一次（C956）、C940、C941；Astoria 會主動跑來找 Ellery 問問題
