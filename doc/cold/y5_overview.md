@@ -41,7 +41,7 @@
 ## 二、時間線
 
 ### 1995/6/24（六）第三關那晚（L1135、L1136）
-- 三人同碰獎盃到墓園。黑魔王繞場點名到 Lucius：「跑了也知道去哪裡，de Valombre 家那個女孩。」＝下任務，不解釋線。
+- 三人同碰獎盃到墓園。黑魔王繞場點名到 Lucius，大意「這孩子要是溜了，不必去追，他會自己跑到 de Valombre 家那個女孩身邊。Lucius，你跟那家熟。」＝當著所有在場食死人下任務、不解釋線（庚-42；Draco、Crabbe、Goyle、Nott 的爸爸都聽到）。
 - 雙杖連結的影子倒序出來，最後是 Celia，只叫了一聲「Eli」＝他第一次確認黑魔王親手殺了 Celia。
 - 他撿回魔杖、用屏障咒替 Harry 擋；Harry 召喚獎盃帶 Cedric 走；只剩他，**第一次放手**＝黑魔王親眼看他消失。
 - 他比 Harry 晚幾秒回來，落在看台底下醫療帳篷後面：目擊只有 Ida、Daphne、Tracey。Ida 止血、叫 Tracey 找 Pomfrey，對 Pomfrey 說謊「他從樹籬鑽出來的」；Roz 覺得怪，Cordelia 擋下；Cordelia 聽懂線醒了。醫療廂房 Cordelia 當著 Ida 對 McGonagall 照講那句謊＝站同一邊。
