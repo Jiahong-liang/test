@@ -71,7 +71,7 @@ class Pool:
         self.cold_lines = cold_text.split("\n") if cold_text else []
         self.cfg = {}
         for l in self.lines:
-            m = re.match(r"^@(冷卻 [^\s:：]+|搬冷|建池|久沒用|深檢)\s*[：:]?\s*(.+)$", l)
+            m = re.match(r"^@(冷卻 [^\s:：]+|搬冷|建池|久沒用|深檢|暗提醒)\s*[：:]?\s*(.+)$", l)
             if m:
                 self.cfg[m.group(1).replace("冷卻 ", "冷卻:")] = m.group(2).strip()
         self.struct = []
@@ -477,7 +477,17 @@ def brief_lines(cast, n, day=None, cal_active=_cal_active, text=None):
         sug = [f for _, _, f in ok if f.cls in ("自", "關")][:2]
         if sug:
             out.append("  建議優先：" + "、".join("%s·%s" % (f.cls, f.key) for f in sug))
-        old = [f.key for _, _, f in ok if f.last is not None and n - f.last >= lim_old]
+        act = [f for f in p.facets if not f.retired and f.cls != "變"]
+        only_dark = bool(act) and all(f.cls == "暗" for f in act)
+        if only_dark:  # ★L1147 純暗池（Idalie 日常小缺點）：看整池多久沒用，不看單條
+            last_any = max((f.last for f in act if f.last is not None), default=None)
+            lim_d = _num(pool.cfg.get("暗提醒"), 10)
+            tail = "（目標約 8–10 回一次；氣氛合就從當下自然帶一條，不合不硬塞）"
+            if last_any is None:
+                out.append("  ★日常缺點還沒輪過" + tail)
+            elif n - last_any >= lim_d:
+                out.append("  ★日常缺點距上次已 %d 回%s" % (n - last_any, tail))
+        old = [] if only_dark else [f.key for _, _, f in ok if f.last is not None and n - f.last >= lim_old]
         if old:
             out.append("  久沒用（≥%d 回）：%s" % (lim_old, "、".join(old)))
         for grp, every in p.rules:

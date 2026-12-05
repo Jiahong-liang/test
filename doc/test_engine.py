@@ -1109,7 +1109,8 @@ def test_14_facets():
         "### Ron ｜常駐",
         "- [招] 棋｜x｜re: 下棋|棋盤｜停到 C934｜上次 —",
         "- [自] 家裡｜x｜上次 —",
-        "", "### Zed ｜常駐", "- [自] a｜x｜上次 #5", "- [自] b｜x｜上次 #5", ""])
+        "", "### Zed ｜常駐", "- [自] a｜x｜上次 #5", "- [自] b｜x｜上次 #5", "",
+        "### Idalie ｜固定", "- [暗] 品味傲慢｜x｜上次 #90", "- [暗] 小事直接安排｜x｜上次 #85", ""])
     P = F.Pool(pool_txt)
     check(set(P.persons) >= {"Michael", "Roz", "Ron", "Zed"}, "解析出人物", str(list(P.persons)))
     check(P.persons["Roz"].contra == "測試矛盾" and P.persons["Roz"].rules == [("Eddie", 3)] and P.persons["Roz"].deep, "解析 @矛盾、@規則、深")
@@ -1130,6 +1131,13 @@ def test_14_facets():
     check("建議優先：自·魔藥學" in bl and "冷卻到 #108" in bl, "brief：建議沒用過的自、列冷卻", bl[:300])
     check("一定要用「Eddie」組" in bl, "brief：連兩次沒用組 → 提醒這次一定要", bl)
     check("Wood：沒有面向池" in bl and "收尾不能用 → 別人一句話" in bl, "brief：沒池子的人、收尾冷卻")
+    # ★L1147 純暗池（Idalie）：整池距上次 ≥10 回才提醒、不列單條久沒用
+    bi = "\n".join(F.brief_lines(["Idalie"], 101, None, off, text=pool_txt))
+    check("日常缺點距上次已 11 回" in bi and "久沒用" not in bi, "brief：純暗池距上次 ≥10 回 → 提醒", bi)
+    bi2 = "\n".join(F.brief_lines(["Idalie"], 95, None, off, text=pool_txt))
+    check("日常缺點" not in bi2, "brief：純暗池未滿 10 回 → 不提醒", bi2)
+    bi3 = "\n".join(F.brief_lines(["Idalie"], 101, None, off, text=pool_txt.replace("上次 #90", "上次 —").replace("上次 #85", "上次 —")))
+    check("日常缺點還沒輪過" in bi3, "brief：純暗池沒用過 → 提醒", bi3)
     # check_draft
     d = "### #101 ｜ 9/12（日）球場\n\nMichael 一直在講選拔的事。\n\n▶待選\n1. a\n"
     hits = F.draft_hits(d, pool_txt, off)
@@ -1198,7 +1206,7 @@ def test_14_facets():
     check(len(RP.persons) >= 25, "13_facets 至少 25 人", str(len(RP.persons)))
     check(all(p.contra for p in RP.persons.values() if p.deep), "深刻畫的人都有 @矛盾")
     check(all(sum(1 for f in p.facets if f.cls == "自" and not f.retired) >= 2 for p in RP.persons.values() if "常駐" in p.tags),
-          "常駐的人至少 2 條「自」", str([p.name for p in RP.persons.values() if sum(1 for f in p.facets if f.cls == "自") < 2]))
+          "常駐的人至少 2 條「自」", str([p.name for p in RP.persons.values() if "常駐" in p.tags and sum(1 for f in p.facets if f.cls == "自") < 2]))
 
 
 def test_15_stiff_and_length():
