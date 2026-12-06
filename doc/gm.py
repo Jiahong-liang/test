@@ -791,3 +791,30 @@ def parse_scenes(text, cur_mode=None):
         buf.append(line)
     flush()
     return scenes_out
+
+# ★L1163（玩家 2026/12/07）：Ida 五年級心理軸一定要在演到時帶出來
+PSYCH_FILE = "cold/ida_y5_psych.md"
+PSYCH_FROM, PSYCH_TO = dt.date(1995, 6, 24), dt.date(1996, 5, 20)
+
+
+def psych_axis_issues(last_played, state_text, file_exists=True):
+    """回傳 [(等級, 訊息)]。規則：
+    ①心理軸檔不見＝ERROR ②還沒到 1995/6/24：04 要嘛還留著 `@停 1995/…`，要嘛〈常駐限制〉已掛上心理軸，兩樣都沒有＝ERROR（停點被誤刪）
+    ③1995/6/24–1996/5/20 之間：〈常駐限制〉沒掛心理軸＝ERROR ④過了 1996/5/20 還掛著＝WARN（該撤）。"""
+    out = []
+    if not file_exists:
+        out.append(("ERROR", PSYCH_FILE + " 不見了：Ida 五年級心理軸是單一來源（L1158–L1163），不能刪"))
+    m = re.search(r"^## 常駐限制.*?$(.*?)(?=^## )", state_text, re.S | re.M)
+    hung = bool(m and "ida_y5_psych" in m.group(1))
+    has_stop = bool(re.search(r"^@停 1995/\d{1,2}/\d{1,2}[:：].*ida_y5_psych", state_text, re.M))
+    if last_played is None:
+        return out
+    if last_played < PSYCH_FROM:
+        if not (has_stop or hung):
+            out.append(("ERROR", "04 的 `@停 1995/6/20`（Ida 五年級心理軸提醒）不見了，〈常駐限制〉也還沒掛 " + PSYCH_FILE + "：補回停點或直接掛上（L1160、L1163）"))
+    elif last_played <= PSYCH_TO:
+        if not hung:
+            out.append(("ERROR", "遊戲已進 1995/6/24–1996/5/20，04〈常駐限制〉要掛【Ida 五年級心理軸】指向 " + PSYCH_FILE + "（整檔讀過再演；L1160、L1163）"))
+    elif hung:
+        out.append(("WARN", "已過 1996/5/20：04〈常駐限制〉的【Ida 五年級心理軸】可以撤了（戰後那一年改由 `@停 1998/5/2` 提醒讀〈第五部〉）"))
+    return out

@@ -1274,6 +1274,25 @@ def main():
                 pass
 
 
+def test_17_psych_axis():
+    print("\n=== 17. Ida 五年級心理軸守門（L1163）===")
+    stop = "## 常駐限制\n- 【別的】x\n\n## 等玩家決定\n@停 1995/6/20：將進 Ida 五年級心理軸 → 整檔讀 cold/ida_y5_psych.md\n\n## 節奏\n"
+    none = "## 常駐限制\n- 【別的】x\n\n## 等玩家決定\n- 無\n\n## 節奏\n"
+    hung = "## 常駐限制\n- 【Ida 五年級心理軸（至 1996/5/20）】必讀 cold/ida_y5_psych.md\n\n## 等玩家決定\n- 無\n\n## 節奏\n"
+    D = dt.date
+    lv = lambda r: [x[0] for x in r]
+    check(lv(gm.psych_axis_issues(D(1993, 10, 10), stop)) == [], "停點還在＝通過")
+    check(lv(gm.psych_axis_issues(D(1993, 10, 10), none)) == ["ERROR"], "停點被刪又沒掛＝ERROR")
+    check(lv(gm.psych_axis_issues(D(1995, 6, 22), hung)) == [], "停點已處理、已掛上＝通過")
+    check(lv(gm.psych_axis_issues(D(1995, 10, 1), stop)) == ["ERROR"], "進窗口沒掛常駐限制＝ERROR")
+    check(lv(gm.psych_axis_issues(D(1996, 5, 20), hung)) == [], "窗口最後一天掛著＝通過")
+    check(lv(gm.psych_axis_issues(D(1996, 6, 1), hung)) == ["WARN"], "過了 5/20 還掛著＝WARN")
+    check(lv(gm.psych_axis_issues(D(1996, 6, 1), none)) == [], "過了 5/20 沒掛＝通過")
+    check("ERROR" in lv(gm.psych_axis_issues(D(1993, 10, 10), stop, file_exists=False)), "心理軸檔不見＝ERROR")
+    real = gm.psych_axis_issues(D(1993, 10, 10), gm.read("04_state.md"), os.path.exists(gm.path(gm.PSYCH_FILE)))
+    check(real == [], "現行 04＋檔案＝通過", str(real))
+
+
 def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
@@ -1291,6 +1310,7 @@ def _run_all():
     test_14_facets()
     test_15_stiff_and_length()
     test_16_threads()
+    test_17_psych_axis()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

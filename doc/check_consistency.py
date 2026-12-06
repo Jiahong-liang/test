@@ -523,12 +523,21 @@ def main():
     check_log_structure()
     check_deadlines()
     check_birthdays()
+    check_psych_axis()
     for w in WARN:
         print("WARN ", w)
     for e in ERR:
         print("ERROR", e)
     print(f"\n最大回合 #{LAST_TURN}｜最後已演日期 {LAST_PLAYED}｜ERROR {len(ERR)}｜WARN {len(WARN)}")
     return 1 if ERR else 0
+
+
+# ---------- ★L1163：Ida 五年級心理軸要在演到時掛上 ----------
+def check_psych_axis():
+    state = "\n".join(read("04_state.md"))
+    exists = os.path.exists(os.path.join(DOC, gm.PSYCH_FILE))
+    for level, msg in gm.psych_axis_issues(LAST_PLAYED, state, exists):
+        (err if level == "ERROR" else warn)(msg)
 
 
 if __name__ == "__main__":
