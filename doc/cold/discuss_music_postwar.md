@@ -105,6 +105,12 @@
   - **Ellery 聽到（要有、只寫處境）**：很普通的地方（例：巴黎超市他比價買菜的時候、店裡的電視、百貨走廊）、喇叭悶、前奏不見了一開始認不出，直到那句英文或卡帶裡那個土氣的轉音滑過，馬上被廣告旁白或下一首蓋掉｜停在這裡，他怎麼反應＝玩家
   - 歌名＝下一題
   - **玩家確認「真歌迷會覺得這首歌很俗？」→ 釐清**：被嫌俗的是**廣告／合輯的剪輯短版**，不是這首歌｜死忠樂迷捧的是**初版裡沒剪的原版**（串音、掉速的尾奏、大提琴那段都在）＝「短版還是原版」變成分辨真假樂迷的暗號｜藏起來的那段土氣旋律＝cult 樂迷挖出來後反而被愛、不被嫌｜另：她不會大紅；神話是沉寂期長的、換風格的新作讓它出圈（上一題）
+- **第 3 步第 3 題｜歌名（玩家喜歡 Batteries、Leave it on，要再多列 → Claude×agy 第二輪，待玩家挑）**
+  - 第一輪：Side B, 4／C90／No. 2 (rain)／Batteries／Change for a pound／Kettle／Leave it on／Not that late／Thursday
+  - 第二輪（agy）：卡帶＝Don't Rewind、End of the Side、Erase Tab｜小店＝**Reduced to Clear**（英國小店清倉標）、Top Forty、Wrong Key｜她說過的半句＝**Don't Get Up**、Never Mind That、Keep Your Coat On、The Other One｜時間＝Quarter to Four、Between Meals、Out of Season｜石屋＝Spare Room、Extension Lead、Damp Wool、Downstairs｜錄音規矩＝No Playback、Mono、Check Levels｜不用 Half-Speed（電池變慢那條 B 已不用）
+  - agy 前三：Reduced to Clear（法文 vendu en l'état＝「現況出售、不保固」，跟英國清倉標並排＝兩邊都是冷的二手貨實話；外人讀成極簡美學，聽過原版的人才發現底下埋著排行榜副歌）｜Don't Get Up（外人讀成慵懶賴床；他聽到的是她的口氣）｜Don't Rewind（受不了回放＋那段法文不准倒回去聽）
+  - agy 評玩家兩個：Batteries＝放在 lounge 合輯有點雜貨店、會先想到電池廣告，沒咬住她藏流行歌、受不了回放、法文三條線｜Leave it on＝太順、太像標準曖昧情歌；跟 En l'état 意思重疊（都是「放著別動」）
+  - Claude：推 Reduced to Clear；擔心一點：太聰明＝像設計好的，靠「她嘴很毒」撐（02：話很準很狠、帶嘲諷）；也是 Tracey 讀得懂的歌名（同一家店買 Oasis）
 
 ## 待談
 - 第 3 題起：見上〈談的順序〉第 1 步剩餘（曲目比例、卡帶）→ 第 2 步
