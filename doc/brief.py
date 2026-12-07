@@ -414,10 +414,17 @@ def red_card(a, full_text, summary_lines):
     hp = gm.path("_pending/.health")
     if os.path.exists(hp):
         out.append("· ★系統維護到期：" + gm.clip(open(hp, encoding="utf-8").read().strip().split("\n")[0], 80))
+    # 超過 1.5 KB：照重要性從最不重要的砍（不是砍最後面——維護提醒、上次衝突在最後但很重要）
+    drop_order = ("· 變局", "· 時事到期", "· 天候", "· Ida★日常", "· Ellery：", "· Ida 出手", "· 意外", "· Idalie：")
     text = "\n".join(out) + "\n"
+    for pre in drop_order:
+        if len(text.encode("utf-8")) <= RED_CARD_MAX:
+            break
+        out = [l for l in out if not l.startswith(pre)]
+        text = "\n".join(out) + "\n（紅線卡滿了，部分見全文）\n"
     while len(text.encode("utf-8")) > RED_CARD_MAX and len(out) > 2:
         out.pop(-1)
-        text = "\n".join(out) + "\n（紅線卡超過 1.5 KB，後面幾條見全文）\n"
+        text = "\n".join(out) + "\n（紅線卡滿了，部分見全文）\n"
     return text
 
 
