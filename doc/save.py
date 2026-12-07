@@ -930,6 +930,14 @@ def main():
         print("\n提醒：久沒碰的種子（最後提到 ≤ #%d、沒寫期限；%d 條，列最舊 5 條）→ 收掉（close）、推進，或用 edit 補〔期限：長線〕：" % (N - 30, len(stale)))
         for r_, sid, l in stale[:5]:
             print("  種%s（#%d）%s" % (sid, r_, gm.clip(re.sub(r"^\d+\. ", "", l), 70)))
+    # ★2026/12/07 Claude×agy：每存到 10 的倍數回合自動跑健康報告（不擋；紅燈寫 _pending/.health，brief 紅線卡亮一行）
+    if not dry and any(n % 10 == 0 for _, n, _, _ in groups):
+        try:
+            import health
+            print()
+            health.main(write=True)
+        except Exception as ex:  # 健康報告壞掉不能讓存檔失敗
+            print("（健康報告沒跑成：%s）" % ex)
     print("\n驗收通過。在 repo 根目錄：git add doc && git commit -m \"存檔 %s（…）\" && git push" % span)
     if pending:
         print("push 成功後：python -X utf8 -I doc/save.py --clear（清掉 _pending 已存的回合）")

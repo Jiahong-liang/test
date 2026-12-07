@@ -1825,6 +1825,30 @@ def test_26_red_card():
     check("x" * 50 not in ca, "紅線卡不抄全文")
 
 
+def test_27_health():
+    print("\n=== 27. 每 10 回健康報告（Claude×agy 2026/12/07）===")
+    import health as H
+    import brief as B
+    import argparse as _ap
+    red, yellow = H.report()
+    check(isinstance(red, list) and isinstance(yellow, list), "health.report() 跑得完、回兩張清單")
+    hp = gm.path("_pending/.health")
+    had = open(hp, encoding="utf-8").read() if os.path.exists(hp) else None
+    try:
+        os.makedirs(os.path.dirname(hp), exist_ok=True)
+        open(hp, "w", encoding="utf-8").write("1 項紅燈（跑 doc/health.py 看）：測試紅燈\n")
+        card = B.red_card(_ap.Namespace(cast="", pov="Ellery"), "", ["狀態：測試"])
+        check("系統維護到期" in card and "測試紅燈" in card, "有 .health → 紅線卡亮一行", card)
+        os.remove(hp)
+        card = B.red_card(_ap.Namespace(cast="", pov="Ellery"), "", ["狀態：測試"])
+        check("系統維護到期" not in card, "清掉 .health → 紅線卡不亮")
+    finally:
+        if had is not None:
+            open(hp, "w", encoding="utf-8").write(had)
+        elif os.path.exists(hp):
+            os.remove(hp)
+
+
 def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
@@ -1851,6 +1875,7 @@ def _run_all():
     test_24_tools_sync()
     test_25_reaction_gate_fp()
     test_26_red_card()
+    test_27_health()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 
