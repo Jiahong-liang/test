@@ -153,14 +153,17 @@ def check(cur, hist):
             w.append('[收尾] 熄燈／睡著收尾，#%s 也是（五回合內不重複）' % '、#'.join(map(str, near)))
     # 7 梗（00_rules 最優先②-7：每 8 回合最多一次、不連續兩回合）
     stop = paused()
-    for name, rx in gags().items():
+    for raw, rx in gags().items():
+        # ★2026/12/07 玩家「10 回用一次」：「@梗 名稱｜每 N 回: 正規式」＝這條自己的間隔（沒寫＝8）
+        mi = re.match(r'^(.+?)｜每 (\d+) 回$', raw)
+        name, every = (mi.group(1), int(mi.group(2))) if mi else (raw, 8)
         if re.search(rx, cur['prose']):
-            if name in stop:
+            if name in stop or raw in stop:
                 w.append('[梗] 「%s」暫停中（04〈梗暫停〉），這回合又用了' % name)
                 continue
-            used = [h['n'] for h in hist[-7:] if re.search(rx, h['prose'])]
+            used = [h['n'] for h in hist[-(every - 1):] if re.search(rx, h['prose'])]
             if used:
-                w.append('[梗] 「%s」最近 8 回合用過：#%s' % (name, '、#'.join(map(str, used))))
+                w.append('[梗] 「%s」最近 %d 回合用過：#%s' % (name, every, '、#'.join(map(str, used))))
     for q in sorted(cur['quotes']):
         used = [h['n'] for h in hist[-7:] if q in h['quotes']]
         if len(used) >= 1:
