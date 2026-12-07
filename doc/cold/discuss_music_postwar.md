@@ -58,6 +58,9 @@
   - 刪：Non（撞 Mute 旗下實驗音樂計畫 NON）、Last Orders（撞 1996 布克獎小說＋2001 同名電影）、Bin 7（英國 bin＝垃圾桶）、Brouillon（倫敦人不會寫）、Draft（易看成 Daft Punk）、Pending（像後台狀態字）
   - 候選：**Not Yet**（照抄她每次催都回的「還沒」；第二張出不來時變得很刺）｜**A.N. Other**（英國表格缺名時的「某某」；字面＝另一個人）｜**Care Of**（寄賣、收貨全走「轉交」；後來跟代理行的本業對上）｜**Ex-Directory**（英國「電話不登記」；她不留任何聯絡方式）｜TBC（待確認）｜No-Show｜No Thanks｜Small Print｜Do Not Bend｜Peu Importe
   - Claude 篩：agy 的「之後長出的意思」有幾條寫成她不折不彎、成了傳奇＝Mary Sue 方向，不採；意思只往「綁住她、刺她」長。
+  - **玩家改機制（同日）**：可以是法文；Sam 不會法文＝**Ida 自己在某張紙上隨手寫的法文，被 Sam 當成署名抄進壓片單**（Claude×agy 第二輪）
+  - 法文候選：**En l'état**（「照現狀、不改了」；她跟製作人磨不下去、旺季逼她交件，在送壓片的母帶盒上寫的＝她把自己眼中的半成品放行；接第 2 題丙）｜**Sans suite**（代理行結案用語「無後續」；她以為壓這一次就收手，寫在寄倫敦的檔案袋上；Sam 認得 suite＝組曲，以為是音樂詞）｜**À refaire**（「要重錄」，寫在帶子盒上）｜Non conforme（品管退件；Sam 讀成「不從眾」覺得酷）｜Par défaut（兩版都不滿意、暫用這版；不能縮成 Défaut＝撞 2001 樂團 Default）｜À classer（待歸檔）｜Trop chargé（太滿）｜Sauf erreur（商務信末「如無錯漏」）
+  - 刪：Moins（Sam 不會把重複的指令字當簽名）、Ne pas jeter（像標語、法國人會笑）、Sans voix（法文是「嚇到說不出話」，錄音室不這樣寫）、Sans titre（撞爛）、Pas fini（偏自嘲輕浮）
 
 ## 待談
 - 第 3 題起：見上〈談的順序〉第 1 步剩餘（曲目比例、卡帶）→ 第 2 步
