@@ -135,6 +135,22 @@ IDA_OUTCOMES = [
 ]
 
 
+def ending_hint():
+    """★agy 2026/12/07：收尾唯一來源＝13_facets〈結構〉（含冷卻），不另抽。"""
+    try:
+        sys.path.insert(0, HERE)
+        import facets
+        import gm
+        pool = facets.Pool(gm.read(facets.FILE))
+        n = max([r[0] for r in gm.rounds(pending=True)[1]] or [0]) + 1
+        ends = [f for f in pool.struct if f.cls == "收尾"]
+        ok = [f.key for f in ends if not facets.blocked(pool, f, n, None)]
+        no = [f.key for f in ends if facets.blocked(pool, f, n, None)]
+        return "可用 " + "、".join(ok) + ("｜冷卻中 " + "、".join(no) if no else "")
+    except Exception as ex:  # 13_facets 壞掉也不要讓抽籤整支掛掉
+        return "（讀不到 13_facets：%s）" % ex
+
+
 def ida_history(pools):
     """〈九〉已用打勾（含｜延續行）的全部紀錄 [(回合, 內容)]，含「無」；依回合號排。"""
     sec = section(pools, r"^## 九、Idalie 的主動出手池", r"^## ")
@@ -204,14 +220,6 @@ POV = [
     "Ellery 跟別人的戲為主（室友、Roz、老師），Ida 只出現一下",
     "〔同時・別處〕放中間，不放最後",
 ]
-ENDINGS = [
-    "停在一句很普通的話上",
-    "停在一個動作上（不是熄燈、不是拉床簾）",
-    "停在被打斷的地方",
-    "停在別人身上（室友、路人的一句）",
-    "停在一個還沒決定的小事（明天要不要去）",
-    "停在一件好笑的事",
-]
 PLACES = [
     "大廳", "圖書館", "溫室", "天文塔", "琴房", "那個房間", "交誼廳",
     "走廊／樓梯", "教室（上課中）", "球場邊", "貓頭鷹棚", "廚房", "醫療廂房",
@@ -232,14 +240,6 @@ POV_SUMMER = [
     "Ellery 側為主＋短的 Idalie 側（兩邊呼應同一件事或同一封信）",
     "Idalie 側為主＋短的 Ellery 側（或結尾一個對照）",
     "主視角＋〔同時・別處〕（原作線、Harry／Weasley 家、或大人圈一角）",
-]
-ENDINGS_SUMMER = [
-    "停在還沒拆或剛寫完的一封信上",
-    "停在一個沒講完的普通動作（不是睡覺、不是關燈）",
-    "停在家人隨口一句話上",
-    "停在剛發現的一個小變化（長高、變聲、報紙一角）",
-    "停在被打斷或該出門的瞬間",
-    "停在一件好笑的小事",
 ]
 PLACES_SUMMER = [
     "劍橋家廚房／餐桌", "劍橋家客廳／後院", "劍橋街上／市場／車站", "外公家（Macmillan 宅）",
@@ -290,7 +290,7 @@ def main():
                     parts[1] = parts[1].replace("★**已用打勾**", "★**已用打勾**｜#%d %s （未存）" % (n, m.group(1)), 1)
                     pools = "## 八、意外輪盤".join(parts)
             mi = re.search(r"^ida:\s*(.+)$", dtxt, re.M)
-            if mi and mi.group(1).strip() != "無":
+            if mi and not mi.group(1).strip().startswith("無"):
                 parts = pools.split("## 九、Idalie 的主動出手池", 1)
                 if len(parts) == 2:
                     parts[1] = parts[1].replace("★**已用打勾**", "★**已用打勾**｜#%d %s（未存）" % (n, mi.group(1).strip()), 1)
@@ -362,12 +362,11 @@ def main():
 
     op = OPENINGS_SUMMER if cur_mode == "暑假" else OPENINGS
     pv = POV_SUMMER if cur_mode == "暑假" else POV
-    ed = ENDINGS_SUMMER if cur_mode == "暑假" else ENDINGS
     pl = PLACES_SUMMER if cur_mode == "暑假" else PLACES
     print("== 骨架建議（%s）==" % cur_mode)
     print("開場：" + rng.choice(op))
     print("視角：" + rng.choice(pv))
-    print("收尾：照〈面向輪替〉結構那行挑沒在冷卻的（13_facets 是唯一來源；★agy 2026/12/07 原本這裡另抽一種，會跟冷卻打架）")
+    print("收尾：" + ending_hint())
     print("地點：" + "＋".join(rng.sample(pl, 2)))
     print()
 

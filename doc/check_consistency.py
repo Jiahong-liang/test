@@ -609,9 +609,18 @@ def main():
 # ---------- ★2026/12/07 13_facets 結構健檢（agy 審出 facets.py 寫回錯位、靜默寫壞 6 行）----------
 def check_facets_file():
     import facets
+    for name in (facets.FILE, facets.COLD):
+        if os.path.exists(os.path.join(DOC, name)):
+            for msg in facets.lint_text("\n".join(read(name))):
+                err(msg.replace("13_facets:", name + ":", 1))
     if os.path.exists(os.path.join(DOC, facets.FILE)):
-        for msg in facets.lint_text("\n".join(read(facets.FILE))):
-            err(msg)
+        pool = facets.Pool("\n".join(read(facets.FILE)))
+        for who in facets.GROWTH_REQUIRED:
+            p = pool.get(who)
+            if p and not any(f.cls == "變" for f in p.facets):
+                err("13_facets：%s 沒有任何 [變]（這學年怎麼變；L1194）→ 補一格「- [變] 階段｜已算／還不算／煞車點｜至 C…」" % who)
+            elif p and not any(f.cls == "變" and not f.retired for f in p.facets):
+                warn("13_facets：%s 的 [變] 全退休了 → 下次存檔要寫下一格（facet+: %s=變｜…｜至 C…）" % (who, who))
 
 
 # ---------- ★L1163：Ida 五年級心理軸要在演到時掛上 ----------

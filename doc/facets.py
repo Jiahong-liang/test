@@ -250,7 +250,7 @@ def save_gate(groups, fs, msgs, core_of, now_names_of, round_day):
     for who in GROWTH_REQUIRED:
         p = pool.get(who)
         if p and any(f.cls == "變" for f in p.facets) and not any(f.cls == "變" and not f.retired for f in p.facets):
-            if not any(re.match(r"^\s*%s\s*[=＝]\s*變\s*｜" % re.escape(who), raw)
+            if not any((lambda mm: mm and gm.canon_name(mm.group(1).strip()) == who)(re.match(r"^(.+?)\s*[=＝]\s*變\s*｜", raw))
                        for _, _, _, d in groups for raw in d.get("facet+", [])):
                 errs.append("%s 的「這學年怎麼變」上一格演完退休了 → 這回 delta 寫下一格："
                             "facet+: %s=變｜階段名｜已算／還不算／煞車點｜至 C…或日期（照 03 六-33 雙軌階梯）" % (who, who))
@@ -273,6 +273,17 @@ def save_gate(groups, fs, msgs, core_of, now_names_of, round_day):
             if any(f.key == m.group(3).strip() for f in p.facets):
                 errs.append("#%d facet+：%s 已經有「%s」" % (n, p.name, m.group(3)))
                 continue
+            if m.group(2) == "變" and p.name in GROWTH_REQUIRED:
+                ex = re.search(r"至 (C\d+|\d{4}/\d{1,2}/\d{1,2})", m.group(4))
+                if not ex:
+                    errs.append("#%d facet+：%s 的 [變] 要寫「｜至 C…」或「｜至 日期」（下一個節點；演完自動退休換格）" % (n, p.name))
+                    continue
+                if ex.group(1).startswith("C") and not _cal_active(ex.group(1)):
+                    errs.append("#%d facet+：%s 的 [變]「至 %s」已經演完或不存在 → 綁下一個還沒演的節點" % (n, p.name, ex.group(1)))
+                    continue
+                if not ex.group(1).startswith("C") and day and _date(ex.group(1)) and _date(ex.group(1)) < day:
+                    errs.append("#%d facet+：%s 的 [變]「至 %s」已經過了" % (n, p.name, ex.group(1)))
+                    continue
             line = "- [%s] %s｜%s%s" % (m.group(2), m.group(3).strip(), m.group(4).strip(), "" if m.group(2) == "變" else "｜上次 —")
             lines = pool.lines if p.name in pool.persons else pool.cold_lines
             at = p.retire_idx if p.retire_idx is not None else p.end + 1
@@ -367,6 +378,8 @@ def save_gate(groups, fs, msgs, core_of, now_names_of, round_day):
                         errs.append("#%d 意外「%s」上次 %s 類就是這種寫法（#%d）→ 換一種：%s" % (
                             n, f.key, f.cls, f.last, "、".join(x.key for x in pool.struct if x.cls == f.cls and x is not f)))
                 pool.lines[f.idx] = _set_last(pool.lines[f.idx], n)
+        if sh:  # ★agy r2：批次存多回，下一回要看得到這回寫回的收尾／意外
+            pool = Pool("\n".join(pool.lines), "\n".join(pool.cold_lines))
         if d.get("shape") and "出場" in sh and not any(re.search(r"路過|背景", v) for v in sh["出場"]):
             warns.append("#%d 出場理由沒有「路過」或「背景」：這回每個配角都是衝著 Ellery 來的？" % n)
         acc = " ".join(d.get("accident", []))
@@ -406,16 +419,22 @@ def lint_text(text):
     """★2026/12/07（agy 審出靜默寫壞）13_facets 結構健檢：標題／@禁／@矛盾／空行被接上「上次」、@近況同一回重複。"""
     out = []
     for i, l in enumerate(text.split("\n"), 1):
-        if re.match(r"^(#{2,4} |@禁|@矛盾|@規則)", l) and re.search(r"上次 #\d+", l):
+        if re.match(r"^(#{2,4} |@禁|@矛盾|@規則|@近況|- \[變\])", l) and re.search(r"｜\s*上次 (#\d+|—)\s*$", l):
             out.append("13_facets:%d 這行不該有「上次」（寫回錯位）：%s" % (i, l[:60]))
         elif re.fullmatch(r"\s*｜\s*上次 #\d+\s*", l):
             out.append("13_facets:%d 孤立的「｜上次」（寫回錯位）" % i)
-        elif l.startswith("@近況 "):
+        if l.startswith("@近況 "):
+            rns = []
             for seg in l[4:].split("｜"):
-                m = re.match(r"^#\d+ (.*)$", seg)
-                ks = [k.strip() for k in m.group(1).split(", ")] if m else []
+                m = re.match(r"^\s*#(\d+)\s+(.*)$", seg)
+                if not m:
+                    continue
+                rns.append(m.group(1))
+                ks = [k.strip() for k in m.group(2).split(",") if k.strip()]
                 if len(ks) != len(set(ks)):
                     out.append("13_facets:%d @近況同一回重複：%s" % (i, seg[:50]))
+            if len(rns) != len(set(rns)):
+                out.append("13_facets:%d @近況同一個回合出現兩次" % i)
     return out
 
 

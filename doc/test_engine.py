@@ -1212,9 +1212,29 @@ def test_14_facets():
         gr = pool_txt.rstrip("\n") + "\n#### 已退休\n- [變] 三年級｜x｜至 C1\n"
         _, _, err = run({"shape": sh}, t=gr)
         check(err and "這學年怎麼變" in err, "[變] 全退休 → 擋、要寫下一格", str(err))
+        F._cal_active = lambda c: c == "C2"
         fsg, _, err = run({"facet+": ["Idalie=變｜四年級｜y｜至 C2"], "shape": sh}, t=gr)
         check(err is None and "- [變] 四年級｜y｜至 C2" in fsg.d[F.FILE] and "四年級｜y｜至 C2｜上次" not in fsg.d[F.FILE],
               "facet+ 寫 [變] 下一格 → 放行、不加上次", str(err))
+        _, _, err = run({"facet+": ["Ida=變｜四年級｜y｜至 C2"], "shape": sh}, t=gr)
+        check(err is None, "facet+ 用別名 Ida 寫 [變] → 也算", str(err))
+        _, _, err = run({"facet+": ["Idalie=變｜四年級｜y"], "shape": sh}, t=gr)
+        check(err and "要寫「｜至" in err, "[變] 沒寫「至」→ 擋", str(err))
+        _, _, err = run({"facet+": ["Idalie=變｜四年級｜y｜至 C9"], "shape": sh}, t=gr)
+        check(err and "已經演完" in err, "[變]「至」綁已演完的 C → 擋", str(err))
+        F._cal_active = lambda c: False
+        # 批次兩回：第一回沒 facet:、寫了收尾，第二回同收尾 → 擋
+        fs3, msgs3 = FS(pool_txt), []
+        try:
+            F.save_gate([("#101", 101, "### #101 ｜ 9/12（日）x\n\n正文\n", {"shape": ["收尾=景, 出場=路過"]}),
+                         ("#102", 102, "### #102 ｜ 9/12（日）x\n\n正文\n", {"shape": ["收尾=景, 出場=路過"]})],
+                        fs3, msgs3, lambda _t: [], lambda dd: [], lambda n: dt.date(1993, 9, 12))
+            err = None
+        except SystemExit as ex:
+            err = str(ex)
+        check(err and "景" in err, "批次兩回連用同收尾（第一回沒 facet:）→ 擋", str(err))
+        check(not F.lint_text("@矛盾 他記得上次 #536 那件事，可是不講"), "lint：@矛盾 句中提到「上次 #536」不誤報")
+        check(F.lint_text("@近況 #5 a｜#5 b"), "lint：@近況 同一回合出現兩次 → 抓")
         check("Zed" not in fs.d[F.FILE] and "### Zed" in fs.d.get(F.COLD, ""), "常駐 40 回沒出場 → 搬冷檔")
         fs2, msgs2, err = run({"facet": ["Zed=a"], "shape": sh}, t=fs.d[F.FILE] + "\n")
         check(err and "沒有面向池" in err, "冷檔的人：沒帶冷檔時算沒池子（save 會一起讀冷檔）", str(err))
@@ -1741,6 +1761,20 @@ def test_21_agy_beats_review():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
+
+def test_23_ida_last():
+    print("\n=== 23. ida: 無 不蓋 @上次 Ida出手（agy 2026/12/07）===")
+    import save as S
+    import re as _re
+
+    def setl(text, key, val):
+        return _re.sub(r"^@上次 %s: .*$" % key, "@上次 %s: %s" % (key, val), text, flags=_re.M)
+    st = "@上次 Ida出手: #721 真的那次"
+    check(S.ida_last(st, 728, ["無（沒切點）"], setl) == st, "ida: 無（理由）→ 不動")
+    check(S.ida_last(st, 728, [], setl) == st, "沒寫 ida → 不動")
+    check("#729 把書" in S.ida_last(st, 729, ["把書夾一張紙條〔成功〕"], setl), "真的出手 → 更新")
+
+
 def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
@@ -1763,6 +1797,7 @@ def _run_all():
     test_19_calendar_beats()
     test_20_calendar_tighten()
     test_21_agy_beats_review()
+    test_23_ida_last()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

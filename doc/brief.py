@@ -660,7 +660,7 @@ def _run_brief(a, summary_lines):
                     if c.strip():
                         k2, _, note = c.strip().partition("=")
                         lastval[k2.strip()] = ("#%d %s（未存）" % (n, note.strip())).strip()
-            else:
+            elif not (m.group(1) == "ida" and m.group(2).strip().startswith("無")):  # ★agy r2：ida: 無 不蓋上次真的出手
                 lastval["意外" if m.group(1) == "accident" else "Ida出手"] = "#%d %s（未存）" % (n, gm.clip(m.group(2), 40))
     # ★agy L1187 審：到期〔時效〕過了就沒了，不等「時事」間隔到了才印；寫「回收 C」的一定要用
     due_hot = [pn for pn in (news_due(sec10, today, n=0) if today else [])]

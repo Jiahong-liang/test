@@ -111,6 +111,14 @@ def lessons_of(d, where):
     return out
 
 
+def ida_last(st, n, vals, set_last):
+    """★agy 2026/12/07：ida: 無（理由）不蓋掉 @上次 Ida出手（roll_round 也這樣算間隔）。"""
+    v = " ".join(vals or []).strip()
+    if not v or v.startswith("無"):
+        return st
+    return set_last(st, "Ida出手", "#%d %s" % (n, gm.clip(v, 40)))
+
+
 def lesson_date(title, subj, week_tt, default):
     """★agy L1187 審：上課進度記哪天。跨夜回合（10/11 晚 → 10/12 上午符咒學）不能一律記標題第一個日期。
     ①標題裡科目名前面最近的日期 ②標題沒寫科目：課表那天有這科的最後一個日期 ③都沒有＝default。"""
@@ -758,8 +766,7 @@ def main():
                 st = set_last(st, k.strip(), ("#%d %s" % (n, note.strip())).strip())
         if d.get("accident"):
             st = set_last(st, "意外", "#%d %s" % (n, gm.clip(" ".join(d["accident"]), 40)))
-        if d.get("ida") and not " ".join(d["ida"]).strip().startswith("無"):  # ★agy 2026/12/07：「無」不蓋掉上次真的出手（roll_round 也這樣算間隔）
-            st = set_last(st, "Ida出手", "#%d %s" % (n, gm.clip(" ".join(d["ida"]), 40)))
+        st = ida_last(st, n, d.get("ida"), set_last)
     for tag, n, p in D("pause+"):
         st = st.replace("\n\n## 節奏", "\n@暫停 %s\n\n## 節奏" % p, 1)
     for tag, n, p in D("pause-"):
