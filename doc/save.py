@@ -452,14 +452,12 @@ def main():
         later_gone = set().union(*[s for k, s in gone_n.items() if k >= n]) if gone_n else set()
         for line in re.findall(r"^- 排程：(.*)$", text, re.M):
             for seg in re.split(r"[；;｜]|(?<=）)\s*[＋+]\s*|[，,]\s*另", line):
-                if re.search(r"鋪墊|鋪陳|背景|預告|只提|不推|沒推", seg):
-                    continue
                 for cid in re.findall(r"C\d{3,}", seg):
                     if cid in live_c and cid not in acted_n.get(n, set()) and cid not in later_gone:
                         forgot.append("%s %s" % (tag, cid))
     if forgot:
         raise SystemExit("「已查」排程行提到、但 delta 沒有記演到哪裡：%s\n→ 演完一拍 beat: C123 b1 | 摘要／演到一半 cal_note: C123 | 進度／全演完 done: C123；"
-                         "只是提到沒推，在那一段寫「背景」或「鋪墊」（L1186）" % "、".join(sorted(set(forgot))))
+                         "只是背景帶一句也寫 cal_note: C123 | 背景一句（成本一行；★2026/12/07 Claude×agy 拿掉「背景」豁免＝#728 把實演的 C954、C956 寫成背景繞過）" % "、".join(sorted(set(forgot))))
     gone = []
     beat_gone = []
     for tag, n, v in D("beat"):

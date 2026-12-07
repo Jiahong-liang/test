@@ -65,10 +65,29 @@ def option_spoiler_check(text):
     return out
 
 
-def railroad_check(text):
-    """防「把該演的演完」機械提醒：①單回消化 ≥3 條 C 排程警示 ②待選選項過少或缺少自由行動警示。"""
+def railroad_check(text, delta_text=None):
+    """防「把該演的演完」機械提醒：①單回消化 ≥3 條 C 排程警示 ②待選選項過少或缺少自由行動警示。
+    ★2026/12/07 Claude×agy：有 delta 就只數 done／beat（真的推主拍或收尾）；cal_note（背景一句、進度）不算，
+    誠實寫 cal_note 不被當成趕劇情，才不會逼人把 C 編號藏起來。"""
     out = []
     m_chk = re.search(r"已查[：:](.*)$", text, re.S)
+    if delta_text is not None:
+        pushed = set()
+        cur = None
+        for line in delta_text.splitlines():
+            mk = re.match(r"^([a-z_+-]+):\s*(.*)$", line)
+            if mk:
+                cur = mk.group(1)
+                rest = mk.group(2)
+            else:
+                rest = line
+            if cur == "done":
+                pushed.update(re.findall(r"\b(C\d{3,4})\b", rest))
+            elif cur == "beat":
+                pushed.update(re.findall(r"^\s*-?\s*(C\d{3,4})\b", rest))
+        if len(pushed) >= 3:
+            out.append(f"[趕劇情/消清單] 本回 done／beat 推了 {len(pushed)} 條排程（{'、'.join(sorted(pushed))}）→ 預設每回最多推 1 條 C，確認是否為了趕表壓縮互動")
+        m_chk = None
     if m_chk:
         done_c = set()
         for seg in re.split(r"[；｜。\n]", m_chk.group(1)):
@@ -853,7 +872,9 @@ def main():
     report.append('\n'.join(hh) if hh else '無命中')
 
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
-    g_guard = guard(text) + option_spoiler_check(text) + wildcard_audit_check(text) + railroad_check(text)
+    _dl = re.sub(r"\.md$", ".delta.md", draft) if draft.endswith(".md") else None
+    g_guard = guard(text) + option_spoiler_check(text) + wildcard_audit_check(text) + railroad_check(
+        text, open(_dl, encoding="utf-8").read() if _dl and os.path.exists(_dl) else None)
     g_world = world_check(text)
     g_oil = oil_check(text) + stiff_check(text)
     g_prose = prose_metrics(text)

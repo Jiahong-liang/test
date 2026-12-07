@@ -792,6 +792,11 @@ def test_10_engine_hardening():
     check(any("趕劇情" in x for x in rr_hits) and sum("選項彈性" in x for x in rr_hits) == 2,
           "railroad_check 必抓單回 ≥3 條 C、選項 <3、無自由行動", str(rr_hits))
     check(len(check_draft.railroad_check(rr_ok)) == 0, "railroad_check 乾淨稿 0 誤報", str(check_draft.railroad_check(rr_ok)))
+    dl3 = "done: C101\nbeat:\n- C102 b1 | x\n- C103 b2 | y\ncal_note: C104 | 背景\n"
+    check(any("推了 3 條" in h for h in check_draft.railroad_check("x", dl3)), "railroad_check 有 delta：done＋beat 三條 → 警告")
+    dl2 = "beat: C102 b1 | x\ncal_note:\n- C104 | 背景\n- C105 | 背景\n"
+    check(not any("趕劇情" in h for h in check_draft.railroad_check("已查：排程 C102 推、C104 C105 背景完成", dl2)),
+          "railroad_check 有 delta：cal_note 不算推進 → 不警告")
 
     # 10d. 四位數劇透編號（L1000/C1000/種1000）＋ 1994+ 暑假 Eli 放行 ＋ 跨日課表合併
     sp4 = check_draft.option_spoiler_check("▶待選（#999 結尾）：\n1. 去走 C1001 與 L1020（收種1005）\n\n已查：ok")
@@ -1563,7 +1568,11 @@ def test_19_calendar_beats():
         check(r.returncode != 0 and "沒有記演到哪裡" in (r.stdout + r.stderr) and cid in (r.stdout + r.stderr), "防忘守門：已查提到 C、delta 沒動作 → 不准存", (r.stdout + r.stderr)[-300:])
         open(draft, "w", encoding="utf-8").write(head.replace("（測試第一拍）", "（背景提一句）"))
         r = run("save.py", draft, delta, "--dry")
-        check(r.returncode == 0, "防忘守門：寫「背景」＝只是提到，放行", (r.stdout + r.stderr)[-300:])
+        check(r.returncode != 0 and cid in (r.stdout + r.stderr), "防忘守門：寫「背景」也要記（2026/12/07 拿掉豁免）", (r.stdout + r.stderr)[-300:])
+        open(delta, "w", encoding="utf-8").write(st + "cal_note: %s | 背景一句\n" % cid + aud)
+        r = run("save.py", draft, delta, "--dry")
+        check(r.returncode == 0, "防忘守門：背景寫 cal_note 一行 → 放行", (r.stdout + r.stderr)[-300:])
+        open(delta, "w", encoding="utf-8").write(st + aud)
         open(draft, "w", encoding="utf-8").write(head)
         open(delta, "w", encoding="utf-8").write(st + "edit:\n- 10_calendar.md | [%s] => ｜★#%d 舊寫法\n" % (cid, n_new) + aud)
         r = run("save.py", draft, delta)
@@ -1715,9 +1724,9 @@ def test_21_agy_beats_review():
         check(r.returncode != 0 and "沒有記演到哪裡" in o and cb in o.split("沒有記演到哪裡")[1][:80], "防忘守門：cal_note 內文提到別條 C 不算替它記", o[-300:])
         # 「另外」不切段
         open(draft, "w", encoding="utf-8").write(head(n_new, "%s 另外只是背景鋪墊" % ca))
-        open(delta, "w", encoding="utf-8").write(st + aud)
+        open(delta, "w", encoding="utf-8").write(st + "cal_note: %s | 背景鋪墊\n" % ca + aud)
         r = run("save.py", draft, delta, "--dry")
-        check(r.returncode == 0, "防忘守門：「另外只是背景」不被「另」切開而誤擋", (r.stdout + r.stderr)[-300:])
+        check(r.returncode == 0, "防忘守門：「另外」不切段＋背景寫 cal_note → 放行", (r.stdout + r.stderr)[-300:])
         # 單行 beat:、edit ==> 子行、insert 標題行
         open(draft, "w", encoding="utf-8").write(head(n_new, "%s（演第一拍）" % ca))
         open(delta, "w", encoding="utf-8").write(
