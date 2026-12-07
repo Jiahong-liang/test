@@ -106,6 +106,8 @@ def check_ledger():
             err(f"09_ledger 欄位不足：{line[:60]}")
             continue
         lid, fact, date, wk, st, src, note = cells[:7]
+        if lid in rows and lid not in {"L1087"}:  # L1087 舊撞號（十一月骨架／照片痣），兩邊都已被引用，保留
+            err(f"{lid} 帳本編號重複：兩列同號（多半是兩個對話同時開號），後寫的那列改用下一個號、連引用一起改")
         rows[lid] = dict(date=date, wk=wk, st=st, note=note, fact=fact)
     for lid, r in rows.items():
         base = re.sub(r"[（(].*", "", r["st"]).strip()
