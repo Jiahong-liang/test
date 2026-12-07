@@ -568,6 +568,30 @@ def _sentence_groups(body, cat):
     return groups
 
 
+# ★L1194（玩家 2026/12/07）設計檔替 Ellery（玩家角色）寫死反應 → 提醒改成「玩家演時選＋2–3 個建議」
+_ELLERY_VERB = re.compile(r"先悶著|悶著|悶到|故意不問|收起來|吞下去|忍著不講|留著不講|不跟她講|先不講")
+_ELLERY_FREE = re.compile(r"玩家|演時|預設|建議|由他選|他選")
+_OTHER_MALE = re.compile(r"Draco|Harry|Ron|Lupin|Snape|Michael|Terry|Anthony|Garrett|Julian|Aurélien|Edmund|Fred|George|Neville|Percy|Eddie|Stephen|爸")
+
+
+def ellery_preset(text):
+    """[(行號, 片段)]：同一句裡主詞是 Ellery（寫明 Ellery，或只有「他」、前面沒提到別的男生）的預寫吞忍反應，
+    同一行沒有「玩家／演時／預設／建議」。只掛 cal.py add 與 brief 近期排程（不掃 875 KB 的 03 全檔）。"""
+    out = []
+    for i, l in enumerate(text.split("\n"), 1):
+        if _ELLERY_FREE.search(l):
+            continue
+        for m in _ELLERY_VERB.finditer(l):
+            sent = re.split(r"[。！？；｜]", l[:m.start()])[-1]
+            subj = [(x.start(), x.group(0)) for x in re.finditer(r"Ellery|他", sent)]
+            if not subj:
+                continue
+            if subj[-1][1] == "他" and _OTHER_MALE.search(sent[:subj[-1][0]]) and "Ellery" not in sent:
+                continue
+            out.append((i, l[max(0, m.start() - 10):m.end() + 6]))
+    return out
+
+
 def save_gate(text):
     """save.py 存檔守門（甲）：「反應：」行有錯（核心的人缺行、少欄位、類型重複或不在表）一律不准存；
     同場同人同類標記 ≥2 也不准存，除非「已查」寫「反應略過：名字「類別」：為什麼這次是對的」。"""

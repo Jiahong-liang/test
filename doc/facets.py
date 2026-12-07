@@ -378,6 +378,31 @@ def save_gate(groups, fs, msgs, core_of, now_names_of, round_day):
                         errs.append("#%d 意外「%s」上次 %s 類就是這種寫法（#%d）→ 換一種：%s" % (
                             n, f.key, f.cls, f.last, "、".join(x.key for x in pool.struct if x.cls == f.cls and x is not f)))
                 pool.lines[f.idx] = _set_last(pool.lines[f.idx], n)
+        # ---- ★L1194 衝突收場（03 六-33 規矩①②）：conflict: 核心=A｜收場=…
+        for raw in d.get("conflict", []):
+            mc = re.match(r"^\s*核心\s*=\s*([ABC])(!\S*)?\s*[｜|,，]\s*收場\s*=\s*(.+?)\s*$", raw)
+            if not mc:
+                errs.append("#%d conflict: 格式＝核心=A／B／C｜收場=（13_facets〈衝突收場〉其中一種）：%s" % (n, raw))
+                continue
+            core, bang, end = mc.group(1), mc.group(2), mc.group(3)
+            ends = [f for f in pool.struct if f.cls == "收場"]
+            f = next((x for x in ends if x.key == end), None)
+            if not f:
+                errs.append("#%d conflict 收場「%s」不在〈衝突收場〉（可用：%s）" % (n, end, "、".join(x.key for x in ends)))
+                continue
+            hist = conflict_history(pool)
+            if hist and hist[0][2] == end:
+                errs.append("#%d 兩人衝突收場「%s」跟上一次（#%d）一樣 → 換一種（03 六-33 規矩①）" % (n, end, hist[0][0]))
+            if core == "A" and not bang and len(hist) >= 2 and hist[0][1] == "A" and hist[1][1] == "A":
+                errs.append("#%d 兩人衝突核心連三次都是 A（她替他決定／瞞）→ 換題（錢、家族立場、家人、志向）；排程本來就是這題寫 核心=A!C234（03 六-33 規矩②）" % n)
+            pool.lines[f.idx] = _set_last(pool.lines[f.idx], n)
+            seg = "#%d %s %s" % (n, core, end)
+            ri = next((i for i, l in enumerate(pool.lines) if l.startswith("@最近衝突 ")), None)
+            old = [s for s in (pool.lines[ri][6:].split("｜") if ri is not None else []) if s.strip()]
+            new = "@最近衝突 " + "｜".join([seg] + old[:2])
+            if ri is not None:
+                pool.lines[ri] = new
+            pool = Pool("\n".join(pool.lines), "\n".join(pool.cold_lines))
         if sh:  # ★agy r2：批次存多回，下一回要看得到這回寫回的收尾／意外
             pool = Pool("\n".join(pool.lines), "\n".join(pool.cold_lines))
         if d.get("shape") and "出場" in sh and not any(re.search(r"路過|背景", v) for v in sh["出場"]):
@@ -413,6 +438,19 @@ def save_gate(groups, fs, msgs, core_of, now_names_of, round_day):
     fs.put(FILE, pool.text())
     if pool.cold_lines:
         fs.put(COLD, "\n".join(pool.cold_lines))
+
+
+def conflict_history(pool):
+    """@最近衝突 → [(回合, 核心, 收場)]，新的在前。"""
+    for l in pool.lines:
+        if l.startswith("@最近衝突 "):
+            out = []
+            for s in l[6:].split("｜"):
+                m = re.match(r"^\s*#(\d+)\s+([ABC])\S*\s+(.+?)\s*$", s)
+                if m:
+                    out.append((int(m.group(1)), m.group(2), m.group(3)))
+            return out
+    return []
 
 
 def lint_text(text):

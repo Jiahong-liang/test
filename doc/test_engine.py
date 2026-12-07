@@ -1820,7 +1820,7 @@ def test_26_red_card():
     ca = B.red_card(_ap.Namespace(cast="Idalie,Daphne", pov="Ellery"), ft, ["狀態：測試"])
     cm = B.red_card(_ap.Namespace(cast="Michael", pov="Ellery"), ft, ["狀態：測試"])
     check(len(ca.encode("utf-8")) <= B.RED_CARD_MAX, "紅線卡 ≤1.5 KB", str(len(ca.encode("utf-8"))))
-    check("這回合該有了" in ca and "意外：抽到：0 沒意外" in ca and "收尾 可用 動作" in ca, "紅線卡：到期節奏、抽籤、收尾都有", ca)
+    check("這回合該有了" in ca and "意外：0 沒意外" in ca and "收尾 可用 動作" in ca, "紅線卡：到期節奏、抽籤、收尾都有", ca)
     check("Ida 這學年" in ca and "Ida 這學年" not in cm, "紅線卡：Idalie 在場才印她的 [變]", cm)
     check("x" * 50 not in ca, "紅線卡不抄全文")
 
@@ -1847,6 +1847,52 @@ def test_27_health():
             open(hp, "w", encoding="utf-8").write(had)
         elif os.path.exists(hp):
             os.remove(hp)
+
+
+def test_28_conflict_and_ellery():
+    print("\n=== 28. 兩人衝突收場守門＋Ellery 預寫反應（L1194）===")
+    import facets as F
+    import reaction_lint as RL
+    pool_txt = "\n".join(["## 結構", "", "### 收尾", "- [收尾] 動作｜x", "- [收尾] 景｜x", "",
+                          "### 衝突收場", "@最近衝突 #716 A 講開｜#694 A 遞台階",
+                          "- [收場] 講開｜x｜上次 #716", "- [收場] 遞台階｜x｜上次 #694", "- [收場] 講破藉口不講開｜x", "- [收場] 擱著照常｜x", "",
+                          "### Zed ｜常駐", "- [自] a｜x｜上次 #5", "- [自] b｜x｜上次 #5", ""])
+
+    class FS:
+        def __init__(self, t):
+            self.d = {F.FILE: t}
+        def get(self, k):
+            return self.d.get(k, "")
+        def put(self, k, v):
+            self.d[k] = v
+    real = F._cal_active
+    F._cal_active = lambda c: False
+
+    def run(conf, n=730):
+        fs = FS(pool_txt)
+        try:
+            F.save_gate([("#%d" % n, n, "### #%d ｜ 9/12（日）x\n\n正文\n" % n, {"shape": ["收尾=動作"], "conflict": conf})],
+                        fs, [], lambda _t: [], lambda dd: [], lambda n: dt.date(1993, 9, 12))
+            return fs, None
+        except SystemExit as ex:
+            return fs, str(ex)
+    try:
+        _, err = run(["核心=B｜收場=講開"])
+        check(err and "跟上一次" in err, "收場跟上一次一樣 → 擋", str(err))
+        _, err = run(["核心=A｜收場=講破藉口不講開"])
+        check(err and "連三次" in err, "核心連三次 A → 擋", str(err))
+        fs, err = run(["核心=A!C234｜收場=講破藉口不講開"])
+        check(err is None and "@最近衝突 #730 A 講破藉口不講開｜#716 A 講開｜#694 A 遞台階" in fs.d[F.FILE], "A!排程 → 放行、寫回最近衝突", str(err))
+        _, err = run(["核心=C｜收場=吵完就好"])
+        check(err and "不在〈衝突收場〉" in err, "收場不在表裡 → 擋", str(err))
+        fs, err = run([])
+        check(err is None and "#730" not in fs.d[F.FILE].split("@最近衝突")[1].split("\n")[0], "沒衝突不用寫 conflict:、不動紀錄", str(err))
+    finally:
+        F._cal_active = real
+    hits = RL.ellery_preset("他 11/20 拼出真相，先悶著；她的冷是最後一根稻草")
+    check(hits, "Ellery 預寫「先悶著」→ 抓", str(hits))
+    check(not RL.ellery_preset("他拼出真相後怎麼做＝玩家（預設先悶著）"), "同一行寫了玩家／預設 → 不抓")
+    check(not RL.ellery_preset("Draco 被酸了一句，他先悶著把書收起來"), "「他」剛提到 Draco → 不抓")
 
 
 def _run_all():
@@ -1876,6 +1922,7 @@ def _run_all():
     test_25_reaction_gate_fp()
     test_26_red_card()
     test_27_health()
+    test_28_conflict_and_ellery()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

@@ -86,6 +86,9 @@ def cmd_add(spec, beats=(), guards=(), refs=()):
     _append(t, to, blk)
     _save(t)
     print("新增 %s → %s%s" % (cid, to, "（%d 拍）" % len(beats) if beats else ""))
+    import reaction_lint
+    for _, frag in reaction_lint.ellery_preset("\n".join(blk)):
+        print("★[玩家主權] 好像替 Ellery 寫死了反應：「%s」→ 改成「他怎麼做＝玩家演時選」＋2–3 個建議（L1194）" % frag)
     if len(parts[2]) > (150 if beats else 300):
         print("提醒：標題 %d 字。分得出拍子就用 --beat 拆；更長的細節放設計檔、用 --ref 指過去（00_rules）" % len(parts[2]))
 

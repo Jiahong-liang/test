@@ -873,6 +873,9 @@ def main():
 
     # ==== 設定守門（2026/11/15 加｜機械能抓的吃書先抓掉，其餘靠 brief／q.py）====
     _dl = re.sub(r"\.md$", ".delta.md", draft) if draft.endswith(".md") else None
+    _dtxt = open(_dl, encoding="utf-8").read() if _dl and os.path.exists(_dl) else ""
+    if re.search(r"Idalie|Ida", text) and re.search(r"冷戰|吵架|吵起來|翻臉|大吵|吵了一架|鬧翻", prose_only(text)) and not re.search(r"^conflict:", _dtxt, re.M):
+        print("[衝突紀錄] 正文有兩人吵架／冷戰的字眼：如果是 Ellery×Idalie 的衝突，delta 寫 conflict: 核心=A/B/C｜收場=…（13_facets〈衝突收場〉；不是就略過）")
     g_guard = guard(text) + option_spoiler_check(text) + wildcard_audit_check(text) + railroad_check(
         text, open(_dl, encoding="utf-8").read() if _dl and os.path.exists(_dl) else None)
     g_world = world_check(text)

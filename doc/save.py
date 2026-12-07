@@ -38,6 +38,7 @@
 #           （存檔若會新造成拆不掉的超長行＝不准存，錯誤訊息會直接給這行怎麼寫；帳本列則改開新 L）
 #   facet:  - Michael=魔藥學, 迷信兆頭｜Ron=家裡     ★2026/12/02：這回合每個人用了 13_facets 的哪條面向（核心的人必填；冷卻中要用就寫「鍵!理由」）
 #   facet+: - Michael=自｜長高｜袍子短了、膝蓋痛｜依據#698     新面向（當場加進池子、算用過）
+#   conflict: 核心=A｜收場=講破藉口不講開      ★L1194 兩人有衝突才寫（13_facets〈衝突收場〉；同收場連兩次、核心連三次 A 擋）
 #   shape:  收尾=動作, 出場=路過, 意外=他人衝突·事後被追問   結構輪替（13_facets〈結構〉；#697 起必填，無意外不寫意外）
 #   audit:  - 種子：逐段掃過的結果（記成哪幾條；沒記的寫「不記，因為…」）
 #           - 手改：02_registry／03_design／07_pools 時事／04 常駐限制、等玩家決定／11_now〈四〉／style、00_rules 各改了什麼，沒有就寫「無」
@@ -55,7 +56,7 @@ import gm  # noqa: E402
 
 KNOWN = {"state", "options", "done", "drop", "move", "cal", "now", "rel", "know", "seeds", "close", "ledger",
          "ledger_done", "count", "accident", "wildcard", "ida", "news", "topic", "pause+", "pause-", "limit-", "mail+", "mail-", "feedback",
-         "edit", "insert", "audit", "lesson", "tablecut", "facet", "facet+", "shape", "beat", "cal_note"}
+         "edit", "insert", "audit", "lesson", "tablecut", "facet", "facet+", "shape", "beat", "cal_note", "conflict"}
 NO_EDIT = set(gm.LOGS)  # log 只能由回合全文接上去（★L877：所有年級的 log，從檔名推）
 MOVED_TO = {"10_calendar.md": "cold/calendar_done.md", "12_seeds.md": "cold/seeds_done.md", "09_ledger.md": "cold/09_ledger_done.md"}
 

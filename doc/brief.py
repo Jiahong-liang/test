@@ -366,17 +366,17 @@ def red_card(a, full_text, summary_lines):
             for y, mo, d in re.findall(r"(\d{4})/(\d{1,2})/(\d{1,2})", l):
                 if today and (today - dt.date(int(y), int(mo), int(d))).days > 14:
                     stale = "　★過期，存檔時用 edit 更新"
-            out.append("· 外顯 " + gm.clip(l[2:], 90) + stale)
+            out.append("· " + gm.clip(l[2:], 55) + stale)
     for l in state.split("\n"):
         ms = re.match(r"^@停 (\d{4})/(\d{1,2})/(\d{1,2})", l)
         if ms and today and (dt.date(int(ms.group(1)), int(ms.group(2)), int(ms.group(3))) - today).days <= 14:
             out.append("· ★" + gm.clip(l, 110))
     for l in full_text.split("\n"):
         if "這回合該有了" in l or "已累積" in l and "未存" in l:
-            out.append("· ★" + gm.clip(l.strip(), 90))
+            out.append("· ★" + gm.clip(l.strip(), 50))
     due = [l for l in full_text.split("\n") if "【日期到了】" in l]
     if due:
-        out.append("· 時事到期 %d 條：%s" % (len(due), gm.clip(re.sub(r"^.*【日期到了】", "", due[0]).strip(), 60)))
+        out.append("· 時事到期 %d 條：%s" % (len(due), gm.clip(re.sub(r"^.*【日期到了】", "", due[0]).strip(), 36)))
     sec_roll = full_text.split("======== 抽（roll_round.py）", 1)
     if len(sec_roll) == 2:
         body = sec_roll[1].split("\n========", 1)[0]
@@ -386,10 +386,10 @@ def red_card(a, full_text, summary_lines):
                 lines = [x for x in part[1].split("\n")[1:] if x.strip()]
                 pick = next((x for x in lines if x.startswith(("抽到", "冷卻中", "結果"))), lines[0] if lines else "")
                 if pick:
-                    out.append("· %s：%s" % (label, gm.clip(pick, 70)))
+                    out.append("· %s：%s" % (label, gm.clip(pick.replace("抽到：", ""), 40)))
         mm = re.search(r"^收尾：(.*)$", body, re.M)
         if mm:
-            out.append("· 收尾 " + gm.clip(mm.group(1), 80))
+            out.append("· 收尾 " + gm.clip(mm.group(1), 60))
     cast = {gm.canon_name(x.strip()) for x in (a.cast or "").split(",") if x.strip()}
     if "Idalie" in cast or a.pov == "Idalie":
         try:
@@ -397,13 +397,20 @@ def red_card(a, full_text, summary_lines):
             p = facets.Pool(gm.read(facets.FILE)).get("Idalie")
             for f in (p.facets if p else []):
                 if f.cls == "變" and not f.retired:
-                    out.append("· Ida 這學年 " + gm.clip(f.key + "｜" + f.desc, 110))
+                    out.append("· Ida 這學年 " + gm.clip(f.desc, 90))
         except Exception:
             pass
         for l in full_text.split("\n"):
             if "日常缺點" in l and "★" in l:
-                out.append("· Ida" + gm.clip(l.strip(), 70))
+                out.append("· Ida" + gm.clip(l.strip(), 40))
                 break
+        try:
+            import facets
+            hist = facets.conflict_history(facets.Pool(gm.read(facets.FILE)))
+            if hist:
+                out.append("· 兩人衝突：上次 #%d %s／%s → 有吵就換收場，寫 conflict:" % hist[0])
+        except Exception:
+            pass
     hp = gm.path("_pending/.health")
     if os.path.exists(hp):
         out.append("· ★系統維護到期：" + gm.clip(open(hp, encoding="utf-8").read().strip().split("\n")[0], 80))
@@ -663,6 +670,13 @@ def _run_brief(a, summary_lines):
         print("- [%s]%s %s%s | %s | %s | %s" % (c["id"], "〔待搬回〕" if c.get("source") == "future" else "", c["when"], w, c["kind"], c["text"], c["refs"]))
         if c["children"] or c["notes"] or c["done_b"]:
             print("\n".join(block(c)))
+        try:
+            import reaction_lint
+            whole = "\n".join([c["text"]] + [t for _, t in c.get("beats", [])] + [t for _, t in c.get("notes", [])])
+            for _, frag in reaction_lint.ellery_preset(whole)[:1]:
+                print("    ★[玩家主權] 這條好像替 Ellery 寫死反應：「%s」→ 演時給玩家選（L1194）" % frag)
+        except Exception:
+            pass
     if longrun:
         print("— 進行中的長區間（只列還沒演的；★快到期＝兩週內結束）—")
         for c in sorted(longrun, key=lambda c: c["span"][1]):
