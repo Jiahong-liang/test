@@ -1895,6 +1895,17 @@ def test_28_conflict_and_ellery():
     check(not RL.ellery_preset("Draco 被酸了一句，他先悶著把書收起來"), "「他」剛提到 Draco → 不抓")
 
 
+def test_29_yicha_compact():
+    print("\n=== 29. 已查精簡＋規則檔預算（玩家 2026/12/07）===")
+    import check_draft as CD
+    import check_consistency as CC
+    txt = "### #729 ｜ 10/13（三）x\n\n正文\n\n已查：\n- 抽：變局：冷卻中｜意外：無意外｜Ida 出手：冷卻中\n"
+    check(not [x for x in CD.wildcard_audit_check(txt) if "缺少" in x], "抽籤合併一行：變局：冷卻中 認得到")
+    check(any(n == "00_rules.md" and hard and cap <= 25 * 1024 for n, cap, hard in CC.RULE_BUDGETS)
+          and any(n == "style.md" and hard for n, cap, hard in CC.RULE_BUDGETS), "規則檔預算＝ERROR 等級（00_rules ≤25 KB、style）")
+    check(len(open(gm.path("00_rules.md"), encoding="utf-8").read().encode("utf-8")) <= 25 * 1024, "00_rules 現在 ≤25 KB")
+
+
 def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
@@ -1923,6 +1934,7 @@ def _run_all():
     test_26_red_card()
     test_27_health()
     test_28_conflict_and_ellery()
+    test_29_yicha_compact()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

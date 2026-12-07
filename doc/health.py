@@ -19,7 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gm  # noqa: E402
 
-BUDGET = {"00_rules.md": 14000, "style.md": 16000}  # 字元數，跟 check_consistency 同一把尺
+BUDGET = {"00_rules.md": 25 * 1024, "style.md": 26 * 1024}  # UTF-8 bytes，跟 check_consistency.RULE_BUDGETS 同一把尺
 STATE_MAX, NOW_MAX, BRIEF_MAX = 10 * 1024, 120 * 1024, 60 * 1024
 SKIP_RATE, DARK_IDLE, ONE_OFF_AGE, STAGE_STALE_DAYS = 0.15, 15, 30, 14
 DUE_KEYS = {"時事", "同時別處", "配角整場", "Idalie段", "不談兩人", "琴房整場", "法文", "熄燈收尾", "意外", "Ida出手",
@@ -33,9 +33,9 @@ def _rounds():
 def report():
     red, yellow = [], []
     for name, lim in BUDGET.items():
-        n = len(gm.read(name))
+        n = len(gm.read(name).encode("utf-8"))
         if n > lim:
-            red.append("%s %d 字，超過預算 %d → 合併或搬冷檔（新規則先刪舊的）" % (name, n, lim))
+            red.append("%s %d bytes，超過預算 %d → 合併或搬冷檔（新規則先刪舊的）" % (name, n, lim))
     try:
         import facets
         for name in (facets.FILE, facets.COLD):

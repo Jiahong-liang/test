@@ -485,10 +485,11 @@ def check_calendar(valid, seeds):
             else:
                 seen_now[cn] = (ln_i, rname)
     # 預算：熱檔長回去就提醒（省成本靠的是這些檔一直很小）
-    for name, cap in (("04_state.md", 6000), ("00_rules.md", 14000), ("style.md", 16000), ("10_calendar.md", 30000)):
-        size = sum(len(x) + 1 for x in read(name))
+    # ★2026/12/07 玩家同意：規則檔超過＝ERROR（加新規則前先合併或刪舊的）；資料檔只 WARN（演到一半不卡，靠 health／歸檔）。單位統一 UTF-8 bytes。
+    for name, cap, hard in RULE_BUDGETS:
+        size = len("\n".join(read(name)).encode("utf-8")) if hard else sum(len(x) + 1 for x in read(name))
         if size > cap:
-            warn(f"{name} 有 {size} 字，超過預算 {cap}：把過期的、歷史的搬到 cold/")
+            (err if hard else warn)(f"{name} {size} {'bytes' if hard else '字'}，超過預算 {cap}：" + ("規則檔＝先合併或刪舊規則再加新的（搬去工具檔頭／冷檔，不刪資訊）" if hard else "把過期的、歷史的搬到 cold/"))
     for name, cap in (("11_now.md", 700), ("10_calendar.md", 900), ("04_state.md", 500)):
         for i, line in enumerate(read(name), 1):
             if len(line) > cap and not line.startswith("|"):
@@ -568,6 +569,10 @@ def check_deadlines():
             warn(f"09_ledger:{i} {c[1].strip()} 狀態「{st[:12]}」，可是引用的 {'、'.join(sorted(cs))} 都演完了：改狀態或搬冷檔")
 
 
+RULE_BUDGETS = (("00_rules.md", 25 * 1024, True), ("style.md", 26 * 1024, True),  # 規則檔：UTF-8 bytes、ERROR
+                ("04_state.md", 6000, False), ("10_calendar.md", 30000, False))  # 資料檔：字數、WARN（舊尺不變）
+
+
 def main():
     files = sorted(glob.glob(os.path.join(DOC, "*.md")))
     skip = gm.FROZEN  # ★L877：以前年級的 log／總結（從檔名推，不再寫死 y1、y2）不檢查日期
@@ -620,7 +625,7 @@ def tools_sync_issues(rules_text, style_text, save_text, pys, imported):
         if py not in pys:
             out.append(("ERROR", "00_rules 提到 %s，doc/ 裡沒有這支" % py))
     for py in sorted(pys):
-        if py not in rules_text and py[:-3] not in imported:
+        if py not in rules_text and py[:-3] not in imported and not py.startswith("test_"):
             out.append(("WARN", "doc/%s 沒寫進 00_rules 工具那一行（給人用的工具要登記；被別支 import 的內部模組不用）" % py))
     return out
 

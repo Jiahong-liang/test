@@ -4,6 +4,11 @@
 #   python -X utf8 -I doc/facets.py --draft 草稿.md                 check_draft 用：招牌冷卻中卻出現在正文
 #
 # save.py 用 save_gate(groups, fs, msgs)：檢查 delta 的 facet:／facet+:／shape:，通過就改 13_facets（上次、近況、退休、搬冷檔）。
+# 守門細節（原 00_rules〈最優先②〉9④，2026/12/07 搬來）：缺 facet、用冷卻中的（冷卻回數見 13_facets 檔頭 @冷卻）、收尾連兩回同一種、
+#   同類意外連用同一種寫法、@規則 組（例 Roz 連三次沒用 Eddie 組）、出場 ≥3 次（近 20 回）還沒建池 → 不准存；
+#   「至 C…／日期」過了自動退休；常駐 40 回沒出場自動搬 cold/13_facets_cold.md、再出場自動搬回；
+#   GROWTH_REQUIRED 的人（Idalie）[變] 全退休 → 下次存檔要寫下一格；conflict: 兩人衝突收場守門（L1194）。
+# check_draft〈面向輪替〉抓冷卻中的招牌出現在正文、全場高頻詞（袖、看了一眼、頭髮）。
 import datetime as dt
 import os
 import re

@@ -1729,7 +1729,7 @@
     - ★**Ida 四年級的耶誕＝在學校（舞會）**（原「她那年耶誕的位置另行安排」定案，2026/11/13）
 
 58. ★**領帶宣示主權**（二年級已搬 `06_archive_y2`）：大廳當眾替他拉正領帶留到公開以後（接六-16）；遵守梗限量。
-59. ★★**一年的生日表**（二年級 Tracey／Daphne 慶生已搬 `06_archive_y2`｜Tracey 5/14、Daphne 6/12）
+59. ★★**一年的生日表**（二年級 Tracey／Daphne 慶生已搬 `06_archive_y2`｜Tracey 5/14、Daphne 6/12｜★還沒定生日的：Eddie、Justin、Ernie、Sam、Linda、Graham、Hélène、Edmund、真澄、Aurélien 等，用前先問玩家、不自己編（原 00_rules 8之二））
       - **每年演**：Ida 1/29｜Ellery 10/23｜Tracey 5/14｜Daphne 6/12｜**Astoria 5/2**（1994 年起在學校；跟 Tracey 很近 → Idalie 段一小段，不另開整場）
       - **淡（一句）**：Michael 3/11（1993 演，之後淡）｜Stephen 6/3｜Anthony 11/16｜Roz 7/14（暑假，一句或一封信）｜雙胞胎 4/1（背景、愚人節）
       - **不演**：Pansy 1 月初（只透過新聞）｜原作 Ron、Hermione、Draco 背景

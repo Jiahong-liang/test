@@ -137,17 +137,15 @@ def main():
     wc = "冷卻中" if "COOLDOWN" in roll else ("已演 " + re.search(r"W\d", roll).group(0) if re.search(r"W\d", roll) else "未觸發")
     bcode = re.search(r"\[BRIEF_END: (\w+)\]", brief)
     core = reaction_lint.core_cast(draft)
+    # ★2026/12/07 玩家「已查我都沒在看」→ 只留程式要讀的（規則碼、變局、排程、反應：）＋GM 自檢；約 6–8 行
     chk = ["已查：",
            "- 規則：brief `[BRIEF_END: %s]`｜check `[CHECK_END: TODO]`" % (bcode.group(1) if bcode else "TODO"),
-           "- 變局：%s" % wc,
-           "- 意外：%s" % (acc.group(1).strip() + " TODO 怎麼演" if acc else "無意外"),
-           "- Ida 出手：%s" % (ida.group(1).strip() + " TODO" if ida else "無"),
+           "- 抽：變局：%s｜意外：%s｜Ida 出手：%s" % (wc, acc.group(1).strip() + " TODO 怎麼演" if acc else "無意外",
+                                               ida.group(1).strip() + " TODO" if ida else "無"),
            "- 排程：TODO（推了哪一條 C；沒推寫 0）",
            "- 劇情：合理TODO｜豐富TODO｜有趣TODO｜可讀TODO"]
     chk += ["- 反應：%s｜TODO 剛遇到／手上／想要｜TODO→TODO" % w for w in core]
-    chk += ["- 回想清單：TODO（誰、強／弱、理由；沒有寫無）",
-            "- 查證：TODO（只列出處編號 #N／L／種／C，不重講內容）",
-            "- 判斷型：TODO（check_draft 判斷型逐條一句：改了／保留理由）"]
+    chk += ["- 例外：TODO（check_draft 判斷型／回想／節奏沒改的才寫，一條一句；全處理寫「無」）"]
     print("delta 骨架 → %s" % dest)
     print("\n".join(chk))
 

@@ -116,7 +116,7 @@ def wildcard_audit_check(text, receipt=None):
         return []
     m_chk = re.search(r"已查[：:](.*)$", text, re.S)
     chk_txt = m_chk.group(1) if m_chk else ""
-    m_wc_line = re.search(r"變局[：:][^\n]*", chk_txt)
+    m_wc_line = re.search(r"變局[：:][^\n｜]*", chk_txt)  # ★2026/12/07 抽籤合併一行：切在｜，免得 Ida 出手的「冷卻中」被算進來
     out = []
     if not m_wc_line or not re.search(r"未觸發|冷卻中|已演|延續|W\d+", m_wc_line.group(0)):
         out.append(f"[變局紀錄] #{rnum} 已查區缺少「變局：未觸發／冷卻中／已演 W#」事後驗證行（L647）")
