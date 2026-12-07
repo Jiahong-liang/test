@@ -508,3 +508,5 @@
 - **#717**：Ellery 新知道：字典條件；Idalie 昨晚回寢室在笑（Astoria 轉述 Daphne）｜雷院長桌（Michael、Terry、Stephen、Anthony 等）聽到：Marlowe 說「我們有一間祕密房間，在四樓以上，裡面有很醜的棋」＝當玩笑；Anthony 信一半｜Megan 退場：認為自己說對了（空教室）｜全校：10/31 活米村
 - **#716**：Ellery 新知道：她的防跟蹤辦法＝故意被 Lavender、Parvati 看到在魔咒學走廊空教室（Tracey 講的路線）、讓 Megan 跟 Marietta 以後來這裡等；附錄是防護符｜Idalie 新知道：他願意配合演、但要先知道在演什麼｜Lavender、Parvati、Flitwick、Babbling、Hilliard、Gemma 知道：Marlowe 跟 de Valombre 晚餐後在魔咒學走廊空教室，被符文封到宵禁後｜【謠言】Lavender 聽到半句：「他們說要關到明天早上，她還在問早餐」
 - **#718**：Tracey 新知道：Ida 故意讓 Lavender 看到、要 Megan、Marietta 別去四樓；★真相的一半＝兩人有一個地方、只有兩個人進得去、在哪不講；Ida 沒說是縮小也沒說不是（Tracey 自己拼成「縮小以後兩個人才進得去」）；答應不找、保密、連 Daphne 都不講；10/8 要跟 Daphne 演一次；Daphne 不知道 Tracey 知道｜Idalie 新知道：他在雷院長桌把祕密房間、醜棋當玩笑講了（Corner 版本）｜Ellery 不知道：上述 Tracey 知道的事、Ida 聽說了｜雙胞胎：聽說祕密房間（Michael 版本），「我們也有很多間」
+- **#720**：Ellery 不知道：Daphne 回寢室會不會拿手套的事損她｜Ida 新知道：Daphne 看到她拿錯手套、說「洗好了」
+- **#719**：Ellery 新知道：她跟 Tracey 講了一半（有一個只有兩個人進得去的地方，不講在哪、叫她別找、連 Daphne 都不講；Tracey 以為是縮小以後才進得去）；她那晚回去在笑是真的（她沒否認）｜Idalie 新知道：他在量窗邊放不放得下一架琴、想用縮小咒搬（Justin 的縮小咒那章）、要在活米村先看琴、要坐她旁邊翻譜｜Luna：知道花在「別人」那裡
