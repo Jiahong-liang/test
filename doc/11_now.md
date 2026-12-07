@@ -217,6 +217,7 @@
 ### 其他
 | 事實 | 誰知道 |
 |---|---|
+| ★Hermione 用時光器上滿課表（三年級） | Hermione、麥教授｜★Ellery 不知道（原 04【三人組】，2026/12/07 搬來） |
 | ★Ellery 的爸爸是麻瓜 | 全校（#96 起；一年級附帶的「de Valombre 先生的朋友」已於二年級九月破功，見上表） |
 | ★Tracey 喜歡 Cedric | Idalie、Daphne、Ellery（猜的）｜Tracey 自己不承認 |
 | ★Percy 跟 Penelope 在一起 | Ellery（答應什麼都沒看到；★#551 看到 Penelope 頭上的紅筆，認不出是 Percy 的）｜Ron 起疑｜★Roz（#553 天亮前看 Penelope 頭上那支紅筆很久「……喔」＝大概認得 Percy 的筆，沒講）｜Daphne、Idalie（#456 2/16 琴房門口，Percy、Penelope 跟她們一起站在門口）｜Terry（#543 樓梯看到兩人站很近，看不懂）｜★Ginny（知道，答應 Percy 不講，#580）｜Fred、George（#579–#580 知道 Percy 有「什麼都沒看到」的事，猜錯是什麼） |

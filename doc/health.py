@@ -63,7 +63,7 @@ def report():
         if mu and mu.group(1) not in DUE_KEYS and last and last - int(mu.group(2)) > ONE_OFF_AGE:
             red.append("@上次 %s 停在 #%s（一次性紀錄、>%d 回）→ 刪掉" % (mu.group(1), mu.group(2), ONE_OFF_AGE))
     if len(state.encode("utf-8")) > STATE_MAX:
-        red.append("04_state %.1f KB > %d KB → 遠期議程搬 cold/todo_resume（archive）" % (len(state.encode("utf-8")) / 1024, STATE_MAX // 1024))
+        red.append("04_state %.1f KB > %d KB → 遠期待辦搬 cold/far_agenda（每段在 04 留 @停／@喚回 錨點）" % (len(state.encode("utf-8")) / 1024, STATE_MAX // 1024))
     if gm.exists("11_now.md") and len(gm.read("11_now.md").encode("utf-8")) > NOW_MAX:
         red.append("11_now > %d KB → 久沒出場的近況搬 cold/now_log" % (NOW_MAX // 1024))
     # 黃燈

@@ -802,6 +802,104 @@ def stops(text=None):
             for y, mo, da, why in re.findall(r"^@停 (\d{4})/(\d{1,2})/(\d{1,2})[:：]\s*(.*)$", text, re.M)]
 
 
+# ---------- ★2026/12/07（玩家「搬遠期檔案以後會記得搬回來、要長期固定運作」；Claude×agy）----------
+# 04 的錨點：`@停 YYYY/M/D：事由`（要問玩家）、`@喚回 觸發 cold/檔〈段〉：要做的事`（GM 自己做完）。
+# 觸發三種：YYYY/M/D（過了那天還在＝ERROR）｜before:C###（那條排程演完了還在＝ERROR）｜@每學年（7–8 月提醒）。
+# 延期只能問玩家（沒有「自己寫理由順延」）。做完：刪 04 那行，冷檔那段標題改 `## [已喚回 #N｜落地位置] 段名`。
+RECALL_RE = re.compile(r"^@喚回 (\d{4}/\d{1,2}/\d{1,2}|before:C\d+|@每學年)\s+(.+?)[:：]\s*(.*)$", re.M)
+COLD_REF_RE = re.compile(r"cold/([\w\-]+\.md)(?:〈([^〉]+)〉)?")
+COLD_HISTORY_RE = re.compile(r"(_done|_log|_cold)\.md$|_y1|_y2")  # 歷史紀錄：不用喚回
+COLD_AUTO = {"calendar_future.md", "todo_resume.md"}  # 已有專屬自動機制（cal.py 依日期搬回；重開口令）
+
+
+def recalls(text=None):
+    """[(觸發, 目標文字, 要做的事, 原行)]"""
+    text = text if text is not None else read("04_state.md")
+    return [(m.group(1), m.group(2), m.group(3), m.group(0)) for m in RECALL_RE.finditer(text)]
+
+
+def anchor_refs(text=None):
+    """04 的 @停、@喚回 行指到的 [(檔名, 段名或 None, 原行)]。"""
+    text = text if text is not None else read("04_state.md")
+    out = []
+    for line in text.split("\n"):
+        if line.startswith("@停 ") or line.startswith("@喚回 "):
+            for m in COLD_REF_RE.finditer(line):
+                out.append((m.group(1), m.group(2), line))
+    return out
+
+
+def cold_sections(text):
+    """冷檔的 ## 段 → [(段名, 是否已喚回, 段內文字)]。段名＝標題去掉前後空白（備註寫下一行 >，不寫在標題括號裡）。"""
+    out = []
+    parts = re.split(r"(?m)^## ", text)
+    for p in parts[1:]:
+        head, _, body = p.partition("\n")
+        head = head.strip()
+        out.append((head, head.startswith("[已喚回"), body))
+    return out
+
+
+def recall_issues(state_text, today, cal_live, cal_gone, cold_text=None):
+    """[(level, msg)]：錨點過期、綁的排程演完了、每學年提醒；cold_text(name)→內容（None＝讀檔）。"""
+    cold_text = cold_text or (lambda n: read("cold/" + n) if exists("cold/" + n) else None)
+    out = []
+    for trig, target, todo, line in recalls(state_text):
+        if re.match(r"^\d{4}/", trig):
+            y, mo, d = (int(x) for x in trig.split("/"))
+            if today and today > dt.date(y, mo, d):
+                out.append(("ERROR", "04 `@喚回 %s` 過期了還在（%s）→ 做完那件事、刪這行、冷檔那段標〔已喚回〕；延期只能問玩家" % (trig, clip(todo, 60))))
+        elif trig.startswith("before:"):
+            cid = trig.split(":", 1)[1]
+            if cid in cal_gone and cid not in cal_live:
+                out.append(("ERROR", "04 `@喚回 %s`：%s 已經演完或拿掉了，這行還在 → 補做、刪行、冷檔那段標〔已喚回〕" % (trig, cid)))
+        elif trig == "@每學年" and today and today.month in (7, 8):
+            out.append(("WARN", "暑假＝開學前規劃：照 %s 逐項打勾（04 `@喚回 @每學年`）" % clip(target, 60)))
+    for f, sec, line in anchor_refs(state_text):
+        t = cold_text(f)
+        if t is None:
+            out.append(("ERROR", "04 錨點指到 cold/%s，檔案不存在：%s" % (f, clip(line, 60))))
+        elif sec and not any(h == sec and not done for h, done, _ in cold_sections(t)):
+            out.append(("ERROR", "04 錨點指到 cold/%s〈%s〉，找不到這一段（或已標〔已喚回〕卻沒刪錨點）" % (f, sec)))
+    return out
+
+
+def cold_governance_issues(state_text, names, hot, cold_text=None, valid_ref=None):
+    """整個 cold/ 零孤兒：每個檔要嘛是歷史紀錄、已有自動機制、檔頭 `> @封存：理由`，要嘛檔頭 `> @需喚回：整檔／分段` 且有錨點。
+    錨點＝04 的 @停／@喚回，或「被錨定的分段冷檔」那一段裡寫到的 cold/檔名（遞移，04 才不用一行列五個檔）。"""
+    cold_text = cold_text or (lambda n: read("cold/" + n) if exists("cold/" + n) else "")
+    valid_ref = valid_ref or (lambda s: bool(re.search(r"#\d+|L\d+|C\d+", s)))
+    out = []
+    refs = anchor_refs(state_text)
+    anchored = {(f, s) for f, s, _ in refs}
+    files_anchored = {f for f, _, _ in refs}
+    for f, s, _ in refs:  # 遞移：被錨定的段裡提到的冷檔也算有錨點
+        if s:
+            for h, done, body in cold_sections(cold_text(f)):
+                if h == s and not done:
+                    files_anchored |= {m.group(1) for m in COLD_REF_RE.finditer(body)}
+    for n in sorted(names):
+        if COLD_HISTORY_RE.search(n) or n in COLD_AUTO:
+            continue
+        head = "\n".join(cold_text(n).split("\n")[:6])
+        if "@封存" in head:
+            continue
+        m = re.search(r"@需喚回[：:]\s*(整檔|分段)", head)
+        if not m:
+            out.append(("ERROR", "cold/%s 沒歸類：檔頭加 `> @封存：理由`（不會再用），或 `> @需喚回：整檔／分段` 並在 04 掛 @停／@喚回 指向它" % n))
+            continue
+        if m.group(1) == "整檔" and n not in files_anchored:
+            out.append(("ERROR", "cold/%s 標了需喚回，可是 04 沒有任何 @停／@喚回 指向它（到時候會沒人記得）" % n))
+        if m.group(1) == "分段":
+            for h, done, body in cold_sections(cold_text(n)):
+                if done:
+                    if not valid_ref(h):
+                        out.append(("ERROR", "cold/%s〈%s〉標了已喚回，要附回合／L／C 編號（落地在哪）" % (n, h)))
+                elif (n, h) not in anchored:
+                    out.append(("ERROR", "cold/%s〈%s〉沒有 04 的 @停／@喚回 指向它" % (n, h)))
+    return out
+
+
 def ledger_rows():
     rows = {}
     for name in ["09_ledger.md", "cold/09_ledger_done.md"]:

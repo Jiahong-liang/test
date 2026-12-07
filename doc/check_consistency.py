@@ -604,12 +604,31 @@ def main():
     check_psych_axis()
     check_facets_file()
     check_tools_sync()
+    check_recall()
     for w in WARN:
         print("WARN ", w)
     for e in ERR:
         print("ERROR", e)
     print(f"\n最大回合 #{LAST_TURN}｜最後已演日期 {LAST_PLAYED}｜ERROR {len(ERR)}｜WARN {len(WARN)}")
     return 1 if ERR else 0
+
+
+# ---------- ★2026/12/07（玩家：搬遠期檔案以後會記得搬回來）錨點到期＋整個 cold/ 零孤兒 ----------
+def check_recall():
+    state = "\n".join(read("04_state.md"))
+    g = gm.game_date(state)
+    today = max([d for d in (g, LAST_PLAYED) if d] or [None]) if (g or LAST_PLAYED) else None
+    live = set(re.findall(r"^- \[(C\d+)\]", "\n".join(read("10_calendar.md")) + "\n" +
+                          ("\n".join(read(gm.CAL_FUTURE)) if os.path.exists(os.path.join(DOC, gm.CAL_FUTURE)) else ""), re.M))
+    gone = set(re.findall(r"^- \[(C\d+)\]", "\n".join(read(gm.CAL_DONE)), re.M)) if os.path.exists(os.path.join(DOC, gm.CAL_DONE)) else set()
+    for level, msg in gm.recall_issues(state, today, live, gone):
+        (err if level == "ERROR" else warn)(msg)
+    for d, why in gm.stops(state):  # agy：@停 只看回合標題會被「標題前一天、結尾跨過去」繞過 → 已演日期到了也算
+        if LAST_PLAYED and LAST_PLAYED >= d:
+            err("已演到 %s，可是 04 的 `@停 %s` 還在（%s）→ 先跟玩家討論，討論完刪那行" % (gm.fmt(LAST_PLAYED), gm.fmt(d), gm.clip(why, 50)))
+    names = [os.path.basename(x) for x in glob.glob(os.path.join(DOC, "cold", "*.md"))]
+    for level, msg in gm.cold_governance_issues(state, names, gm.HOT):
+        (err if level == "ERROR" else warn)(msg)
 
 
 # ---------- ★2026/12/07（Claude×agy 機制審查）規則提到的工具／delta 鍵都要真的存在（零人工清冊）----------

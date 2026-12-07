@@ -357,6 +357,22 @@ def red_card(a, full_text, summary_lines):
     out = ["======== 本回紅線卡（這回一定要顧；全文在下面）========"]
     if summary_lines:
         out.append("· " + summary_lines[0])
+    # ★2026/12/07：@停 ≤14 天、@喚回 到期或 ≤14 天＝放最上面，紅線卡滿了也不砍
+    for d, why in gm.stops(state):
+        if today and (d - today).days <= 14:
+            out.append("· ★停 %s（還有 %d 天）：%s" % (gm.fmt(d), (d - today).days, gm.clip(why, 70)))
+    for trig, target, todo, _ in gm.recalls(state):
+        if re.match(r"^\d{4}/", trig) and today:
+            y, mo, dd = (int(x) for x in trig.split("/"))
+            left = (dt.date(y, mo, dd) - today).days
+            if left <= 14:
+                out.append("· ★喚回 %s（%s）：%s→ %s" % (trig, "到期" if left <= 0 else "還有 %d 天" % left, gm.clip(target, 40), gm.clip(todo, 40)))
+        elif trig.startswith("before:"):
+            cid = trig.split(":", 1)[1]
+            if re.search(r"^- \[%s\]" % cid, gm.read(gm.CAL_ACTIVE), re.M):
+                out.append("· ★喚回（%s 快演了）：%s→ %s" % (cid, gm.clip(target, 40), gm.clip(todo, 40)))
+        elif trig == "@每學年" and today and today.month in (7, 8):
+            out.append("· ★喚回（開學前規劃）：%s" % gm.clip(target, 60))
     m = re.search(r"\n## 階段外顯[^\n]*\n(.*?)(?=\n## |\Z)", state, re.S)
     if m:
         for l in m.group(1).strip().split("\n"):
@@ -367,10 +383,6 @@ def red_card(a, full_text, summary_lines):
                 if today and (today - dt.date(int(y), int(mo), int(d))).days > 14:
                     stale = "　★過期，存檔時用 edit 更新"
             out.append("· " + gm.clip(l[2:], 55) + stale)
-    for l in state.split("\n"):
-        ms = re.match(r"^@停 (\d{4})/(\d{1,2})/(\d{1,2})", l)
-        if ms and today and (dt.date(int(ms.group(1)), int(ms.group(2)), int(ms.group(3))) - today).days <= 14:
-            out.append("· ★" + gm.clip(l, 110))
     for l in full_text.split("\n"):
         if "這回合該有了" in l or "已累積" in l and "未存" in l:
             out.append("· ★" + gm.clip(l.strip(), 50))
@@ -422,8 +434,10 @@ def red_card(a, full_text, summary_lines):
             break
         out = [l for l in out if not l.startswith(pre)]
         text = "\n".join(out) + "\n（紅線卡滿了，部分見全文）\n"
-    while len(text.encode("utf-8")) > RED_CARD_MAX and len(out) > 2:
-        out.pop(-1)
+    keep = ("· ★停", "· ★喚回", "· 狀態", "========")
+    while len(text.encode("utf-8")) > RED_CARD_MAX and any(not l.startswith(keep) for l in out):
+        k = max(i for i, l in enumerate(out) if not l.startswith(keep))  # 停／喚回永遠不砍
+        out.pop(k)
         text = "\n".join(out) + "\n（紅線卡滿了，部分見全文）\n"
     return text
 

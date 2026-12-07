@@ -1906,6 +1906,54 @@ def test_29_yicha_compact():
     check(len(open(gm.path("00_rules.md"), encoding="utf-8").read().encode("utf-8")) <= 25 * 1024, "00_rules 現在 ≤25 KB")
 
 
+def test_30_recall():
+    print("\n=== 30. 搬去冷檔的事到時候一定拿回來（玩家 2026/12/07；Claude×agy）===")
+    import datetime as _dt
+    cold = {
+        "far.md": "# far\n> @需喚回：分段\n\n## 四年級\n- a\n\n## 戰後\n- 讀 cold/pw.md\n\n## [已喚回 #730｜03 六-9] 舊的\n- x\n",
+        "pw.md": "# pw\n> @需喚回：整檔\n",
+        "old.md": "# old\n> @封存：被取代\n",
+        "y5.md": "# y5\n> @需喚回：整檔\n",
+        "stray.md": "# 新開的檔\n",
+        "x_done.md": "# 歷史\n",
+    }
+    ct = lambda n: cold.get(n)  # noqa: E731
+    st = ("@停 1994/6/20：讀 cold/far.md〈四年級〉\n@停 1998/5/2：讀 cold/far.md〈戰後〉\n"
+          "@喚回 1994/1/10 cold/y5.md：讀完\n@喚回 before:C234 cold/far.md〈四年級〉：C234 前做\n@喚回 @每學年 cold/far.md〈四年級〉：打勾\n")
+    iss = gm.recall_issues(st, _dt.date(1994, 1, 10), {"C234"}, set(), ct)
+    check(not [m for l, m in iss if l == "ERROR"], "錨點日當天、排程還在 → 不擋", str(iss))
+    iss = gm.recall_issues(st, _dt.date(1994, 1, 11), {"C234"}, set(), ct)
+    check(any("過期了還在" in m for _, m in iss), "日期過了還在 → ERROR", str(iss))
+    iss = gm.recall_issues(st, _dt.date(1994, 1, 9), set(), {"C234"}, ct)
+    check(any("C234 已經演完" in m for _, m in iss), "綁的排程演完了錨點還在 → ERROR", str(iss))
+    iss = gm.recall_issues(st, _dt.date(1994, 7, 15), {"C234"}, set(), ct)
+    check(any(l == "WARN" and "開學前規劃" in m for l, m in iss), "@每學年：暑假提醒")
+    iss = gm.recall_issues("@停 1994/6/20：讀 cold/far.md〈不存在〉\n@停 1994/6/21：讀 cold/nofile.md\n", _dt.date(1994, 1, 1), set(), set(), ct)
+    check(any("找不到這一段" in m for _, m in iss) and any("檔案不存在" in m for _, m in iss), "錨點指錯段／指到不存在的檔 → ERROR", str(iss))
+    gi = gm.cold_governance_issues(st, list(cold), [], ct)
+    msgs = " ".join(m for _, m in gi)
+    check("stray.md 沒歸類" in msgs, "cold/ 新開的檔沒歸類 → ERROR", msgs)
+    check("pw.md" not in msgs and "y5.md" not in msgs and "old.md" not in msgs and "x_done" not in msgs,
+          "整檔：04 直接或經分段冷檔遞移指到就算；封存、歷史檔放行", msgs)
+    gi2 = gm.cold_governance_issues("@停 1994/6/20：讀 cold/far.md〈四年級〉\n", list(cold), [], ct)
+    m2 = " ".join(m for _, m in gi2)
+    check("far.md〈戰後〉沒有 04" in m2 and "pw.md 標了需喚回" in m2, "分段冷檔有一段沒錨點、整檔沒人指 → ERROR", m2)
+    cold["far.md"] = cold["far.md"].replace("[已喚回 #730｜03 六-9] 舊的", "[已喚回] 舊的")
+    gi3 = gm.cold_governance_issues(st, list(cold), [], ct)
+    check(any("要附回合" in m for _, m in gi3), "標已喚回卻沒寫落地編號 → ERROR")
+    import brief as B
+    import argparse as _ap
+    real_read = gm.read
+    fake = real_read("04_state.md").split("## 等玩家決定")[0] + "## 等玩家決定\n@停 1993/10/20：測試停點\n@喚回 1993/10/15 cold/far_agenda.md〈四年級開學前定〉：測試喚回\n"
+    gm.read = lambda n: fake if n == "04_state.md" else real_read(n)
+    try:
+        card = B.red_card(_ap.Namespace(cast="Idalie", pov="Ellery"), "x" * 3000 + "\n這回合該有了 " * 60, ["狀態：測試"])
+    finally:
+        gm.read = real_read
+    check("★停 10/20" in card and "★喚回 1993/10/15" in card and len(card.encode("utf-8")) <= B.RED_CARD_MAX,
+          "紅線卡塞滿時 @停、@喚回 仍在、總長 ≤1.5 KB", card)
+
+
 def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
@@ -1935,6 +1983,7 @@ def _run_all():
     test_27_health()
     test_28_conflict_and_ellery()
     test_29_yicha_compact()
+    test_30_recall()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 
