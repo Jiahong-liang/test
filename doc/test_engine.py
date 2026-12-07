@@ -1810,6 +1810,21 @@ def test_25_reaction_gate_fp():
     check(not any("停頓" in x for x in e), "同一句裡兩個停頓 → 存檔不擋", str(e))
 
 
+def test_26_red_card():
+    print("\n=== 26. brief 頂端紅線卡（Claude×agy 2026/12/07）===")
+    import brief as B
+    import argparse as _ap
+    ft = ("======== 節奏提醒 ========\n同時別處：#727（隔 1 回合）  ← ★這回合該有了（門檻 2 回合）\n"
+          "======== 抽（roll_round.py） ========\n== 意外（07 八）==\n抽到：0 沒意外\n\n== 骨架建議（學期）==\n收尾：可用 動作｜冷卻中 景\n"
+          "======== 別段 ========\n" + "x" * 5000)
+    ca = B.red_card(_ap.Namespace(cast="Idalie,Daphne", pov="Ellery"), ft, ["狀態：測試"])
+    cm = B.red_card(_ap.Namespace(cast="Michael", pov="Ellery"), ft, ["狀態：測試"])
+    check(len(ca.encode("utf-8")) <= B.RED_CARD_MAX, "紅線卡 ≤1.5 KB", str(len(ca.encode("utf-8"))))
+    check("這回合該有了" in ca and "意外：抽到：0 沒意外" in ca and "收尾 可用 動作" in ca, "紅線卡：到期節奏、抽籤、收尾都有", ca)
+    check("Ida 這學年" in ca and "Ida 這學年" not in cm, "紅線卡：Idalie 在場才印她的 [變]", cm)
+    check("x" * 50 not in ca, "紅線卡不抄全文")
+
+
 def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
@@ -1835,6 +1850,7 @@ def _run_all():
     test_23_ida_last()
     test_24_tools_sync()
     test_25_reaction_gate_fp()
+    test_26_red_card()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

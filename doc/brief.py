@@ -283,7 +283,8 @@ def main():
     ap.add_argument("--ida", action="store_true")
     ap.add_argument("--no-roll", action="store_true")
     ap.add_argument("--reroll", action="store_true", help="忽略本回已鎖定的隨機變局收據、強制重抽")
-    ap.add_argument("--no-rules", action="store_true", help="略過尾端規則摘錄")
+    ap.add_argument("--no-rules", action="store_true", help="（舊參數，現在預設就不印尾端規則摘錄）")
+    ap.add_argument("--rules", action="store_true", help="印尾端規則摘錄（預設不印：hook 已注入、重開整檔讀）")
     ap.add_argument("--refs", action="store_true")
     ap.add_argument("--lore", action="store_true", help="展開 02_registry 一～七長線背景表（預設僅印人物卡／稱呼／語氣）")
     ap.add_argument("--out", default="", help="將完整簡報寫入指定檔，終端只印精要儀表板")
@@ -301,6 +302,8 @@ def main():
     finally:
         sys.stdout = real_stdout
     full_text = buf.getvalue()
+    card = red_card(a, full_text, summary_lines)
+    full_text = card + "\n" + full_text
     real_stdout.reconfigure(encoding="utf-8")
     out_path = a.out
     auto_written = False
@@ -326,6 +329,7 @@ def main():
         except ValueError:
             rel_p = out_path.replace("\\", "/")
         print("=== brief.py 精要儀表板（完整簡報 %.1f KB 已寫入 %s，防終端截斷）===" % (kb, rel_p))
+        print(card.rstrip())
         for sl in summary_lines:
             print(sl)
         print("★ 完整人物卡／知情盲區／語氣切換／語感範本／規則摘錄已存至：%s" % rel_p)
@@ -341,6 +345,73 @@ def main():
     else:
         real_stdout.write(full_text)
 
+
+
+RED_CARD_MAX = 1536
+
+
+def red_card(a, full_text, summary_lines):
+    """★2026/12/07 Claude×agy：頂端「本回紅線卡」≤1.5 KB——這回一定要顧的事，只列異常與到期，不重抄全文。"""
+    state = gm.read("04_state.md")
+    today = gm.game_date(state)
+    out = ["======== 本回紅線卡（這回一定要顧；全文在下面）========"]
+    if summary_lines:
+        out.append("· " + summary_lines[0])
+    m = re.search(r"\n## 階段外顯[^\n]*\n(.*?)(?=\n## |\Z)", state, re.S)
+    if m:
+        for l in m.group(1).strip().split("\n"):
+            if not l.startswith("- "):
+                continue
+            stale = ""
+            for y, mo, d in re.findall(r"(\d{4})/(\d{1,2})/(\d{1,2})", l):
+                if today and (today - dt.date(int(y), int(mo), int(d))).days > 14:
+                    stale = "　★過期，存檔時用 edit 更新"
+            out.append("· 外顯 " + gm.clip(l[2:], 90) + stale)
+    for l in state.split("\n"):
+        ms = re.match(r"^@停 (\d{4})/(\d{1,2})/(\d{1,2})", l)
+        if ms and today and (dt.date(int(ms.group(1)), int(ms.group(2)), int(ms.group(3))) - today).days <= 14:
+            out.append("· ★" + gm.clip(l, 110))
+    for l in full_text.split("\n"):
+        if "這回合該有了" in l or "已累積" in l and "未存" in l:
+            out.append("· ★" + gm.clip(l.strip(), 90))
+    due = [l for l in full_text.split("\n") if "【日期到了】" in l]
+    if due:
+        out.append("· 時事到期 %d 條：%s" % (len(due), gm.clip(re.sub(r"^.*【日期到了】", "", due[0]).strip(), 60)))
+    sec_roll = full_text.split("======== 抽（roll_round.py）", 1)
+    if len(sec_roll) == 2:
+        body = sec_roll[1].split("\n========", 1)[0]
+        for head, label in (("== 隨機中大型變局", "變局"), ("== 意外", "意外"), ("== Ida 暗中出手", "Ida 出手")):
+            part = body.split(head, 1)
+            if len(part) == 2:
+                lines = [x for x in part[1].split("\n")[1:] if x.strip()]
+                pick = next((x for x in lines if x.startswith(("抽到", "冷卻中", "結果"))), lines[0] if lines else "")
+                if pick:
+                    out.append("· %s：%s" % (label, gm.clip(pick, 70)))
+        mm = re.search(r"^收尾：(.*)$", body, re.M)
+        if mm:
+            out.append("· 收尾 " + gm.clip(mm.group(1), 80))
+    cast = {gm.canon_name(x.strip()) for x in (a.cast or "").split(",") if x.strip()}
+    if "Idalie" in cast or a.pov == "Idalie":
+        try:
+            import facets
+            p = facets.Pool(gm.read(facets.FILE)).get("Idalie")
+            for f in (p.facets if p else []):
+                if f.cls == "變" and not f.retired:
+                    out.append("· Ida 這學年 " + gm.clip(f.key + "｜" + f.desc, 110))
+        except Exception:
+            pass
+        for l in full_text.split("\n"):
+            if "日常缺點" in l and "★" in l:
+                out.append("· Ida" + gm.clip(l.strip(), 70))
+                break
+    hp = gm.path("_pending/.health")
+    if os.path.exists(hp):
+        out.append("· ★系統維護到期：" + gm.clip(open(hp, encoding="utf-8").read().strip().split("\n")[0], 80))
+    text = "\n".join(out) + "\n"
+    while len(text.encode("utf-8")) > RED_CARD_MAX and len(out) > 2:
+        out.pop(-1)
+        text = "\n".join(out) + "\n（紅線卡超過 1.5 KB，後面幾條見全文）\n"
+    return text
 
 
 def postwar_day(today, near):
@@ -389,6 +460,7 @@ def _run_brief(a, summary_lines):
     # 去重砍肥：## 梗暫停（已由 rhythm_check＋下方暫停提醒處理）與 ## 節奏（下方節奏提醒已附間隔重印）不重複傾倒
     body = re.sub(r"\n## 梗暫停\n.*?(?=\n## )", "\n", body, flags=re.S)
     body = re.sub(r"\n## 節奏[^\n]*\n.*?(?=\n## )", "\n", body, flags=re.S)
+    body = re.sub(r"\n## 階段外顯[^\n]*\n.*?(?=\n## )", "\n", body, flags=re.S)  # ★2026/12/07 移到頂端紅線卡
     if a.cast and not a.last:
         # --cast 模式把〈待選〉與〈等玩家決定〉非 @停 的長清單摺疊（--last 仍印全清單）
         body = re.sub(r"\n## 待選[^\n]*\n.*?(?=\n## )", "\n", body, flags=re.S)
@@ -542,8 +614,19 @@ def _run_brief(a, summary_lines):
         c["done_b"] = done_beats.get(c["id"], []) + ["%s(#%d 未存)" % (b, n) for (ci, b), n in pbeat.items() if ci == c["id"]]
 
     def block(c, full=True):
-        """子行：full＝全展開（拍、註、守、參）；只印標題時給拍數。"""
+        """子行：full＝全展開（拍、註、守、參）；只印標題時給拍數；
+        ★2026/12/07 Claude×agy：結束日還在兩週後的條目＝只印下一拍＋最近一條註＋守（另 N 拍用 cal.py show）。"""
         out = []
+        if full and c.get("span") and (c["span"][1] - today).days > 14 and (len(c["beats"]) > 1 or len(c["notes"]) > 1):
+            if c["beats"]:
+                out.append("    [%s] %s" % c["beats"][0])
+            if c["notes"]:
+                out.append("    [%s] %s" % c["notes"][-1])
+            out += ["    [守] %s" % t for t in c["guards"]]
+            more = len(c["beats"]) - 1 + max(0, len(c["notes"]) - 1) + len(c["sees"])
+            if more:
+                out.append("    （另 %d 條拍／註／參，兩週內到期才全展開；cal.py show %s）" % (more, c["id"]))
+            return out
         if not full:
             if c["beats"]:
                 out.append("    （還有 %d 拍；cal.py show %s）" % (len(c["beats"]), c["id"]))
@@ -1046,7 +1129,7 @@ def _run_brief(a, summary_lines):
     if a.sample != "none" and (a.sample != "auto" or cast):
         print_voice_sample(a.sample, cast, a.pov, cur_mode, has_mail=bool(mails))
     print("\n（查證：python -X utf8 -I doc/q.py 關鍵字 ／ L428 ／ 種433 ／ C045 ／ #498｜Idalie 側簡報加 --pov Idalie）")
-    if not a.no_rules:
+    if a.rules:  # ★2026/12/07 Claude×agy：hook 已注入、重開整檔讀 00_rules／style，每回不再重抄 2.3 KB
         print_core_rules()
     import secrets
     print("\n[BRIEF_END: %s]（讀到這行才算整檔讀完；已查必抄此碼）" % secrets.token_hex(2).upper())
@@ -1080,6 +1163,11 @@ def print_voice_sample(kind, cast, pov, cur_mode, has_mail=False):
     if not explicit and kind != "letter" and (has_mail or (cur_mode == "暑假" and ("Idalie" in set(cast) or pov == "Idalie"))):
         picks.append("letter")
     for k in picks:
+        if k == "school" and not explicit:
+            # ★2026/12/07 Claude×agy：重開時已整檔讀 style，每回重印範文一～五＋七（6 KB）＝雜訊 → 只留一行指路
+            sec("語感對照（style 範文一～五：人在做事、講自己的事，回話接內容不拆台｜範文七＝#716 鋪陳）")
+            print("（重開時已整檔讀過 style；這回要對照全文就加 --sample school）")
+            continue
         if k == "school":
             # 2026/12/03 玩家：對白彼此反駁、離範文越來越遠 → 學期預設改印 style 範文一～五（人在講自己的事、不互相拆台），不再印 #649 搶話群戲
             st = gm.read("style.md")
