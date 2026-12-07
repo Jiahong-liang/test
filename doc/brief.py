@@ -423,6 +423,11 @@ def red_card(a, full_text, summary_lines):
                 out.append("· 兩人衝突：上次 #%d %s／%s → 有吵就換收場，寫 conflict:" % hist[0])
         except Exception:
             pass
+    dd = gm.path("_discuss")
+    if os.path.isdir(dd):  # ★2026/12/07 玩家選 A：討論中只寫草稿，定了才一次落檔
+        drafts = sorted(f[:-3] for f in os.listdir(dd) if f.endswith(".md"))
+        if drafts:
+            out.append("· ★討論草稿還沒收口：%s（玩家說定了才落檔，落完刪草稿）" % "、".join(drafts)[:80])
     hp = gm.path("_pending/.health")
     if os.path.exists(hp):
         out.append("· ★系統維護到期：" + gm.clip(open(hp, encoding="utf-8").read().strip().split("\n")[0], 80))
@@ -434,7 +439,7 @@ def red_card(a, full_text, summary_lines):
             break
         out = [l for l in out if not l.startswith(pre)]
         text = "\n".join(out) + "\n（紅線卡滿了，部分見全文）\n"
-    keep = ("· ★停", "· ★喚回", "· 狀態", "========")
+    keep = ("· ★停", "· ★喚回", "· ★討論草稿", "· 狀態", "========")
     while len(text.encode("utf-8")) > RED_CARD_MAX and any(not l.startswith(keep) for l in out):
         k = max(i for i, l in enumerate(out) if not l.startswith(keep))  # 停／喚回永遠不砍
         out.pop(k)
@@ -698,6 +703,14 @@ def _run_brief(a, summary_lines):
                 print("    ★[玩家主權] 這條好像替 Ellery 寫死反應：「%s」→ 演時給玩家選（L1194）" % frag)
         except Exception:
             pass
+    soon = gm.seed_deadlines_soon(gm.read("12_seeds.md"), today, [c["id"] for c in near + month_wide + longrun])
+    if soon:  # ★2026/12/07 agy：以前種子要過期了 check 才 WARN＝太晚；期限 10 天內或綁的 C 已在近期 → 先印
+        print("— ★種子期限快到（10 天內，或綁的排程已在近期；演那場時一起帶）—")
+        for sid, dl, s in soon:
+            print("- 種%s〔期限：%s〕%s" % (sid, dl, s))
+    big = [c["id"] for c in near if c["kind"] == "硬" or len(c.get("beats", [])) >= 3]
+    if big:
+        print("（重頭戲演前跑 `python3 -X utf8 -I doc/cal.py pack %s`：把這場散在排程、設計、帳本、種子的東西組成一份）" % big[0])
     if longrun:
         print("— 進行中的長區間（只列還沒演的；★快到期＝兩週內結束）—")
         for c in sorted(longrun, key=lambda c: c["span"][1]):

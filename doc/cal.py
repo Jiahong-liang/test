@@ -76,9 +76,11 @@ def cmd_add(spec, beats=(), guards=(), refs=()):
     parts = [p.strip() for p in spec.split("|")]
     if len(parts) != 4 or not _when_ok(parts[0]) or parts[1] not in ("硬", "軟") or not parts[2]:
         raise SystemExit("格式：\"日期 | 硬／軟 | 內容 | 出處\"（剛好四欄，內容裡分段用全形｜；日期要看得懂：1995/9/1、1995/10 中、1996/8–9、1995/6 期末，或寫「待定」）")
+    import newid  # ★2026/12/07 多對話不撞號：先 pull＋保留＋push 拿到號碼，再讀檔
+    cid = newid.reserve("C", parts[2][:40]) if newid.can_reserve() else None
     t = _load()
     done_t = gm.read(CD) if gm.exists(CD) else ""
-    cid = gm.next_cal_id(t[CA], t[CF], done_t)
+    cid = cid or gm.next_cal_id(t[CA], t[CF], done_t)
     line = "- [%s] %s | %s | %s | %s" % (cid, parts[0], parts[1], parts[2], parts[3])
     blk = [line] + ["  [b%d] %s" % (k, _child_ok(b)) for k, b in enumerate(beats, 1)]
     blk += ["  [守] %s" % _child_ok(g) for g in guards] + ["  [參] %s" % _child_ok(r) for r in refs]
@@ -91,6 +93,70 @@ def cmd_add(spec, beats=(), guards=(), refs=()):
         print("★[玩家主權] 好像替 Ellery 寫死了反應：「%s」→ 改成「他怎麼做＝玩家演時選」＋2–3 個建議（L1194）" % frag)
     if len(parts[2]) > (150 if beats else 300):
         print("提醒：標題 %d 字。分得出拍子就用 --beat 拆；更長的細節放設計檔、用 --ref 指過去（00_rules）" % len(parts[2]))
+
+
+def pack_text(cid):
+    """★2026/12/07 演前組裝（agy 改良版：按需、不塞每回 brief）：這條排程整塊＋它每一行指到的 L／種／C／03 條目，
+    ＋反向：提到這條 C 的種子、長線、帳本列。演重頭戲前讀這一份，不用自己順著指向翻。"""
+    import gm as G
+    out = []
+    _, blk = G.cal_pop(G.read(CA) + "\n" + (G.read(CF) if G.exists(CF) else ""), cid)
+    if not blk:
+        _, blk = G.cal_pop(G.read(CD) if G.exists(CD) else "", cid)
+    if not blk:
+        raise SystemExit("找不到 " + cid)
+    whole = "\n".join(blk)
+    out.append("==== %s 本身 ====\n%s" % (cid, whole))
+    rows = G.ledger_rows()
+    lids = sorted(set(re.findall(r"(?<![\w])L(\d{3,4})(?!\d)", whole)), key=int)
+    if lids:
+        out.append("==== 指到的帳本列 ====")
+        for n in lids:
+            r = rows.get("L%s" % n) or rows.get("L%03d" % int(n))
+            if r:
+                out.append("- " + G.clip(r[1], 700))
+    seeds = G.read("12_seeds.md").split("\n") + (G.read("cold/seeds_done.md").split("\n") if G.exists("cold/seeds_done.md") else [])
+    sids = sorted(set(re.findall(r"種\s?(\d{2,4})", whole)), key=int)
+    back = [l for l in G.read("12_seeds.md").split("\n") if re.match(r"^\d+\. ", l) and re.search(r"(?<![\w])%s(?!\d)" % cid, l)]
+    if sids or back:
+        out.append("==== 種子（指到的＋提到這條的）====")
+        for s in sids:
+            out += ["- " + G.clip(l, 500) for l in seeds if l.startswith("%s. " % s)][:1]
+        out += ["- " + G.clip(l, 500) for l in back if not any(l.startswith("%s. " % s) for s in sids)]
+    for name in ("14_threads.md",):
+        hits = [l for l in G.read(name).split("\n") if re.search(r"(?<![\w])%s(?!\d)" % cid, l)]
+        if hits:
+            out.append("==== %s 提到這條 ====" % name)
+            out += ["- " + G.clip(l, 400) for l in hits]
+    led_back = [l for l in G.read("09_ledger.md").split("\n") if l.startswith("| L") and re.search(r"(?<![\w])%s(?!\d)" % cid, l)]
+    # 單一日期的排程：同一天的定案帳本列也帶進來（C 沒引用也算）；區間型不帶，免得半年長的區間把整學期倒出來
+    md = re.match(r"^- \[C\d+\] (?:(\d{4})/)?(\d{1,2})/(\d{1,2})(?:（.）)? \|", blk[0])
+    if md:
+        y = int(md.group(1)) if md.group(1) else G.near_date(int(md.group(2)), int(md.group(3))).year
+        day = "%04d-%02d-%02d" % (y, int(md.group(2)), int(md.group(3)))
+        led_back += [l for l in G.read("09_ledger.md").split("\n") if l.startswith("| L") and ("| %s |" % day) in l and l not in led_back]
+    led_back = [l for l in led_back if not any(("| L%s |" % n) in l for n in lids)]
+    if led_back:
+        out.append("==== 提到這條的其他帳本列（%d）====" % len(led_back))
+        out += ["- " + G.clip(l, 500) for l in led_back[-8:]]
+    secs = sorted(set(re.findall(r"03\s?六-(\d+)", whole)), key=int)
+    for s in secs:
+        for name in ("03_design.md", "cold/03_y6_postwar.md"):
+            t = G.read(name) if G.exists(name) else ""
+            m = re.search(r"(?m)^%s\. .*?(?=^\d+\. |\Z)" % s, t, re.S)
+            if m:
+                out.append("==== 03 六-%s（%s）====\n%s" % (s, name, m.group(0).strip()))
+                break
+    return "\n".join(out) + "\n"
+
+
+def cmd_pack(cid):
+    text = pack_text(cid)
+    path = gm.path("_pending/pack_%s.md" % cid)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    print("組裝好 %s：%.1f KB → %s（演前用 Read 整份讀完）" % (cid, len(text.encode("utf-8")) / 1024, path))
 
 
 def cmd_move(cid, when):
@@ -220,6 +286,8 @@ def main():
     p.add_argument("--ref", action="append", default=[])
     p = sub.add_parser("show")
     p.add_argument("cid")
+    p = sub.add_parser("pack")
+    p.add_argument("cid")
     p = sub.add_parser("beat-add")
     p.add_argument("cid")
     p.add_argument("text")
@@ -247,6 +315,8 @@ def main():
         cmd_add(a.spec, a.beat, a.guard, a.ref)
     elif a.cmd == "show":
         cmd_show(a.cid)
+    elif a.cmd == "pack":
+        cmd_pack(a.cid)
     elif a.cmd == "beat-add":
         cmd_beat_add(a.cid, a.text)
     elif a.cmd == "beat-drop":

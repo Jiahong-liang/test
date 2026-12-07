@@ -58,7 +58,7 @@
 | 冷檔（已演排程／種子／帳本／回饋／知情／一二年級整理） | `cold/`、`06_archive_y1/y2.md`、`08_recap_y1/y2.md` | 只用 `q.py` 查 |
 
 - **衝突優先序**：log 既成事實 ＞ `09_ledger` ＞ `10_calendar` ＞ `03_design` ＞ 其他。
-- **工具（`doc/`，執行 `python -X utf8 -I doc/<工具>`）**：`brief.py`、`q.py`、`check_draft.py`、`save.py`、`check_consistency.py`、`roll_round.py`、`fmt_docs.py`、`reaction_lint.py`（L1027 反應公式偵測）、`usage.py`（L1118 每回合用量）、`birthdays.py`（L1128 生日總表 → 10_calendar）、`cal.py`（排程規劃，2026/12/07）。
+- **工具（`doc/`，執行 `python -X utf8 -I doc/<工具>`）**：`brief.py`、`q.py`、`check_draft.py`、`save.py`、`check_consistency.py`、`roll_round.py`、`fmt_docs.py`、`reaction_lint.py`（L1027 反應公式偵測）、`usage.py`（L1118 每回合用量）、`birthdays.py`（L1128 生日總表 → 10_calendar）、`cal.py`（排程；演前 `pack C###`）、`newid.py`（取號）、`plan_audit.py`（開學前盤點）。
 - **換年級（L877）**：新建 `doc/05_log_y{N}.md` 即可，程式零修改；新增熱檔只登記在 `gm.HOT`，只查冷檔放 `cold/`。`_pending` 未存回合在各工具都當已發生（`save.py` 只認 log）。
 
 ## 重開程序（斷線、新對話、compact 後、換電腦）
@@ -101,10 +101,10 @@
 
 ## 討論劇情、排新東西
 
-1. 先用 `brief.py --date M/D --days N --no-roll` 看該時段排程；需要長線只查 `03_design` 對應條目。
+1. 先用 `brief.py --date M/D --days N --no-roll` 看該時段排程；長線只查設計檔對應條目。
 2. 排「揭露」「第一次」前先 `q.py 關鍵字 --log` 驗未演過與內心獨白。
-3. ★★**定案＝當場落檔（L534）**：玩家點頭當則即寫入正式檔（有日期進 `10_calendar` 帶情境＋核心句、理由進 `09_ledger`、無日期進 `12_seeds`、設定進 `02`/`03`）並當場 commit＋push，不等存檔。★**防撞號**（check_consistency 會擋重號）：開新號前 `git pull` 取最大號 +1；commit 前再 pull，被用掉就改號。回覆末行寫「已落檔：檔名 條目（C／L／種）｜commit」；與未存 delta 撞號時先搬出一起落檔。
-4. ★**改舊定案＝先全檔掃、再落檔（L876–L879）**：先用 `q.py 關鍵字 --hot --max 300`（含 `cold/postwar_agenda.md`）全掃舊寫法逐處改或註「★L### 改」，回覆列掃過的關鍵字。**長條目一個｜分段一行**（行首即｜、緊接上行不空行）；任何行不得破 2000 字（save.py／`fmt_docs.py` 會拆或提示 `tablecut:`；帳本列過長則精簡或另開新 L）。
+3. ★★**談完才落檔（L1196）**：同一題還在改 → 只寫 `doc/_discuss/題目.md`（只留最新版、會 push；正式檔不碰）。玩家說「定了」→ 先給三行（結論：帶日期／姓氏／編號，不寫「那場」｜寫進哪個家｜覆寫哪幾處舊文）→ 一次落檔：細節只在一個家、原地覆寫不留作廢註記；帳本 ≤300 字（結論＋理由＋落在哪），落地欄要有演前看得到的歸宿（C／14_threads／far_agenda／種，或「設定免排」）→ 刪草稿、commit＋push。開新號用 `newid.py L|C|種`（多對話不撞號）。回覆末行寫「已落檔：…｜commit」。
+4. ★**改舊定案先全檔掃（L876）**：`q.py 關鍵字 --hot --max 300` 掃舊寫法、逐處原地覆寫、回覆列關鍵字。長條目一個｜分段一行；任何行不破 2000 字（save.py／`fmt_docs.py` 會拆）。
 
 ---
 

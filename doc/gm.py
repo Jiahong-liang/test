@@ -11,7 +11,7 @@ WEEK = "一二三四五六日"
 # HOT＝還在改的檔（q.py 先搜、check_consistency 查帳本 ID 與超長行）。新增一個還在改的檔＝只加在這裡；
 # 沒登記的 .md 會被 check_consistency 抓出來（unregistered_docs）。
 HOT = ["04_state.md", "10_calendar.md", "11_now.md", "12_seeds.md", "09_ledger.md", "13_facets.md", "14_threads.md",
-       "02_registry.md", "01_world.md", "03_design.md", "cold/03_y6_postwar.md", "07_pools.md", "style.md", "00_rules.md",
+       "02_registry.md", "01_world.md", "03_design.md", "cold/03_y6_postwar.md", "_ids.md", "07_pools.md", "style.md", "00_rules.md",
        "cold/postwar_agenda.md", "cold/postwar_threads.md", "cold/postwar_letters.md",
        "cold/calendar_future.md"]  # ★L876：戰後議程討論時常改，q.py 熱檔一起搜｜★L1062：線索總表每條 L 都改、信件定稿要搜得到
 
@@ -897,6 +897,31 @@ def cold_governance_issues(state_text, names, hot, cold_text=None, valid_ref=Non
                         out.append(("ERROR", "cold/%s〈%s〉標了已喚回，要附回合／L／C 編號（落地在哪）" % (n, h)))
                 elif (n, h) not in anchored:
                     out.append(("ERROR", "cold/%s〈%s〉沒有 04 的 @停／@喚回 指向它" % (n, h)))
+    return out
+
+
+# ---------- ★2026/12/07（玩家「劇情資訊散成一片、沒被安排進去」；Claude×agy）----------
+LEDGER_SLIM_FROM = 1196  # 這號起的新帳本列：只寫結論＋理由＋落在哪（≤300 字），一定要有演前看得到的歸宿
+LEDGER_HOME_RE = re.compile(r"C\d{3,}|14_threads|far_agenda|@停|@喚回|種\d+|免排")
+
+
+def seed_deadlines_soon(seeds_text, today, near_cids, days=10):
+    """種子期限在 days 天內、或期限綁的 C 已經在近期排程 → [(種號, 期限, 一句)]。"""
+    out = []
+    for line in seeds_text.split("\n"):
+        m = re.match(r"^(\d+)\. (.*)$", line)
+        dl = re.search(r"〔期限：([^〕]+)〕", line)
+        if not (m and dl):
+            continue
+        hit = bool(set(re.findall(r"C\d{3,}", dl.group(1))) & set(near_cids))
+        for tok in re.split(r"[、／，,]", dl.group(1)):
+            tok = tok.strip()
+            if not hit and re.match(r"^(?:\d{4}/)?\d{1,2}/\d{1,2}", tok):
+                span = parse_when(tok)
+                if span and today and 0 <= (span[1] - today).days <= days:
+                    hit = True
+        if hit:
+            out.append((m.group(1), dl.group(1), clip(re.sub(r"[★【】]|新｜#\d+", "", m.group(2)), 60)))
     return out
 
 

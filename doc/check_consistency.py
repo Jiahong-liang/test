@@ -605,12 +605,81 @@ def main():
     check_facets_file()
     check_tools_sync()
     check_recall()
+    check_reserved_ids()
+    check_plot_links()
     for w in WARN:
         print("WARN ", w)
     for e in ERR:
         print("ERROR", e)
     print(f"\n最大回合 #{LAST_TURN}｜最後已演日期 {LAST_PLAYED}｜ERROR {len(ERR)}｜WARN {len(WARN)}")
     return 1 if ERR else 0
+
+
+# ---------- ★2026/12/07（玩家「劇情資訊散成一片」；Claude×agy）低誤報的三條 ----------
+def plot_link_issues(texts, cal_all, cal_done_only, ledger_lines):
+    """①指到不存在的排程編號 ②14_threads「下一拍」指到已演完的 C ③L1196 起新帳本列：太長 WARN、沒有演前看得到的歸宿 ERROR。"""
+    out = []
+    for name, t in texts.items():
+        bad = sorted({c for c in re.findall(r"(?<![\w])(C\d{3,4})(?!\d)", t) if c not in cal_all})
+        if bad:
+            out.append(("WARN", "%s 指到不存在的排程：%s（拆走了？改指新的編號）" % (name, "、".join(bad[:8]))))
+    for i, line in enumerate(texts.get("14_threads.md", "").split("\n"), 1):
+        m = re.search(r"下一拍[：:](.*)$", line)
+        if m:
+            gone = sorted({c for c in re.findall(r"C\d{3,4}", m.group(1)) if c in cal_done_only})
+            if gone and not re.search(r"已演", m.group(1)):
+                out.append(("WARN", "14_threads:%d 下一拍還寫著已演完的 %s → 更新下一拍" % (i, "、".join(gone))))
+    for line in ledger_lines:
+        m = re.match(r"^\| L(\d+) \|", line)
+        if not m or int(m.group(1)) < gm.LEDGER_SLIM_FROM:
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 7:
+            if len(cells[1]) > 300:
+                out.append(("WARN", "L%s 帳本列 %d 字（>300）：帳本只寫結論＋理由＋落在哪，細節回唯一的家（設計檔／排程）" % (m.group(1), len(cells[1]))))
+            if not gm.LEDGER_HOME_RE.search(cells[6] + cells[1]):
+                out.append(("ERROR", "L%s 沒有演前看得到的歸宿：落地欄要寫 C###／14_threads／far_agenda／種###，或「設定免排」" % m.group(1)))
+    return out
+
+
+def check_plot_links():
+    cal_texts = {n: "\n".join(read(n)) for n in ("10_calendar.md", gm.CAL_FUTURE, gm.CAL_DONE) if os.path.exists(os.path.join(DOC, n))}
+    cal_all = set(re.findall(r"\[(C\d+)[\].]", "\n".join(cal_texts.values())))
+    live = set(re.findall(r"\[(C\d+)[\].]", cal_texts.get("10_calendar.md", "") + cal_texts.get(gm.CAL_FUTURE, "")))
+    done_only = cal_all - live
+    names = ["14_threads.md", "12_seeds.md", "11_now.md", "04_state.md", "03_design.md", "cold/03_y6_postwar.md", "cold/far_agenda.md",
+             "10_calendar.md", gm.CAL_FUTURE, "13_facets.md"]
+    texts = {n: "\n".join(read(n)) for n in names if os.path.exists(os.path.join(DOC, n))}
+    for level, msg in plot_link_issues(texts, cal_all, done_only, read("09_ledger.md")):
+        (err if level == "ERROR" else warn)(msg)
+
+
+# ---------- ★2026/12/07（玩家：有可能會開多對話）newid.py 保留表 ----------
+def reserved_issues(ids_text, used_text, now):
+    """保留表撞號＝ERROR；保留超過兩天、號碼在檔裡找不到＝WARN（保留了沒用）。"""
+    out, seen = [], {}
+    for line in ids_text.split("\n"):
+        m = re.match(r"^- ((?:L|C|種)\d+)｜(\d{4}-\d{2}-\d{2}) \d{2}:\d{2}｜", line)
+        if not m:
+            continue
+        nid, day = m.group(1), dt.date.fromisoformat(m.group(2))
+        if nid in seen:
+            out.append(("ERROR", "_ids.md 同一個號碼保留了兩次：%s（兩個對話撞號 → 後一個改號）" % nid))
+        seen[nid] = day
+        pat = r"\[%s\]" % nid if nid.startswith("C") else (r"^%s\. " % nid[1:] if nid.startswith("種") else r"\| %s \|" % nid)
+        if (now - day).days > 2 and not re.search(pat, used_text, re.M):
+            out.append(("WARN", "_ids.md 保留的 %s（%s）兩天了還沒用 → 用掉或刪那行" % (nid, day)))
+    return out
+
+
+def check_reserved_ids():
+    if not os.path.exists(os.path.join(DOC, "_ids.md")):
+        return
+    used = "\n".join("\n".join(read(n)) for n in ("09_ledger.md", "cold/09_ledger_done.md", "10_calendar.md", gm.CAL_FUTURE,
+                                                  gm.CAL_DONE, "12_seeds.md", "cold/seeds_done.md")
+                     if os.path.exists(os.path.join(DOC, n)))
+    for level, msg in reserved_issues("\n".join(read("_ids.md")), used, dt.date.today()):
+        (err if level == "ERROR" else warn)(msg)
 
 
 # ---------- ★2026/12/07（玩家：搬遠期檔案以後會記得搬回來）錨點到期＋整個 cold/ 零孤兒 ----------

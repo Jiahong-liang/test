@@ -84,6 +84,12 @@ def report():
                 yellow.append("Idalie 日常缺點（暗池）%s → 氣氛合時從當下帶一條" % ("一次都沒用過" if not used else "已 %d 回沒用" % (last - max(used))))
     except Exception:
         pass
+    dd = gm.path("_discuss")  # ★L1196：討論草稿放太久沒收口＝資訊又要散了
+    if os.path.isdir(dd):
+        import time
+        old = [f[:-3] for f in os.listdir(dd) if f.endswith(".md") and time.time() - os.path.getmtime(os.path.join(dd, f)) > 3 * 86400]
+        if old:
+            yellow.append("討論草稿 %s 三天沒動、還沒收口 → 跟玩家確認定了沒，定了就落檔刪草稿" % "、".join(old))
     bp = gm.path("_pending/brief.md")
     if os.path.exists(bp) and os.path.getsize(bp) > BRIEF_MAX:
         yellow.append("上一份 brief %.0f KB（>%d KB）→ 看哪段又長胖" % (os.path.getsize(bp) / 1024, BRIEF_MAX // 1024))

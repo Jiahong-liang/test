@@ -628,7 +628,8 @@ def main():
             raise SystemExit("種子 %s 不在 12_seeds（可能早就收了）" % c)
     closed_lines = [l for l in sd if re.match(r"^(\d+)\. ", l) and re.match(r"^(\d+)", l).group(1) in close]
     sd = [l for l in sd if l not in closed_lines]
-    sn = max(allnum + [0]) + 1
+    import newid  # ★2026/12/07 別的對話保留過的號碼也要跳過
+    sn = max(allnum + [n for _, n, _ in newid.reserved("種")] + [0]) + 1
     new_seeds = []
     for tag, n, s in D("seeds"):
         if not re.search(r"〔期限：[^〕]+〕", s):
@@ -650,7 +651,7 @@ def main():
     # ---------- 09_ledger ----------
     led = fs.get("09_ledger.md").split("\n")
     rows = gm.ledger_rows()
-    ln = max(int(k[1:]) for k in rows) + 1
+    ln = max([int(k[1:]) for k in rows] + [n for _, n, _ in newid.reserved("L")]) + 1
     new_rows = []
     for tag, n, item in D("ledger"):
         p = [x.strip() for x in item.split("|")]

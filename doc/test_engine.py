@@ -34,6 +34,7 @@ sys.path.insert(0, HERE)
 import brief  # noqa: E402
 import check_draft  # noqa: E402
 import check_facts  # noqa: E402
+os.environ["HOGWARTS_NO_RESERVE"] = "1"  # newid.py：測試不推 git
 import gm  # noqa: E402
 import rhythm_check  # noqa: E402
 
@@ -1954,6 +1955,35 @@ def test_30_recall():
           "紅線卡塞滿時 @停、@喚回 仍在、總長 ≤1.5 KB", card)
 
 
+def test_31_plot_not_scattered():
+    print("\n=== 31. 劇情不散（L1196；Claude×agy）===")
+    import datetime as _dt
+    import newid as NI
+    import check_consistency as CC
+    import plan_audit as PA
+    sys.path.insert(0, HERE)
+    import cal as CAL
+    check(re.match(r"^L\d+$", NI.next_number("L")) and re.match(r"^C\d+$", NI.next_number("C")) and re.match(r"^種\d+$", NI.next_number("種")),
+          "newid：三種號碼都算得出來（測試環境不推 git）")
+    rs = CC.reserved_issues("- L900｜2026-12-01 10:00｜a\n- L900｜2026-12-01 11:00｜b\n- C999｜2026-12-01 10:00｜c\n", "| L900 |", _dt.date(2026, 12, 7))
+    check(any(l == "ERROR" and "兩次" in m for l, m in rs) and any(l == "WARN" and "C999" in m for l, m in rs), "保留表撞號 ERROR、保留了沒用 WARN", str(rs))
+    texts = {"14_threads.md": "@線 x｜下一拍：10/3 小吵（C937）→ C954\n", "12_seeds.md": "5. 見 C123 〔期限：長線〕\n"}
+    ll = ["| L1196 | " + "長" * 310 + " | — | — | 定案 | x | 03 |", "| L1197 | 短 | — | — | 定案 | x | C232 |", "| L1100 | 舊列不管 | — | — | 定案 | x | 03 |"]
+    pi = CC.plot_link_issues(texts, {"C937", "C954"}, {"C937"}, ll)
+    msgs = " ".join(m for _, m in pi)
+    check("C123" in msgs and "下一拍還寫著已演完的 C937" in msgs, "死連結＋長線下一拍指到已演完的 C → WARN", msgs)
+    check("L1196 帳本列" in msgs and any(l == "ERROR" and "L1196 沒有演前看得到的歸宿" in m for l, m in pi)
+          and "L1197" not in msgs and "L1100" not in msgs, "新帳本列：太長 WARN、沒歸宿 ERROR；有 C 放行；舊列不管", msgs)
+    soon = gm.seed_deadlines_soon("911. Roz 手作〔期限：12/25〕\n924. 試聽帶〔期限：寒假〕\n5. 綁排程〔期限：C228〕\n", _dt.date(1993, 12, 18), ["C228"])
+    check([s for s, _, _ in soon] == ["911", "5"], "種子期限 10 天內、或綁的 C 在近期 → 先提醒", str(soon))
+    pk = CAL.pack_text("C232")
+    check(all(x in pk for x in ("L293", "L302", "L311", "L327", "03 六-67")), "pack C232：同一天的定案帳本列＋指到的 03 條目都組進來")
+    au = PA.audit(1993, "| L9001 | 定了的事 | 1994-02-01 | 週二 | 定案 | x | 03 |\n| L9002 | 三年級要做的事 | — | — | 定案 | x | 03 |\n| L9003 | 有排 | 1994-02-01 | 週二 | 定案 | x | 03 |\n| L9004 | 規則 | 1994-02-01 | 週二 | 定案 | x | 設定免排 |",
+                  "- [C001] 1994/2/1 | 軟 | x | L9003", "77. 寒假的事〔期限：1994/1/5〕\n")
+    check([x[0] for x in au["dated"]] == ["L9001"] and [x[0] for x in au["undated"]] == ["L9002"] and [x[0] for x in au["seeds"]] == ["77"],
+          "開學前盤點：沒歸宿的定案、提到該學年的無日期定案、該學年期限的種子都列；有排的、免排的不列", str(au))
+
+
 def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
@@ -1984,6 +2014,7 @@ def _run_all():
     test_28_conflict_and_ellery()
     test_29_yicha_compact()
     test_30_recall()
+    test_31_plot_not_scattered()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 
