@@ -554,6 +554,20 @@ def health_report(round_texts, min_n=4, share=0.3):
     return out, new
 
 
+SOFT_CATS = {"點頭", "笑一下"}  # ★2026/12/07 Claude×agy：誤報最多（同一個笑、咒語造成的笑），存檔只提示不擋；check_draft 照列
+
+
+def _sentence_groups(body, cat):
+    """這一場裡某一類標記分成幾句：兩次之間沒有句號、問號、驚嘆號、換行＝同一句（同一件事），只算一次。"""
+    pat = re.compile(MARKERS[cat])
+    groups, last_end = 0, None
+    for m in pat.finditer(body):
+        if last_end is None or re.search(r"[。！？\n]", body[last_end:m.start()]):
+            groups += 1
+        last_end = m.end()
+    return groups
+
+
 def save_gate(text):
     """save.py 存檔守門（甲）：「反應：」行有錯（核心的人缺行、少欄位、類型重複或不在表）一律不准存；
     同場同人同類標記 ≥2 也不准存，除非「已查」寫「反應略過：名字「類別」：為什麼這次是對的」。"""
@@ -565,8 +579,11 @@ def save_gate(text):
     skips = {(canon(m.group(1).strip()), m.group(2).strip())  # 名字照 canon（寫 Julian、Ida 也對得上 爸、Idalie）
              for m in re.finditer(r"(?m)^\s*[-*•]?\s*反應略過[：:]\s*([^「\n]+?)\s*「([^」\n]+)」", blk)}
     for sc in _scenes(text):
-        for w, k, n, _ in repeats(scan(prep(sc["body"]), _scene_pov(sc), prepped=True)):
-            if (w, k) not in skips:
+        for w, k, n, sn in repeats(scan(prep(sc["body"]), _scene_pov(sc), prepped=True)):
+            if k in SOFT_CATS:
+                continue
+            n = min(n, _sentence_groups(prep(sc["body"]), k))
+            if n >= 2 and (w, k) not in skips:
                 errs.append(f"[反應模式] 同一場 {w}「{k}」×{n}：改成別類，或「已查」寫「反應略過：{w}「{k}」：為什麼這次是對的」")
     return errs
 

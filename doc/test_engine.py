@@ -1796,6 +1796,20 @@ def test_24_tools_sync():
     check(any(l == "WARN" and "lonely.py" in m for l, m in iss) and "gm.py" not in msgs, "沒登記的工具 → WARN；被 import 的內部模組不報")
 
 
+def test_25_reaction_gate_fp():
+    print("\n=== 25. 反應守門誤報（Claude×agy 2026/12/07）===")
+    import reaction_lint as RL
+    base = "### #999 ｜ 9/3（五）晚上・廚房\n\n%s\n\n▶待選（#999 結尾）：\n1. a\n\n已查：\n- 反應：Roz｜剛遇到 x／手上 y／想要 z｜直接答→反問\n"
+    e = RL.save_gate(base % "Roz 點點頭，去開水龍頭。我說八點。Roz 又點了點頭。")
+    check(not any("點頭" in x for x in e), "點頭兩次 → 存檔不擋（只提示）", str(e))
+    e = RL.save_gate(base % "Roz 把杯子放下，停了一下。「你明天幾點走？」我說八點。Roz 又愣了一下，才去開水龍頭。")
+    check(any("停頓" in x for x in e), "停頓兩次（不同句）→ 照擋", str(e))
+    check(RL._sentence_groups("Roz 停了一下，又愣了一下才去開水。", "停頓") == 1, "同一句兩個停頓 → 算一次")
+    check(RL._sentence_groups("Roz 停了一下。我說八點。Roz 又愣了一下。", "停頓") == 2, "不同句 → 算兩次")
+    e = RL.save_gate(base % "Roz 停了一下，又愣了一下，才去開水龍頭。我說八點。")
+    check(not any("停頓" in x for x in e), "同一句裡兩個停頓 → 存檔不擋", str(e))
+
+
 def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
@@ -1820,6 +1834,7 @@ def _run_all():
     test_21_agy_beats_review()
     test_23_ida_last()
     test_24_tools_sync()
+    test_25_reaction_gate_fp()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 
