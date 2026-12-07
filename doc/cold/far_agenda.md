@@ -8,6 +8,11 @@
 - 代理行人事（L1178）：巴黎老組長姓氏、總部搬遷兩處、在學提到時機
 - Tracey 1994/9 密室真相（L628）：講之前要不要先跟 Ellery 講、Daphne 在不在場
 
+## 六年級開學前定
+> 錨點：04 `@停 1996/6/20`
+- 整檔讀 cold/03_y6_postwar.md 的六年級部分（Tonks、雙面鏡、六年級兩場驗收 L1192、1997 夏），跟玩家排六年級（〈每學年開學前必排清單〉逐項打勾）
+- todo_resume 的六年級待辦（選課信、6/17 第 5 題、六年級音樂線）有沒有做完
+
 ## 五年級開演前定
 > 錨點：04 `@停 1995/6/20`（gm.psych_axis_issues 也守這條）
 - 開演前整檔讀：cold/ida_y5_psych.md（掛〈常駐限制〉至 1996/5/20，L1160）、cold/y5_final.md（五年級劇情唯一來源；discuss_y5、y5_overview 已取代）、cold/y5_pools.md（併進池子）、cold/y5_audit_todo.md（待答題與修補清單）
@@ -17,9 +22,9 @@
 ## 大戰夜與戰後開演前
 > 錨點：04 `@停 1998/5/2`
 - 停下提醒玩家（L926）
-- 開演前整檔讀：cold/postwar_agenda.md（頂端〈開演規則〉＋議程）、cold/postwar_threads.md、cold/postwar_letters.md、cold/postwar_a6_newyear.md、cold/discuss_music_postwar.md；cold/ida_y5_psych.md〈第五部〉
+- 開演前整檔讀：cold/03_y6_postwar.md（七年級與戰後部分）、cold/postwar_agenda.md（頂端〈開演規則〉＋議程）、cold/postwar_threads.md、cold/postwar_letters.md、cold/postwar_a6_newyear.md、cold/discuss_music_postwar.md；cold/ida_y5_psych.md〈第五部〉
 - 代理行西區人事（L1178）；討論 Ida 法國熟人＋新角色
-- 先拆 03 六-10（L1020）；確認 @模式 戰後與工具（場景域、戰後人名、星期檢查，L1062）
+- 03 六-10 已於 2026/12/07 拆到 cold/03_y6_postwar.md（L1020 這項完成）；確認 @模式 戰後與工具（場景域、戰後人名、星期檢查，L1062）
 - 戰後議程接續點：魔法部銷案 → 回家之後（見報、記憶細節、怎麼見面、A5；再回頭補 A1 剩餘 ⑧-1／⑥／⑤／④）→ C、B（細節見 postwar_agenda）
 
 ## 每學年開學前必排清單

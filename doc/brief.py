@@ -450,7 +450,7 @@ def postwar_day(today, near):
         return
     days = [today, today + dt.timedelta(days=1)]
     hits = []
-    for name in ("03_design.md", "cold/postwar_threads.md"):
+    for name in ("03_design.md", "cold/03_y6_postwar.md", "cold/postwar_threads.md"):
         if not gm.exists(name):
             continue
         for ln, line in enumerate(gm.read(name).split("\n"), 1):
