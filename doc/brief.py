@@ -102,7 +102,23 @@ def news_item_window(kind, tag, sy, sm, ey=None):
         if kind == "時效":
             ds = re.findall(r"(?:(\d{4})/)?(\d{1,2})/(\d{1,2})", tag)
             if not ds:
-                return None
+                # ★L1187〔時效｜11 月上旬〕〔11 月中下〕〔11 月初／底〕〔10 月下旬–11 月上旬〕〔11 月上–中旬〕：
+                #   上／初＝1–10、中＝11–20、下／底＝21–月底；取第一段的頭、最後一段的尾（月份沒寫就沿用前一段）
+                toks = re.findall(r"(?:(?:(\d{4})/)?(\d{1,2})\s*月\s*)?([上中下初底])", tag)
+                if not toks or not toks[0][1]:
+                    return None
+                parts, y_, m_ = [], None, None
+                for ty, tm, tx in toks:
+                    if tm:
+                        m_ = int(tm)
+                        y_ = yr(m_, ty)
+                        if parts and not ty and (y_, m_) < parts[-1][:2]:  # 12 月下旬–1 月上旬＝跨年
+                            y_ += 1
+                    parts.append((y_, m_, {"初": "上", "底": "下"}.get(tx, tx)))
+                (y0, m0, x0), (y1, m1, x1) = parts[0], parts[-1]
+                lo = {"上": 1, "中": 11, "下": 21}[x0]
+                hi = {"上": 10, "中": 20, "下": _calendar.monthrange(y1, m1)[1]}[x1]
+                return dt.date(y0, m0, lo), dt.date(y1, m1, hi)
             y0, mo0, d0 = ds[0]
             a = dt.date(yr(int(mo0), y0), int(mo0), int(d0))
             if len(ds) == 1:
@@ -147,6 +163,20 @@ def news_items(sec10):
         w = news_item_window(mi.group(2), mi.group(3), rng[0], rng[1], rng[2])
         if w:
             yield mi.group(1), mi.group(2), w[0], w[1], side, "☑" in line, line
+
+
+def news_due(sec10, today, n=1):
+    """★L1187：日期到了的時事（起日前 3 天～迄日、還沒用）。
+    〔時效〕全列、不截斷（過了就沒了）；〔一季〕（跨度 ≤3 個月）隨機抽 n 條（★agy L1187 審：固定排序會每回同一組、餓死隨機補位）。"""
+    hot, season = [], []
+    for no, kind, a, b, side, done, l in news_items(sec10):
+        if done or not (a - dt.timedelta(days=3) <= today <= b):
+            continue
+        if kind == "時效":
+            hot.append((b, "【日期到了】" + l.strip()))
+        elif kind == "一季" and (b.year - a.year) * 12 + (b.month - a.month) <= 2:
+            season.append("【這季】" + l.strip())
+    return [l for _, l in sorted(hot)] + random.sample(season, min(n, len(season)))
 
 
 def news_stock(sec10, today, days=30):
@@ -481,9 +511,11 @@ def _run_brief(a, summary_lines):
     for n in sorted(pdelta):
         key = None
         for line in pdelta[n].split("\n"):
+            if line.lstrip().startswith("#"):  # ★agy L1186 審：delta_stub 的提示註解不算
+                continue
             m = re.match(r"^([a-z_]+[+\-]?):\s*(.*)$", line)
             if m:
-                key, rest = m.group(1), m.group(2)
+                key, rest = m.group(1), re.sub(r"^\s*-\s+", "", m.group(2))
             elif key and line.strip():
                 rest = re.sub(r"^\s*-\s+", "", line)
             else:
@@ -546,7 +578,7 @@ def _run_brief(a, summary_lines):
         s = c["span"][0]
         w = "（%s）" % gm.wd(s) if re.match(r"^(\d{4}/)?\d{1,2}/\d{1,2}$", c["when"]) else ""
         print("- [%s]%s %s%s | %s | %s | %s" % (c["id"], "〔待搬回〕" if c.get("source") == "future" else "", c["when"], w, c["kind"], c["text"], c["refs"]))
-        if c["children"] or c["notes"]:
+        if c["children"] or c["notes"] or c["done_b"]:
             print("\n".join(block(c)))
     if longrun:
         print("— 進行中的長區間（只列還沒演的；★快到期＝兩週內結束）—")
@@ -560,7 +592,7 @@ def _run_brief(a, summary_lines):
         print("— 這個月哪天都可以 —")
         for c in month_wide:
             print("- [%s] %s | %s | %s | %s" % (c["id"], c["when"], c["kind"], c["text"], c["refs"]))
-            if c["children"] or c["notes"]:
+            if c["children"] or c["notes"] or c["done_b"]:
                 print("\n".join(block(c)))
     if overdue:
         print("— ★過了日期還沒演（軟的可以漂，★不能輕易不演、過期要補，drop 先問玩家；存檔時處理：done／move／drop）—")
@@ -630,6 +662,12 @@ def _run_brief(a, summary_lines):
                         lastval[k2.strip()] = ("#%d %s（未存）" % (n, note.strip())).strip()
             else:
                 lastval["意外" if m.group(1) == "accident" else "Ida出手"] = "#%d %s（未存）" % (n, gm.clip(m.group(2), 40))
+    # ★agy L1187 審：到期〔時效〕過了就沒了，不等「時事」間隔到了才印；寫「回收 C」的一定要用
+    due_hot = [pn for pn in (news_due(sec10, today, n=0) if today else [])]
+    if due_hot:
+        print("時事日期到了（過了就沒了；這幾天找空檔帶一句，寫「回收 C」的一定要用）：")
+        for pn in due_hot:
+            print("  · " + gm.clip(pn, 140 if "回收 C" in pn else 95))
     for key, val in lastval.items():
         m = re.search(r"#(\d+)", val)
         gap = last - int(m.group(1)) if m else None
@@ -658,7 +696,11 @@ def _run_brief(a, summary_lines):
             soc_sec = section_of(pools_t, "十之四、純血名門・社交版")
             soc_cands = [l.strip() for l in soc_sec.split("\n")
                          if l.startswith("|") and any(k in l for k in soc_keys) and "☑" not in l]
-            picks_n = random.sample(news_cands, min(2, len(news_cands))) if news_cands else []
+            # ★L1187：日期到了的〔時效〕／〔一季〕優先（取代 10_calendar 的時事排班表 C952）；不夠兩條再隨機補
+            picks_n = [pn for pn in (news_due(sec10, today) if today else []) if not pn.startswith("【日期到了】")]
+            rest = [l for l in news_cands if not any(l in p for p in picks_n)]
+            if len(picks_n) < 2 and rest:
+                picks_n += random.sample(rest, min(2 - len(picks_n), len(rest)))
             picks_s = random.sample(soc_cands, min(1, len(soc_cands))) if soc_cands else []
             if picks_n or picks_s:
                 print("  【隨機時事／社交參考（不硬塞，亦可現場自由發想）】")

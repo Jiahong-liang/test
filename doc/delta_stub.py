@@ -6,6 +6,7 @@
   → 寫 _pending/N.delta.md（已存在就不覆蓋，改寫 N.delta.stub.md）＋在終端印「已查」骨架（貼到草稿最後）。
 骨架裡要人判斷的地方都標 TODO；save.py 看到 TODO 不准存。
 """
+import glob
 import os
 import re
 import sys
@@ -109,10 +110,18 @@ def main():
                 + "  TODO（照實際用的改）"]
     # ★L1186：這回 brief 列到的排程還剩哪幾拍 → 註解提示（# 開頭 save.py 不讀）；演到就寫 beat:／cal_note:／done:
     shown = set(re.findall(r"^- \[(C\d+)\]", brief, re.M))
-    for c in gm.calendar():
-        if c["id"] in shown and c["beats"]:
+    # ★agy L1186 審：前面還沒存的回合已經 beat: 掉的拍子不再列（照填會「出現兩次」）；未來檔〔待搬回〕的也算
+    used = set()
+    for f in glob.glob(os.path.join(gm.DOC, gm.PENDING, "*.delta.md")):
+        if os.path.basename(f).split(".")[0] == str(n):
+            continue
+        for mb in re.finditer(r"^(?:beat:\s*)?-?\s*(C\d+)[\s.]+(b\d+)\s*\|", open(f, encoding="utf-8").read(), re.M):
+            used.add((mb.group(1), mb.group(2)))
+    for c in gm.calendar(include_future=True):
+        left = [b for b, _ in c["beats"] if (c["id"], b) not in used]
+        if c["id"] in shown and left:
             out.append("# 排程 %s 還剩：%s → 演完一拍 beat: - %s %s | 摘要；演一半 cal_note: - %s | 進度"
-                       % (c["id"], "、".join(b for b, _ in c["beats"]), c["id"], c["beats"][0][0], c["id"]))
+                       % (c["id"], "、".join(left), c["id"], left[0], c["id"]))
     out += ["shape: 收尾=TODO, 出場=TODO" + (", 意外=TODO" if acc and "無意外" not in acc.group(1) else ""),
             "audit:", "- 種子：TODO（新承諾／人情／謠言／換手物件；沒有寫「不記，因為…」）", "- 手改：無"]
     dest = gm.PENDING + "/%d.delta.md" % n

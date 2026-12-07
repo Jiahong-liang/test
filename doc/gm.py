@@ -528,6 +528,8 @@ def cal_next_bid(cid, *texts):
 
 def cal_pop_beat(text, cid, bid):
     """拿掉某條排程底下的一拍。回 (新文字, 那一拍的內文, 這條剩幾拍)；找不到回 None。"""
+    if not re.fullmatch(r"b\d+", bid or ""):  # ★agy L1186 審：只拿拍子，[守]／[參]／[註] 不准從這裡刪
+        return None
     lines = text.split("\n")
     i = next((k for k, l in enumerate(lines) if l.startswith("- [%s]" % cid)), None)
     if i is None:
@@ -597,7 +599,7 @@ def _cal_blocks(lines):
 
 def cal_layout(text, by_year=False):
     """排版：第一條 C 以前（說明、課表、@行、第一個小節標題）原樣保留；條目照起始日排（同日照原本順序）；
-    日期看不懂的放最後〈待定〉。by_year＝未來檔，依學年自動加「## YYYY–YYYY 學年」標題。"""
+    日期看不懂的放最後〈待定〉。by_year＝未來檔，依學年自動加「## YYYY–YYYY 學年」標題（1998/9 起寫「戰後」，L1187）。"""
     lines = text.rstrip("\n").split("\n")
     first = next((i for i, l in enumerate(lines) if re.match(r"^- \[C\d+\]", l)), None)
     if first is None:
@@ -627,7 +629,9 @@ def cal_layout(text, by_year=False):
             if sy != cur_year:
                 if cur_year is not None:
                     out.append("")
-                out += ["## %d–%d 學年" % (sy, sy + 1), ""]
+                # ★L1187：七年級（FIRST_YEAR+6 那學年）以後沒有學年了 → 「戰後」
+                lab = "學年" if sy < FIRST_YEAR + 7 else "戰後（9 月起算）"
+                out += ["## %d–%d %s" % (sy, sy + 1, lab), ""]
                 cur_year = sy
         out += ([l] if l else []) + extra
     if undated:
@@ -659,7 +663,7 @@ def cal_pop(text, cid):
     if i is None:
         return text, []
     j = i + 1
-    while j < len(lines) and lines[j].strip() and not lines[j].startswith("## ") and not re.match(r"^- \[C\d+\]", lines[j]):
+    while j < len(lines) and lines[j].strip() and not lines[j].startswith("## ") and not re.match(r"^- \[C\d+[\].]", lines[j]):
         j += 1
     return "\n".join(lines[:i] + lines[j:]), lines[i:j]
 

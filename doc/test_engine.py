@@ -1341,7 +1341,7 @@ def test_18_calendar_split():
           and o.index("[C3]") < o.index(gm.CAL_UNDATED) < o.index("[C2]") and "## 之後" not in o,
           "cal_layout：開頭保留、照日期排、附註行跟著走、看不懂的進〈待定〉", o)
     fu = gm.cal_layout(gm.FUTURE_HEAD + "\n- [C9] 1999/7/1 | 硬 | z | r\n- [C8] 1995/1/1 | 軟 | y | r\n", by_year=True)
-    check("## 1994–1995 學年" in fu and fu.index("[C8]") < fu.index("## 1998–1999 學年") < fu.index("[C9]"), "未來檔依學年自動分節", fu)
+    check("## 1994–1995 學年" in fu and fu.index("[C8]") < fu.index("## 1998–1999 戰後") < fu.index("[C9]"), "未來檔依學年自動分節", fu)
     a2, f2, mv = gm.cal_promote("# A\n\n- [C1] 1993/11/1 | 軟 | a | r\n", fu, D(1994, 8, 1))
     check(mv == [] and a2.count("[C") == 1, "promote：都還在範圍外＝不搬")
     a2, f2, mv = gm.cal_promote("# A\n\n- [C1] 1993/11/1 | 軟 | a | r\n", fu, D(1994, 8, 1), until=D(1995, 8, 31))
@@ -1566,6 +1566,164 @@ def test_19_calendar_beats():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_20_calendar_tighten():
+    """★L1187 排程第 2～5 步：時事〔時效｜11 月上旬〕、日期到了優先抽（取代 C952）、出處欄 ★＝ERROR、標題／拍子長度 WARN、戰後標題。"""
+    print("\n=== 20. 排程收緊（L1187）===")
+    import brief as B
+    D = dt.date
+    check(B.news_item_window("時效", "11 月上旬｜怪事", 1993, 9, 1994) == (D(1993, 11, 1), D(1993, 11, 10)), "〔時效｜11 月上旬〕＝1–10 日")
+    check(B.news_item_window("時效", "11 月中下｜國際", 1993, 9, 1994) == (D(1993, 11, 11), D(1993, 11, 30)), "〔時效｜11 月中下〕＝11 日～月底")
+    sec = ("### 1993 年 9 月–1994 年 5 月\n**麻瓜**\n1. 〔一季｜10–11 月〕季\n2. 〔時效｜11/18〕出局\n3. 〔時效｜11/1–11/7〕用過 ☑ #9\n"
+           "4. 〔時效｜12/20〕太遠\n5. 〔一季｜1993/10–1994/4〕太長\n")
+    due = B.news_due(sec, D(1993, 11, 16))
+    check(len(due) == 2 and due[0].startswith("【日期到了】") and "出局" in due[0] and due[1].startswith("【這季】") and "季" in due[1],
+          "日期到了：起日前 3 天就列、〔時效〕排前面、用過／太遠／跨度太長不列", str(due))
+    # ★agy L1187 審：月初／月底、跨月旬、「上–中旬」；到期〔時效〕全列不截斷；〔一季〕隨機抽、n=0 只給時效
+    for tag, want in (("11 月初", (D(1993, 11, 1), D(1993, 11, 10))), ("11 月底", (D(1993, 11, 21), D(1993, 11, 30))),
+                      ("10 月下旬–11 月上旬", (D(1993, 10, 21), D(1993, 11, 10))), ("11 月上–中旬", (D(1993, 11, 1), D(1993, 11, 20))),
+                      ("12 月下旬–1 月上旬", (D(1993, 12, 21), D(1994, 1, 10)))):
+        check(B.news_item_window("時效", tag, 1993, 9, 1994) == want, "〔時效｜%s〕" % tag, str(B.news_item_window("時效", tag, 1993, 9, 1994)))
+    sec3 = ("### 1993 年 9 月–1994 年 5 月\n1. 〔時效｜11/1–11/7〕甲\n2. 〔時效｜11/1–11/7〕乙\n3. 〔時效｜11 月上旬〕丙\n"
+            "4. 〔一季｜10–11 月〕季一\n5. 〔一季｜10–11 月〕季二\n")
+    d3 = B.news_due(sec3, D(1993, 11, 2))
+    check(sum(x.startswith("【日期到了】") for x in d3) == 3 and sum(x.startswith("【這季】") for x in d3) == 1, "到期〔時效〕三條全列、〔一季〕只抽一條", str(d3))
+    check(all(x.startswith("【日期到了】") for x in B.news_due(sec3, D(1993, 11, 2), n=0)), "n=0 只給到期〔時效〕")
+    seen = {x for _ in range(40) for x in B.news_due(sec3, D(1993, 10, 20)) if x.startswith("【這季】")}
+    check(len(seen) == 2, "〔一季〕隨機抽、不會每回同一條", str(seen))
+    check(B.news_due(sec, D(1993, 12, 25)) == [], "過了迄日不列")
+    lay = gm.cal_layout("# h\n\n- [C1] 1997/10/1 | 軟 | a | r\n- [C2] 1998/10/1 | 軟 | b | r\n", by_year=True)
+    check("## 1997–1998 學年" in lay and "## 1998–1999 戰後" in lay, "未來檔：七年級那學年照寫學年、1998/9 起寫戰後", lay)
+    tmp = tempfile.mkdtemp(prefix="gm_cal20_")
+    try:
+        root = os.path.join(tmp, "doc")
+        shutil.copytree(gm.DOC, root, ignore=shutil.ignore_patterns("__pycache__", "_pending"))
+        p_ = os.path.join(root, "10_calendar.md")
+        txt = open(p_, encoding="utf-8").read().rstrip("\n")
+        gd = gm.game_date(open(os.path.join(root, "04_state.md"), encoding="utf-8").read())
+        near = "%d/%d/%d" % (gd.year, gd.month, gd.day)
+        txt += "\n- [C8801] %s | 軟 | 星號測試 | L1110｜★#700 演了一半\n" % near
+        txt += "- [C8802] %s | 軟 | %s | L1110\n" % (near, "長" * 310)
+        txt += "- [C8803] %s | 軟 | %s | L1110\n  [b1] %s\n" % (near, "題" * 160, "拍" * 320)
+        open(p_, "w", encoding="utf-8").write(txt)
+        r = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "check_consistency.py")],
+                           capture_output=True, text=True, encoding="utf-8", cwd=tmp)
+        o = r.stdout + r.stderr
+        check(re.search(r"ERROR.*C8801 出處欄有 ★", o) is not None, "出處欄有 ★ → ERROR", o[-400:])
+        check(re.search(r"WARN.*C8802 標題 310 字", o) is not None and re.search(r"WARN.*C8803 標題 160 字", o) is not None,
+              "標題太長 → WARN（沒拍子＞300、有拍子＞150）", o[-400:])
+        check(re.search(r"WARN.*C8803 \[b1\] 320 字", o) is not None, "拍子＞300 → WARN", o[-400:])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+def test_21_agy_beats_review():
+    """★L1187 agy 審 L1186 的回歸測試：單行 beat:、防忘守門只認開頭 C／逐回合／「另外」不切、edit 子行補空格、
+    insert 標題行不插進子行、brief 跳過 # 註解、cal_pop_beat 只拿拍子、cal_pop 遇拍子紀錄停、壞格式條目斷開子行。"""
+    print("\n=== 21. agy 審 L1186 回歸 ===")
+    import save as S_
+    check(S_.parse_delta("beat: - C1 b1 | 單行寫法\ndone: C2\n", "t") == {"beat": ["C1 b1 | 單行寫法"], "done": ["C2"]},
+          "parse_delta：單行「beat: - …」去掉開頭「- 」")
+    t = "- [C1] 1994/1/1 | 軟 | a | r\n  [b1] 一\n  [守] 不准\n"
+    check(gm.cal_pop_beat(t, "C1", "守") is None and gm.cal_pop_beat(t, "C1", "b1") is not None, "cal_pop_beat：只拿 bN，[守] 不准從這裡刪")
+    dn = "- [C5] 1994/1/1 | 軟 | a | r ｜ ☑#1\n  [守] x\n- [C6.b1] ☑#2 | 原：y | 實：z\n"
+    check(gm.cal_pop(dn, "C5")[1] == ["- [C5] 1994/1/1 | 軟 | a | r ｜ ☑#1", "  [守] x"], "cal_pop：遇到 [C6.b1] 拍子紀錄就停")
+
+    # ★agy L1187 審：上課進度日期（跨夜回合）
+    tt = {"一": "變形學＋算命學", "二": "魔法史＋符咒學＋古代魔文", "四": "魔藥學＋黑魔法防禦術"}
+    T728 = "### #728 ｜ 10/11（一）晚・雷文克勞交誼廳 → 10/12（二）上午・符咒學教室與走廊 → 下午・古代魔文教室外走廊"
+    T727 = "### #727 ｜ 10/10（日）晚・寢室 → 10/11（一）上午・變形學教室與走廊 → 下午・圖書館"
+    T721 = "### #721 ｜ 10/6（三）深夜・下塔的樓梯 → 10/7（四）下午・黑魔法防禦術教室"
+    check(S_.lesson_date(T728, "符咒學", tt, (10, 11)) == (10, 12) and S_.lesson_date(T728, "古代魔文", tt, (10, 11)) == (10, 12),
+          "上課日期：科目名前面最近的日期（10/11 晚 → 10/12 符咒、古魔文）")
+    check(S_.lesson_date(T727, "算命學", tt, (10, 10)) == (10, 11), "上課日期：標題沒寫科目 → 課表那天有這科的日期")
+    check(S_.lesson_date(T721, "黑魔法防禦術", tt, (10, 6)) == (10, 7), "上課日期：#721 黑防記 10/7")
+    check(S_.lesson_date("### #1 ｜ 10/9（六）早上・湖邊", "魔藥學", tt, (10, 9)) == (10, 9), "上課日期：找不到就用標題第一個日期")
+
+    tmp = tempfile.mkdtemp(prefix="gm_cal21_")
+    try:
+        root = os.path.join(tmp, "doc")
+        shutil.copytree(gm.DOC, root, ignore=shutil.ignore_patterns("__pycache__", "_pending"))
+        run = lambda *a: subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, a[0])] + list(a[1:]),  # noqa: E731
+                                        capture_output=True, text=True, encoding="utf-8", cwd=tmp)
+        rd = lambda f: open(os.path.join(root, f), encoding="utf-8").read() if os.path.exists(os.path.join(root, f)) else ""  # noqa: E731
+        act, done = "10_calendar.md", "cold/calendar_done.md"
+        gd = gm.game_date(rd("04_state.md"))
+        near = "%d/%d/%d" % (gd.year, gd.month, gd.day)
+        r = run("cal.py", "add", "%s | 軟 | 甲測試 | 測試" % near, "--beat", "第一拍", "--beat", "第二拍", "--beat", "第三拍", "--guard", "不准講破")
+        ca = re.search(r"(C\d+)", r.stdout).group(1)
+        r = run("cal.py", "add", "%s | 軟 | 乙測試 | 測試" % near, "--beat", "乙一")
+        cb = re.search(r"(C\d+)", r.stdout).group(1)
+        # 壞格式的條目行（少一欄）＋子行 → 散行，不掛到上一條
+        A0 = rd(act)
+        open(os.path.join(root, act), "w", encoding="utf-8").write(
+            A0.replace("  [守] 不准講破", "  [守] 不准講破\n- [C8898] %s | 軟 | 少一欄\n  [b1] 一" % near))
+        r = run("check_consistency.py")
+        check("散行" in r.stdout and ("%s 的 [b1] 重複" % ca) not in r.stdout, "壞格式條目後面的子行 → 散行，不算到上一條", r.stdout[-400:])
+        open(os.path.join(root, act), "w", encoding="utf-8").write(A0)
+
+        n_new = max(gm.header_dates()) + 1
+        d = gd
+        draft = os.path.join(tmp, "d.md")
+        delta = os.path.join(tmp, "x.delta.md")
+        st = "state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n- 地點：測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()])
+        aud = "audit:\n- 種子：測試，不記\n- 手改：無\nshape: 收尾=景, 出場=路過\n"
+
+        def head(n, line):
+            return "### #%d ｜ %d/%d（%s）深夜・測試（排程子行）\n▶玩家選：1\n\n測試。\n\n▶待選（#%d 結尾）：\n1. 測試\n\n已查：\n- 排程：%s\n" % (
+                n, d.month, d.day, gm.WEEK[d.weekday()], n, line)
+        # 摘要裡順口提到別條 → 那條不算記過
+        open(draft, "w", encoding="utf-8").write(head(n_new, "%s（推第一拍）；%s（也有演）" % (ca, cb)))
+        open(delta, "w", encoding="utf-8").write(st + "cal_note:\n- %s | 順便帶到 %s 的約定\n" % (ca, cb) + aud)
+        r = run("save.py", draft, delta, "--dry")
+        o = r.stdout + r.stderr
+        check(r.returncode != 0 and "沒有記演到哪裡" in o and cb in o.split("沒有記演到哪裡")[1][:80], "防忘守門：cal_note 內文提到別條 C 不算替它記", o[-300:])
+        # 「另外」不切段
+        open(draft, "w", encoding="utf-8").write(head(n_new, "%s 另外只是背景鋪墊" % ca))
+        open(delta, "w", encoding="utf-8").write(st + aud)
+        r = run("save.py", draft, delta, "--dry")
+        check(r.returncode == 0, "防忘守門：「另外只是背景」不被「另」切開而誤擋", (r.stdout + r.stderr)[-300:])
+        # 單行 beat:、edit ==> 子行、insert 標題行
+        open(draft, "w", encoding="utf-8").write(head(n_new, "%s（演第一拍）" % ca))
+        open(delta, "w", encoding="utf-8").write(
+            st + "beat: - %s b1 | 單行寫法演完第一拍\n" % ca
+            + "edit:\n- 10_calendar.md | [b2] 第二拍 ==> [b2] 第二拍改過\n"
+            + "insert:\n- 10_calendar.md | [%s] 1 => - [C8899] %s | 軟 | 插入測試 | 測試\n" % (ca, near) + aud)
+        r = run("save.py", draft, delta)
+        o = r.stdout + r.stderr
+        A = rd(act)
+        blk = A.split("- [%s]" % ca)[1].split("\n- [")[0] if ("- [%s]" % ca) in A else ""
+        check(r.returncode == 0 and ("[%s.b1] ☑#%d" % (ca, n_new)) in rd(done), "單行「beat: - C b1 | …」存得進去", o[-400:])
+        check("\n  [b2] 第二拍改過" in blk, "edit ==> 子行：開頭兩個空格補回來", blk[:300])
+        check("[b3] 第三拍" in blk and "[守] 不准講破" in blk and "- [C8899]" in A, "insert 標題行：放在整塊子行後面，不搶走 [b3]／[守]", blk[:300])
+        r = run("check_consistency.py")
+        check("ERROR 0" in r.stdout.strip().split("\n")[-1], "存完 check ERROR 0", r.stdout[-300:])
+        # brief：未存 delta 的 # 註解不算 done；單行 beat: 先套上
+        os.makedirs(os.path.join(root, "_pending"), exist_ok=True)
+        n2 = n_new + 1
+        open(os.path.join(root, "_pending", "%d.md" % n2), "w", encoding="utf-8").write(
+            "### #%d ｜ %d/%d（%s）深夜・測試\n\n測試。\n" % (n2, d.month, d.day, gm.WEEK[d.weekday()]))
+        open(os.path.join(root, "_pending", "%d.delta.md" % n2), "w", encoding="utf-8").write(
+            "done: C8899\n# 排程 %s 還剩：b2、b3\nbeat: - %s b2 | 單行未存\n" % (ca, ca))
+        r = run("brief.py")
+        bt = rd("_pending/brief.md") or r.stdout
+        seg = bt.split("- [%s]" % ca)[1].split("\n- [")[0] if ("- [%s]" % ca) in bt else ""
+        check(seg and "[b2]" not in seg and "[b3] 第三拍" in seg and ("b2(#%d 未存)" % n2) in seg,
+              "brief：# 註解裡的 C 不當 done、單行 beat: 先套上", seg[:400] or bt[-400:])
+        # 逐回合：#n2 已查提到 ca、自己沒記 → 擋（前一回 beat 過不算）
+        shutil.rmtree(os.path.join(root, "_pending"))
+        os.makedirs(os.path.join(root, "_pending"))
+        n3 = n_new + 1
+        for k, (line, dl) in enumerate([("%s（演第二拍）" % ca, "beat:\n- %s b2 | 第二拍演完了\n" % ca),
+                                        ("%s（演第三拍）" % ca, "")]):
+            nk = n3 + k
+            open(os.path.join(root, "_pending", "%d.md" % nk), "w", encoding="utf-8").write(head(nk, line))
+            open(os.path.join(root, "_pending", "%d.delta.md" % nk), "w", encoding="utf-8").write(
+                (st if k == 1 else "") + dl + aud.replace("收尾=景", "收尾=動作" if k == 0 else "收尾=突發"))
+        r = run("save.py", "--pending", "--dry")
+        o = r.stdout + r.stderr
+        check(r.returncode != 0 and ("#%d %s" % (n3 + 1, ca)) in o, "防忘守門逐回合：後一回忘了記，不因前一回記過就放行", o[-400:])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
 def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
@@ -1586,6 +1744,8 @@ def _run_all():
     test_17_psych_axis()
     test_18_calendar_split()
     test_19_calendar_beats()
+    test_20_calendar_tighten()
+    test_21_agy_beats_review()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

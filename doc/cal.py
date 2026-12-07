@@ -120,7 +120,7 @@ def cmd_show(cid):
     else:
         print("活檔、未來檔都沒有 %s" % cid)
     done = gm.cal_beats_done(cid)
-    whole = [l for l in (gm.read(CD) if gm.exists(CD) else "").split("\n") if l.startswith("- [%s]" % cid)]
+    _, whole = gm.cal_pop(gm.read(CD) if gm.exists(CD) else "", cid)  # ★agy L1186 審：整塊印（子行跟著）
     if done or whole:
         print("── %s ──" % CD)
         for l in whole + [x for _, _, x in done]:
@@ -144,6 +144,8 @@ def cmd_beat_add(cid, txt):
 def cmd_beat_drop(cid, bid, why):
     if not why.strip():
         raise SystemExit("beat-drop 要寫理由（玩家定案過的拍子要先問玩家）")
+    if not re.fullmatch(r"b\d+", bid):  # ★agy L1186 審
+        raise SystemExit("beat-drop 只拿拍子（b1、b2…）；[守]／[參]／[註] 要改請直接編輯檔案")
     t = _load()
     for name in (CA, CF):
         r = gm.cal_pop_beat(t[name], cid, bid)

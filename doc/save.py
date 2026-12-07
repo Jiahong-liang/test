@@ -72,7 +72,8 @@ def parse_delta(text, where):
                 raise SystemExit("%s：看不懂的鍵「%s:」（打錯字？可用：%s）" % (where, key, "、".join(sorted(KNOWN))))
             d.setdefault(key, [])
             if m.group(2).strip():
-                d[key].append(m.group(2).strip())
+                v = m.group(2).strip()
+                d[key].append(v if key == "options" else re.sub(r"^-\s+", "", v))  # ★agy L1186 審：單行「beat: - C123 b1 | …」
         elif key:
             d[key].append(re.sub(r"^\s*-\s+", "", line).rstrip() if key != "options" else line.strip())
     return d
@@ -108,6 +109,18 @@ def lessons_of(d, where):
             raise SystemExit("%s lesson 格式錯（科目=這堂講到哪；科目：%s）：%s" % (where, "、".join(SUBJECTS), v))
         out[m.group(1)] = m.group(2).strip()
     return out
+
+
+def lesson_date(title, subj, week_tt, default):
+    """★agy L1187 審：上課進度記哪天。跨夜回合（10/11 晚 → 10/12 上午符咒學）不能一律記標題第一個日期。
+    ①標題裡科目名前面最近的日期 ②標題沒寫科目：課表那天有這科的最後一個日期 ③都沒有＝default。"""
+    tdates = [(mm.start(), int(mm.group(1)), int(mm.group(2)), mm.group(3))
+              for mm in re.finditer(r"(\d{1,2})/(\d{1,2})（([一二三四五六日])）", title)]
+    kw = re.search(SUBJECTS[subj], title)
+    before = [x for x in tdates if kw and x[0] < kw.start()]
+    onday = [x for x in tdates if subj in week_tt.get(x[3], "")]
+    pick = before[-1] if before else (onday[-1] if onday else None)
+    return (pick[1], pick[2]) if pick else default
 
 
 NOW_DROPPED = []  # merge_now 擠掉的 (名字, 舊近況)；寫進 cold/now_log.md
@@ -217,9 +230,16 @@ def apply_edits(fs, items, kind, msgs):
             if kind == "edit" and op == "=>":
                 raise SystemExit("edit 不能在排程行尾接字（%s）→ 演了一拍用 beat: C123 b1 | 摘要；演中約定／進度用 cal_note: C123 | 內容；"
                                  "要改整行用 ==>" % gm.clip(it, 60))
+            # ★agy L1186 審：「==>」「=>」後面的空白被格式正規式吃掉 → 子行補回兩個空格
+            if re.match(r"^\[(b\d+|註[^\]]*|守|參)\] ", val):
+                val = "  " + val
             newl = val if kind == "edit" else None
             if kind == "insert":
                 newl = val
+                # ★agy L1186 審：插的是新的標題行 → 放到這條整塊（子行）後面，不要插進別人的子行中間
+                if gm.CAL_RE.match(val):
+                    while i + 1 < len(lines) and lines[i + 1].startswith("  ["):
+                        i += 1
             if newl is not None and not (gm.CAL_RE.match(newl) or gm.CHILD_RE.match(newl)):
                 raise SystemExit("%s 寫進排程的那一行格式不對：標題行＝「- [C123] 日期 | 硬／軟 | 內容 | 出處」，"
                                  "子行＝兩個空格＋[b1]／[註 #N]／[守]／[參]＋空格＋內容：%s" % (kind, gm.clip(val, 60)))
@@ -410,18 +430,24 @@ def main():
     # ★L1186 防忘守門：「已查」的排程行提到還活著的 C，這次存檔卻沒有任何 done／drop／move／beat／cal_note 碰它 → 不准存
     #（忘了記＝下回 brief 照印、會重演）。那一段寫了鋪墊／背景／預告／只提／不推＝只是提到，不擋。
     live_c = set(re.findall(r"^- \[(C\d+)\]", calf[CA] + "\n" + calf[CF], re.M))
-    acted = set()
+    # ★agy L1186 審：①move／beat／cal_note 只認開頭那個 C（摘要裡順口提到別條不算）②逐回合對：
+    # 這回自己的 delta 有動作、或這回／之後的回合 done／drop 掉了才算 ③不用裸字「另」切段（「另外」「另約」會被切開）
+    acted_n, gone_n = {}, {}
     for key in ("done", "drop", "move", "beat", "cal_note"):
-        for _, _, v in D(key):
-            acted |= set(re.findall(r"C\d+", v))
+        for _, n_, v in D(key):
+            cs = set(re.findall(r"C\d+", v)) if key in ("done", "drop") else set(re.findall(r"^(C\d+)", v.strip()))
+            acted_n.setdefault(n_, set()).update(cs)
+            if key in ("done", "drop"):
+                gone_n.setdefault(n_, set()).update(cs)
     forgot = []
     for tag, n, text, d in groups:
+        later_gone = set().union(*[s for k, s in gone_n.items() if k >= n]) if gone_n else set()
         for line in re.findall(r"^- 排程：(.*)$", text, re.M):
-            for seg in re.split(r"[；;｜]|(?<=）)\s*[＋+]\s*|另", line):
+            for seg in re.split(r"[；;｜]|(?<=）)\s*[＋+]\s*|[，,]\s*另", line):
                 if re.search(r"鋪墊|鋪陳|背景|預告|只提|不推|沒推", seg):
                     continue
                 for cid in re.findall(r"C\d{3,}", seg):
-                    if cid in live_c and cid not in acted:
+                    if cid in live_c and cid not in acted_n.get(n, set()) and cid not in later_gone:
                         forgot.append("%s %s" % (tag, cid))
     if forgot:
         raise SystemExit("「已查」排程行提到、但 delta 沒有記演到哪裡：%s\n→ 演完一拍 beat: C123 b1 | 摘要／演到一半 cal_note: C123 | 進度／全演完 done: C123；"
@@ -500,12 +526,15 @@ def main():
     if gm.exists(CF) or f_txt.strip():
         fs.put(CF, gm.cal_layout(f_txt if f_txt.strip() else gm.FUTURE_HEAD, by_year=True))
     les_lines = fs.get("10_calendar.md").split("\n")
+    week_tt = dict(re.findall(r"^@課表 (.): (.*)$", "\n".join(les_lines), re.M))
     for tag, n, text, d in groups:
         h = hd_of.get(n) or heads[-1]
+        title = text.split("\n", 1)[0]
         for subj, what in lessons_of(d, tag).items():
             if what == "無":
                 continue
-            line = "@上課 %s: %d/%d（#%d）%s" % (subj, h[1], h[2], h[0], what)
+            mo, da = lesson_date(title, subj, week_tt, (h[1], h[2]))
+            line = "@上課 %s: %d/%d（#%d）%s" % (subj, mo, da, h[0], what)
             hit = [i for i, l in enumerate(les_lines) if l.startswith("@上課 %s:" % subj)]
             if hit:
                 les_lines[hit[0]] = line

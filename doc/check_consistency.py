@@ -403,6 +403,8 @@ def check_calendar(valid, seeds):
                 cur = None
                 continue
             if not started or line.startswith("- ["):
+                if line.startswith("- ["):  # ★agy L1186 審：格式壞掉的條目行也要斷開，子行不能掛到上一條
+                    cur = None
                 continue
             c = gm.CHILD_RE.match(line)
             if cur is None or not c:
@@ -429,6 +431,15 @@ def check_calendar(valid, seeds):
     for c in gm.calendar(include_future=True):
         if not c["beats"] and c["id"] in done_beats:
             warn(f"{c['file']} {c['id']} 的拍子都演完了（calendar_done 有 {len(done_beats[c['id']])} 拍）→ 沒別的要演就 done: {c['id']}")
+        # ★L1187（第 5 步收緊）：出處欄有 ★＝舊寫法把演中紀錄接進出處欄（brief 過期提醒看不到）
+        if "★" in c["refs"]:
+            err(f"{c['file']} {c['id']} 出處欄有 ★（演中紀錄要寫成子行 [註 #N]、演完的拍子搬 calendar_done）：{c['refs'][:40]}")
+        lim = 150 if c["beats"] else 300
+        if len(c["text"]) > lim:
+            warn(f"{c['file']} {c['id']} 標題 {len(c['text'])} 字（{'有拍子＞150' if c['beats'] else '＞300'}）→ 拆成 [b]／[守]／[參] 子行，細節放設計檔")
+        for tag_, body_ in c["beats"]:
+            if len(body_) > 300:
+                warn(f"{c['file']} {c['id']} [{tag_}] {len(body_)} 字（＞300）→ 界線放 [守]、後果放 [參]，還是太長就把細節放設計檔")
     if n == 0:
         warn("10_calendar 沒有任何排程")
     done_cal_path = os.path.join(DOC, "cold", "calendar_done.md")
