@@ -8,7 +8,14 @@
 #   python3 -X utf8 -I doc/cal.py promote                              未來檔裡進範圍的搬回活檔（存檔時也會自動做）
 #   python3 -X utf8 -I doc/cal.py promote 1994-95                      開學前規劃：整個學年先搬回活檔
 #   python3 -X utf8 -I doc/cal.py tidy                                 活檔裡超出範圍的搬去未來檔、兩檔重排
-#   python3 -X utf8 -I doc/cal.py list [--future] [--all]              列出（預設活檔）
+#   python3 -X utf8 -I doc/cal.py list [--future] [--all]              列出（預設活檔；每條一行＋還剩幾拍）
+#   ★L1186 一條排程＝標題行＋子行（兩個空格開頭）：[b1] 還沒演的一拍｜[註 #N] 演中約定｜[守] 界線｜[參] 指向設計檔
+#   python3 -X utf8 -I doc/cal.py show C123                            整塊印出＋calendar_done 裡已演的拍
+#   python3 -X utf8 -I doc/cal.py add "日期 | 軟 | 標題一句 | 出處" --beat "第一拍" --beat "第二拍" --guard "界線" --ref "03 六-67"
+#   python3 -X utf8 -I doc/cal.py beat-add C123 "新的一拍"               加一拍（自動編號，演完搬走的號不重用）
+#   python3 -X utf8 -I doc/cal.py beat-drop C123 b2 "理由"               拿掉一拍（記進 done，★玩家定案過的拍子要先問玩家）
+#   python3 -X utf8 -I doc/cal.py note C123 "內容"                       加一行 [註 規劃 日期]
+#   演的時候：delta 寫 beat: C123 b1 | 摘要／cal_note: C123 | 內容（save.py）
 # 改完記得 check_consistency、git add doc、記一列 09_ledger。
 import argparse
 import datetime as dt
@@ -59,7 +66,13 @@ def _remove(t, cid):
     raise SystemExit("找不到 %s（10_calendar、cold/calendar_future 都沒有）" % cid)
 
 
-def cmd_add(spec):
+def _child_ok(txt):
+    if not txt.strip() or "\n" in txt:
+        raise SystemExit("子行內容不能空白或換行：" + repr(txt))
+    return txt.strip()
+
+
+def cmd_add(spec, beats=(), guards=(), refs=()):
     parts = [p.strip() for p in spec.split("|")]
     if len(parts) != 4 or not _when_ok(parts[0]) or parts[1] not in ("硬", "軟") or not parts[2]:
         raise SystemExit("格式：\"日期 | 硬／軟 | 內容 | 出處\"（剛好四欄，內容裡分段用全形｜；日期要看得懂：1995/9/1、1995/10 中、1996/8–9、1995/6 期末，或寫「待定」）")
@@ -67,12 +80,14 @@ def cmd_add(spec):
     done_t = gm.read(CD) if gm.exists(CD) else ""
     cid = gm.next_cal_id(t[CA], t[CF], done_t)
     line = "- [%s] %s | %s | %s | %s" % (cid, parts[0], parts[1], parts[2], parts[3])
+    blk = [line] + ["  [b%d] %s" % (k, _child_ok(b)) for k, b in enumerate(beats, 1)]
+    blk += ["  [守] %s" % _child_ok(g) for g in guards] + ["  [參] %s" % _child_ok(r) for r in refs]
     to = gm.cal_route(line, _today())
-    _append(t, to, [line])
+    _append(t, to, blk)
     _save(t)
-    print("新增 %s → %s" % (cid, to))
-    if len(parts[2]) > 300:
-        print("提醒：內容 %d 字，超過約 300 字的細節放設計檔，這裡留指向（00_rules）" % len(parts[2]))
+    print("新增 %s → %s%s" % (cid, to, "（%d 拍）" % len(beats) if beats else ""))
+    if len(parts[2]) > (150 if beats else 300):
+        print("提醒：標題 %d 字。分得出拍子就用 --beat 拆；更長的細節放設計檔、用 --ref 指過去（00_rules）" % len(parts[2]))
 
 
 def cmd_move(cid, when):
@@ -91,8 +106,67 @@ def cmd_drop(cid, why):
     t = _load()
     name, blk = _remove(t, cid)
     stamp = dt.date.today().strftime("%Y/%m/%d")
-    _save(t, blk[:-1] + ["%s ｜ 不演（規劃時拿掉 %s：%s）" % (blk[-1], stamp, why or "沒寫理由")])
+    _save(t, ["%s ｜ 不演（規劃時拿掉 %s：%s）" % (blk[0], stamp, why or "沒寫理由")] + blk[1:])
     print("%s 從 %s 拿掉、記進 %s" % (cid, name, CD))
+
+
+def cmd_show(cid):
+    t = _load()
+    for name in (CA, CF):
+        _, blk = gm.cal_pop(t[name], cid)
+        if blk:
+            print("%s\n%s" % (name, "\n".join(blk)))
+            break
+    else:
+        print("活檔、未來檔都沒有 %s" % cid)
+    done = gm.cal_beats_done(cid)
+    whole = [l for l in (gm.read(CD) if gm.exists(CD) else "").split("\n") if l.startswith("- [%s]" % cid)]
+    if done or whole:
+        print("── %s ──" % CD)
+        for l in whole + [x for _, _, x in done]:
+            print(l)
+
+
+def cmd_beat_add(cid, txt):
+    t = _load()
+    done_t = gm.read(CD) if gm.exists(CD) else ""
+    bid = gm.cal_next_bid(cid, t[CA], t[CF], done_t)
+    for name in (CA, CF):
+        r = gm.cal_add_child(t[name], cid, "[%s] %s" % (bid, _child_ok(txt)))
+        if r is not None:
+            t[name] = r
+            _save(t)
+            print("%s 加一拍 [%s]（%s）" % (cid, bid, name))
+            return
+    raise SystemExit("找不到 %s" % cid)
+
+
+def cmd_beat_drop(cid, bid, why):
+    if not why.strip():
+        raise SystemExit("beat-drop 要寫理由（玩家定案過的拍子要先問玩家）")
+    t = _load()
+    for name in (CA, CF):
+        r = gm.cal_pop_beat(t[name], cid, bid)
+        if r:
+            t[name], body, left = r
+            stamp = dt.date.today().strftime("%Y/%m/%d")
+            _save(t, ["- [%s.%s] 不演（規劃時拿掉 %s：%s） | 原：%s" % (cid, bid, stamp, why.strip(), body)])
+            print("%s [%s] 拿掉、記進 %s；還剩 %d 拍" % (cid, bid, CD, left))
+            return
+    raise SystemExit("找不到 %s 底下的 [%s]" % (cid, bid))
+
+
+def cmd_note(cid, txt):
+    t = _load()
+    stamp = dt.date.today().strftime("%Y/%m/%d")
+    for name in (CA, CF):
+        r = gm.cal_add_child(t[name], cid, "[註 規劃 %s] %s" % (stamp, _child_ok(txt)))
+        if r is not None:
+            t[name] = r
+            _save(t)
+            print("%s 加註（%s）" % (cid, name))
+            return
+    raise SystemExit("找不到 %s" % cid)
 
 
 def cmd_promote(year=None):
@@ -126,8 +200,8 @@ def cmd_list(future, both):
         items = [c for c in items if c["source"] == "future"]
     print("範圍：到 %s（今天 %s）" % (gm.active_horizon(_today()), _today()))
     for c in items:
-        print("%s %s [%s] %s | %s | %s" % ("未" if c["source"] == "future" else "活", c["id"], c["kind"], c["when"],
-                                         gm.clip(c["text"], 60), c["refs"][:30]))
+        print("%s %s [%s] %s | %s%s" % ("未" if c["source"] == "future" else "活", c["id"], c["kind"], c["when"],
+                                      gm.clip(c["text"], 60), "｜還剩 %d 拍" % len(c["beats"]) if c["beats"] else ""))
 
 
 def main():
@@ -136,6 +210,21 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("add")
     p.add_argument("spec")
+    p.add_argument("--beat", action="append", default=[])
+    p.add_argument("--guard", action="append", default=[])
+    p.add_argument("--ref", action="append", default=[])
+    p = sub.add_parser("show")
+    p.add_argument("cid")
+    p = sub.add_parser("beat-add")
+    p.add_argument("cid")
+    p.add_argument("text")
+    p = sub.add_parser("beat-drop")
+    p.add_argument("cid")
+    p.add_argument("bid")
+    p.add_argument("why")
+    p = sub.add_parser("note")
+    p.add_argument("cid")
+    p.add_argument("text")
     p = sub.add_parser("move")
     p.add_argument("cid")
     p.add_argument("when")
@@ -150,7 +239,15 @@ def main():
     p.add_argument("--all", action="store_true")
     a = ap.parse_args()
     if a.cmd == "add":
-        cmd_add(a.spec)
+        cmd_add(a.spec, a.beat, a.guard, a.ref)
+    elif a.cmd == "show":
+        cmd_show(a.cid)
+    elif a.cmd == "beat-add":
+        cmd_beat_add(a.cid, a.text)
+    elif a.cmd == "beat-drop":
+        cmd_beat_drop(a.cid, a.bid, a.why)
+    elif a.cmd == "note":
+        cmd_note(a.cid, a.text)
     elif a.cmd == "move":
         cmd_move(a.cid, a.when)
     elif a.cmd == "drop":

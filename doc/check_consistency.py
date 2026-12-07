@@ -386,6 +386,49 @@ def check_calendar(valid, seeds):
                     continue
                 if gm.wd(d) != mm.group(4):
                     err(f"{short}:{i} {cid} 內文 {mm.group(0)} 星期錯（實際禮拜{gm.wd(d)}）")
+    # ★L1186 子行：標題行底下只能是「兩個空格＋[bK]／[註…]／[守]／[參]」；拍子編號不重複、不跟 done 撞；子行裡的日期星期照驗
+    done_text = "\n".join(read("cold/calendar_done.md")) if os.path.exists(os.path.join(DOC, "cold", "calendar_done.md")) else ""
+    done_beats = {}
+    for cid_, bid_, _ in gm.cal_beats_done(text=done_text):
+        done_beats.setdefault(cid_, set()).add(bid_)
+    for fname in files:
+        short = fname.replace("cold/", "").replace(".md", "") if fname != gm.CAL_ACTIVE else "10_calendar"
+        cur, span, seen, started = None, None, set(), False
+        for i, line in enumerate(read(fname), 1):
+            m = gm.CAL_RE.match(line)
+            if m:
+                cur, span, seen, started = m.group(1), gm.parse_when(m.group(2)), set(), True
+                continue
+            if not line.strip() or line.startswith("## "):
+                cur = None
+                continue
+            if not started or line.startswith("- ["):
+                continue
+            c = gm.CHILD_RE.match(line)
+            if cur is None or not c:
+                err(f"{short}:{i} 排程區的散行（子行要接在條目正下方、兩個空格＋[b1]／[註 #N]／[守]／[參]＋空格＋內容）：{line[:40]}")
+                continue
+            tag = c.group(1)
+            if tag.startswith("b"):
+                if tag in seen:
+                    err(f"{short}:{i} {cur} 的 [{tag}] 重複")
+                if tag in done_beats.get(cur, set()):
+                    err(f"{short}:{i} {cur} 的 [{tag}] 跟 cold/calendar_done 已演的 [{cur}.{tag}] 撞號（新拍子用 cal.py beat-add 自動編號）")
+                seen.add(tag)
+            for mm in re.finditer(r"(?:(\d{4})/)?(\d{1,2})/(\d{1,2})（([一二三四五六日])）", c.group(2)):
+                yr = int(mm.group(1)) if mm.group(1) else (gm.cal_guess_year(int(mm.group(2)), int(mm.group(3)), span) if span else None)
+                if yr is None:
+                    continue
+                try:
+                    d = dt.date(yr, int(mm.group(2)), int(mm.group(3)))
+                except ValueError:
+                    err(f"{short}:{i} {cur} 子行 {mm.group(0)} 不是真的日期")
+                    continue
+                if gm.wd(d) != mm.group(4):
+                    err(f"{short}:{i} {cur} 子行 {mm.group(0)} 星期錯（實際禮拜{gm.wd(d)}）")
+    for c in gm.calendar(include_future=True):
+        if not c["beats"] and c["id"] in done_beats:
+            warn(f"{c['file']} {c['id']} 的拍子都演完了（calendar_done 有 {len(done_beats[c['id']])} 拍）→ 沒別的要演就 done: {c['id']}")
     if n == 0:
         warn("10_calendar 沒有任何排程")
     done_cal_path = os.path.join(DOC, "cold", "calendar_done.md")

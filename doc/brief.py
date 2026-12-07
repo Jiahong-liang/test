@@ -476,16 +476,54 @@ def _run_brief(a, summary_lines):
     # ---------- 排程 ----------
     end = today + dt.timedelta(days=a.days)
     cal = gm.calendar(include_future=True)  # ★2026/12/07：連未來檔（照理範圍外，進範圍存檔會自動搬回；沒搬到的標〔待搬回〕）
-    # 未存回合已經演掉／決定不演的排程：不再列成待演（存檔時才搬冷檔）
-    pdone = {}
+    # 未存回合已經演掉／決定不演的排程：不再列成待演（存檔時才搬冷檔）；★L1186 未存的 beat:／cal_note: 也先套上
+    pdone, pbeat, pnote = {}, {}, {}
     for n in sorted(pdelta):
+        key = None
         for line in pdelta[n].split("\n"):
-            m = re.match(r"^(done|drop):\s*(.*)$", line)
+            m = re.match(r"^([a-z_]+[+\-]?):\s*(.*)$", line)
             if m:
-                for cid in re.findall(r"C\d+", m.group(2)):
-                    pdone[cid] = "#%d %s" % (n, "已演" if m.group(1) == "done" else "不演")
+                key, rest = m.group(1), m.group(2)
+            elif key and line.strip():
+                rest = re.sub(r"^\s*-\s+", "", line)
+            else:
+                continue
+            if key in ("done", "drop"):
+                for cid in re.findall(r"C\d+", rest):
+                    pdone[cid] = "#%d %s" % (n, "已演" if key == "done" else "不演")
+            elif key == "beat":
+                mb = re.match(r"^(C\d+)[\s.]+(b\d+)", rest)
+                if mb:
+                    pbeat[(mb.group(1), mb.group(2))] = n
+            elif key == "cal_note":
+                mn = re.match(r"^(C\d+)\s*\|\s*(.+)$", rest)
+                if mn:
+                    pnote.setdefault(mn.group(1), []).append(("註 #%d 未存" % n, mn.group(2).strip()))
     cal = [c for c in cal if c["id"] not in pdone]
-    near, month_wide, hard, overdue = [], [], [], []
+    done_beats = {}
+    for cid, bid, l in gm.cal_beats_done():
+        mm = re.search(r"\] (☑#\d+|不演)", l)
+        done_beats.setdefault(cid, []).append("%s%s" % (bid, "(%s)" % mm.group(1).lstrip("☑") if mm else ""))
+    for c in cal:
+        c["beats"] = [(b, t) for b, t in c.get("beats", []) if (c["id"], b) not in pbeat]
+        c["notes"] = c.get("notes", []) + pnote.get(c["id"], [])
+        c["done_b"] = done_beats.get(c["id"], []) + ["%s(#%d 未存)" % (b, n) for (ci, b), n in pbeat.items() if ci == c["id"]]
+
+    def block(c, full=True):
+        """子行：full＝全展開（拍、註、守、參）；只印標題時給拍數。"""
+        out = []
+        if not full:
+            if c["beats"]:
+                out.append("    （還有 %d 拍；cal.py show %s）" % (len(c["beats"]), c["id"]))
+            return out
+        if c["done_b"]:
+            out.append("    已演：%s" % "、".join(c["done_b"]))
+        out += ["    [%s] %s" % (b, t) for b, t in c["beats"]]
+        out += ["    [%s] %s" % (tg, t) for tg, t in c["notes"]]
+        out += ["    [守] %s" % t for t in c["guards"]]
+        out += ["    [參] %s" % t for t in c["sees"]]
+        return out
+    near, longrun, month_wide, hard, overdue = [], [], [], [], []
     for c in cal:
         if not c["span"]:
             continue
@@ -494,29 +532,49 @@ def _run_brief(a, summary_lines):
             overdue.append(c)
         elif whole and (s.year, s.month) in {(today.year, today.month), (end.year, end.month)}:
             month_wide.append(c)
+        elif s <= end and (e - s).days > 14 and s < today:
+            longrun.append(c)
         elif s <= end:
             near.append(c)
         elif c["kind"] == "硬" and s <= today + dt.timedelta(days=45):
             hard.append(c)
     sec("排程：%s～%s（10_calendar｜硬＝日期不動，軟＝方向；★預設每回最多推 1 條 C，不照表趕進度）" % (gm.fmt(today), gm.fmt(end)))
+    print("（演完一拍：beat: C123 b1 | 摘要｜演到一半：cal_note: C123 | 進度｜全演完：done:；「已查」排程行提到卻沒記＝存檔擋，L1186）")
     if pdone:
         print("（未存回合已處理、不列：%s）" % "、".join("%s %s" % (k, v) for k, v in pdone.items()))
     for c in sorted(near, key=lambda c: c["span"][0]):
         s = c["span"][0]
-        w = "（%s）" % gm.wd(s) if re.match(r"^\d+/\d+", c["when"]) else ""
+        w = "（%s）" % gm.wd(s) if re.match(r"^(\d{4}/)?\d{1,2}/\d{1,2}$", c["when"]) else ""
         print("- [%s]%s %s%s | %s | %s | %s" % (c["id"], "〔待搬回〕" if c.get("source") == "future" else "", c["when"], w, c["kind"], c["text"], c["refs"]))
+        if c["children"] or c["notes"]:
+            print("\n".join(block(c)))
+    if longrun:
+        print("— 進行中的長區間（只列還沒演的；★快到期＝兩週內結束）—")
+        for c in sorted(longrun, key=lambda c: c["span"][1]):
+            left = (c["span"][1] - today).days
+            tip = "｜★快到期（%s 結束%s）" % (gm.fmt(c["span"][1]), "，還剩 %d 拍" % len(c["beats"]) if c["beats"] else "") if left <= 14 else ""
+            print("- [%s] %s | %s | %s | %s%s" % (c["id"], c["when"], c["kind"], c["text"], c["refs"], tip))
+            if c["children"] or c["notes"] or c["done_b"]:
+                print("\n".join(block(c)))
     if month_wide:
         print("— 這個月哪天都可以 —")
         for c in month_wide:
             print("- [%s] %s | %s | %s | %s" % (c["id"], c["when"], c["kind"], c["text"], c["refs"]))
+            if c["children"] or c["notes"]:
+                print("\n".join(block(c)))
     if overdue:
         print("— ★過了日期還沒演（軟的可以漂，★不能輕易不演、過期要補，drop 先問玩家；存檔時處理：done／move／drop）—")
         for c in overdue:
-            print("- [%s] %s | %s | %s" % (c["id"], c["when"], c["kind"], gm.clip(c["text"], 90)))
+            print("- [%s] %s | %s | %s | %s" % (c["id"], c["when"], c["kind"], c["text"], c["refs"]))
+            if c["children"] or c["notes"] or c["done_b"]:
+                print("\n".join(block(c)))
     if hard:
-        print("— 之後 45 天內的硬節點 —")
+        print("— 之後 45 天內的硬節點（只列標題，進十天內才展開）—")
         for c in sorted(hard, key=lambda c: c["span"][0]):
-            print("- [%s] %s（%s）%s" % (c["id"], c["when"], gm.wd(c["span"][0]), gm.clip(c["text"], 70)))
+            w = "（%s）" % gm.wd(c["span"][0]) if re.match(r"^(\d{4}/)?\d{1,2}/\d{1,2}$", c["when"]) else ""
+            print("- [%s] %s%s %s" % (c["id"], c["when"], w, gm.clip(c["text"], 70)))
+            if c["beats"]:
+                print("\n".join(block(c, full=False)))
     # 近三回合都在消排程 → 提醒留一點呼吸空間給排程外小插曲（L601）
     cdone_t = gm.read("cold/calendar_done.md") if gm.exists("cold/calendar_done.md") else ""
     recent_cal_rounds = set()
@@ -525,7 +583,7 @@ def _run_brief(a, summary_lines):
             recent_cal_rounds.add(rnum)
     if len(recent_cal_rounds) >= 2:
         print("★節奏留白提醒：最近三回合有 %d 回都在消必演排程 → 這回合可放心留半場給排程外的小插曲／即興日常（別讓硬節點過期即可）。" % len(recent_cal_rounds))
-    postwar_day(today, near)
+    postwar_day(today, near + longrun)
 
 
     if a.refs:

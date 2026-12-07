@@ -107,6 +107,12 @@ def main():
     if sug:
         out += ["facet:", "- " + "｜".join("%s=%s" % (who, s.split("、")[0].split("·")[-1]) for who, s in sug if who in speakers)
                 + "  TODO（照實際用的改）"]
+    # ★L1186：這回 brief 列到的排程還剩哪幾拍 → 註解提示（# 開頭 save.py 不讀）；演到就寫 beat:／cal_note:／done:
+    shown = set(re.findall(r"^- \[(C\d+)\]", brief, re.M))
+    for c in gm.calendar():
+        if c["id"] in shown and c["beats"]:
+            out.append("# 排程 %s 還剩：%s → 演完一拍 beat: - %s %s | 摘要；演一半 cal_note: - %s | 進度"
+                       % (c["id"], "、".join(b for b, _ in c["beats"]), c["id"], c["beats"][0][0], c["id"]))
     out += ["shape: 收尾=TODO, 出場=TODO" + (", 意外=TODO" if acc and "無意外" not in acc.group(1) else ""),
             "audit:", "- 種子：TODO（新承諾／人情／謠言／換手物件；沒有寫「不記，因為…」）", "- 手改：無"]
     dest = gm.PENDING + "/%d.delta.md" % n

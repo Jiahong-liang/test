@@ -18,6 +18,7 @@
   12. 反應公式偵測（L1027）：reaction_lint 標記、主詞判斷、check_draft〔反應模式〕、save 守門、brief〈反應標記〉偏食體檢、設計檔掃描
   14. 面向輪替（2026/12/02）：13_facets 解析、冷卻、停用、brief 建議、check_draft 招牌冷卻、save 守門與寫回、退休、搬冷檔
   18. 排程拆兩檔（2026/12/07）：10_calendar＋cold/calendar_future、cal.py、save 跨檔 done／move／cal／edit、自動搬回、check 抓錯放與撞號
+  19. 排程子行（L1186）：[bK]／[註]／[守]／[參]、beat:／cal_note:、防忘守門、edit 接尾擋、brief 分級與未存套用、cal.py 拍子指令、check 子行
   11. 不默默截斷（L995）：人物卡整列印、人物卡列 >750 字 WARN、簡報 >45 KB 分段讀、read_parts 不誤拆、gm.capped 補「另有 N 條」
 """
 import datetime as dt
@@ -1424,16 +1425,16 @@ def test_18_calendar_split():
             "state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n- 地點：測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()]) +
             "done: %s\nmove: %s -> %s\n" % (cid_done, cid_mv, near) +
             "cal:\n- %s | 軟 | 存檔新增遠期 | 測試\n" % far +
-            "edit:\n- 10_calendar.md | [%s] => ｜測試接尾\n" % cid_far +
+            "cal_note:\n- %s | 測試接尾\n" % cid_far +
             "audit:\n- 種子：測試，不記\n- 手改：無\nshape: 收尾=動作, 出場=路過\n")
         r = run("save.py", draft, delta)
         out = r.stdout + r.stderr
-        check(r.returncode == 0 and "Traceback" not in out, "save.py 跨檔 done／move／cal／edit 存檔成功", out[-800:])
+        check(r.returncode == 0 and "Traceback" not in out, "save.py 跨檔 done／move／cal／cal_note 存檔成功", out[-800:])
         A, F, Dn = rd(act), rd(fut), rd(done)
         check(("[%s]" % cid_done) in Dn and ("[%s]" % cid_done) not in F, "save done：未來檔的條目搬到 done")
         check(("[%s] %s" % (cid_mv, near)) in A and ("[%s]" % cid_mv) not in F, "save move：未來檔改期進範圍 → 搬到活檔")
         check(re.search(r"\[C\d+\] %s \| 軟 \| 存檔新增遠期" % re.escape(far), F) is not None, "save cal:：遠期新條目直接進未來檔")
-        check(re.search(r"\[%s\].*｜測試接尾" % cid_far, F) is not None, "save edit：寫 10_calendar.md 也找得到未來檔的條目")
+        check(re.search(r"- \[%s\][^\n]*\n  \[註 #\d+\] 測試接尾" % cid_far, F) is not None, "save cal_note：未來檔的條目也加得上 [註]")
         allids = re.findall(r"\[(C\d+)\]", A + F + Dn)
         check(len(allids) == len(set(re.findall(r"\[(C\d+)\]", A + F))) + len(re.findall(r"\[(C\d+)\]", Dn))
               and not (set(re.findall(r"\[(C\d+)\]", A + F)) & set(re.findall(r"\[(C\d+)\]", Dn))), "三檔沒有撞號")
@@ -1450,6 +1451,117 @@ def test_18_calendar_split():
         r = run("save.py", draft, delta)
         check(r.returncode == 0 and "搬回 10_calendar" in r.stdout and "[C1888]" in rd(act) and "[C1888]" not in rd(fut),
               "save：未來檔裡進範圍的條目自動搬回活檔", (r.stdout + r.stderr)[-600:])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_19_calendar_beats():
+    """★L1186 排程子行：[bK]／[註]／[守]／[參]、beat:／cal_note:、防忘守門、brief 分級、cal.py 拍子指令、check 子行格式。"""
+    print("\n=== 19. 排程子行（beat:／cal_note:／防忘守門／brief 分級）===")
+    D = dt.date
+    t = "# h\n\n- [C1] 1994/1/1 | 軟 | a | r\n  [b1] 一\n  [b3] 三\n  [守] 不准\n  [註 #5] 約定\n- [C2] 1994/2/1 | 軟 | b | r\n"
+    it = gm._cal_file_items("x", "active", t)
+    check(it[0]["beats"] == [("b1", "一"), ("b3", "三")] and it[0]["guards"] == ["不准"] and it[0]["notes"] == [("註 #5", "約定")]
+          and it[1]["beats"] == [], "解析子行：拍／守／註分開、不黏到下一條")
+    check(gm.cal_next_bid("C1", t, "- [C1.b7] ☑#9 | 原：x | 實：y") == "b8", "新拍子編號：連 done 的號一起算、不重用")
+    r = gm.cal_pop_beat(t, "C1", "b1")
+    check(r and r[1] == "一" and r[2] == 1 and "[b1]" not in r[0] and "[守] 不准" in r[0], "cal_pop_beat：只拿那一拍、回剩幾拍、守則留著")
+    check(gm.cal_pop_beat(t, "C1", "b9") is None, "cal_pop_beat：沒有那一拍回 None")
+    a2 = gm.cal_add_child(t, "C1", "[註 #6] x")
+    check(a2.index("[註 #6] x") < a2.index("- [C2]") and a2.index("[註 #6] x") > a2.index("[註 #5]"), "cal_add_child：加在整塊最後")
+    lay = gm.cal_layout("# h\n\n- [C2] 1994/2/1 | 軟 | b | r\n  [b1] 乙\n- [C1] 1994/1/1 | 軟 | a | r\n  [b1] 甲\n")
+    check(lay.index("[C1]") < lay.index("  [b1] 甲") < lay.index("[C2]") < lay.index("  [b1] 乙"), "排序時子行跟著自己的條目走")
+
+    tmp = tempfile.mkdtemp(prefix="gm_cal19_")
+    try:
+        root = os.path.join(tmp, "doc")
+        shutil.copytree(gm.DOC, root, ignore=shutil.ignore_patterns("__pycache__", "_pending"))
+        run = lambda *a: subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, a[0])] + list(a[1:]),  # noqa: E731
+                                        capture_output=True, text=True, encoding="utf-8", cwd=tmp)
+        rd = lambda f: open(os.path.join(root, f), encoding="utf-8").read() if os.path.exists(os.path.join(root, f)) else ""  # noqa: E731
+        act, done = "10_calendar.md", "cold/calendar_done.md"
+        gd = gm.game_date(rd("04_state.md"))
+        near = "%d/%d/%d" % (gd.year, gd.month, gd.day)
+        r = run("cal.py", "add", "%s | 軟 | 測試多拍 | 測試" % near, "--beat", "第一拍", "--beat", "第二拍", "--beat", "第三拍", "--guard", "不准講破")
+        cid = re.search(r"(C\d+)", r.stdout).group(1) if r.returncode == 0 else "C0"
+        A = rd(act)
+        check(("- [%s]" % cid) in A and "  [b1] 第一拍\n  [b2] 第二拍\n  [b3] 第三拍\n  [守] 不准講破" in A, "cal.py add --beat --guard：寫成子行", r.stdout + r.stderr[-300:])
+        r = run("cal.py", "beat-drop", cid, "b3", "")
+        check(r.returncode != 0, "cal.py beat-drop 沒寫理由 → 擋")
+        r = run("cal.py", "beat-drop", cid, "b3", "測試理由")
+        check("[b3]" not in rd(act).split("- [%s]" % cid)[1].split("\n- [")[0] and ("[%s.b3] 不演" % cid) in rd(done), "cal.py beat-drop：拿掉、記進 done")
+        r = run("cal.py", "beat-add", cid, "第四拍")
+        check(("  [b4] 第四拍") in rd(act), "cal.py beat-add：編號接 b4（b3 搬走了也不重用）", r.stdout + r.stderr[-200:])
+        r = run("cal.py", "note", cid, "規劃補充")
+        check(re.search(r"  \[註 規劃 [\d/]+\] 規劃補充", rd(act)) is not None, "cal.py note：加 [註 規劃 日期]")
+        r = run("cal.py", "show", cid)
+        check("[b1] 第一拍" in r.stdout and ("[%s.b3]" % cid) in r.stdout, "cal.py show：整塊＋done 的拍", r.stdout[-300:])
+        r = run("q.py", cid)
+        check("[b1] 第一拍" in r.stdout and "[守] 不准講破" in r.stdout, "q.py C###：印整塊", r.stdout[-300:])
+        r = run("check_consistency.py")
+        check("ERROR 0" in r.stdout.strip().split("\n")[-1], "子行格式 check 通過", r.stdout[-300:])
+
+        # check：散行、重複拍、跟 done 撞號
+        A0 = rd(act)
+        open(os.path.join(root, act), "w", encoding="utf-8").write(A0.replace("  [b1] 第一拍", "  [b1] 第一拍\n亂入的散行\n  [b2] 重複"))
+        r = run("check_consistency.py")
+        check("散行" in r.stdout and ("[b2] 重複" in r.stdout or "的 [b2] 重複" in r.stdout), "check：散行、重複拍號 → ERROR", r.stdout[-400:])
+        open(os.path.join(root, act), "w", encoding="utf-8").write(A0.replace("  [b1] 第一拍", "  [b1] 第一拍\n  [b3] 撞號"))
+        r = run("check_consistency.py")
+        check("撞號" in r.stdout and ("%s 的 [b3]" % cid) in r.stdout, "check：拍號跟 done 撞 → ERROR", r.stdout[-300:])
+        open(os.path.join(root, act), "w", encoding="utf-8").write(A0)
+
+        # save.py：beat:／cal_note:、edit 接尾擋、防忘守門
+        n_new = max(gm.header_dates()) + 1
+        d = gd
+        draft = os.path.join(tmp, "d.md")
+        delta = os.path.join(tmp, "x.delta.md")
+        head = "### #%d ｜ %d/%d（%s）深夜・測試（排程子行）\n▶玩家選：1\n\n測試。\n\n▶待選（#%d 結尾）：\n1. 測試\n\n已查：\n- 排程：%s（測試第一拍）\n" % (
+            n_new, d.month, d.day, gm.WEEK[d.weekday()], n_new, cid)
+        st = "state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n- 地點：測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()])
+        aud = "audit:\n- 種子：測試，不記\n- 手改：無\nshape: 收尾=景, 出場=路過\n"
+        open(draft, "w", encoding="utf-8").write(head)
+        open(delta, "w", encoding="utf-8").write(st + aud)
+        r = run("save.py", draft, delta)
+        check(r.returncode != 0 and "沒有記演到哪裡" in (r.stdout + r.stderr) and cid in (r.stdout + r.stderr), "防忘守門：已查提到 C、delta 沒動作 → 不准存", (r.stdout + r.stderr)[-300:])
+        open(draft, "w", encoding="utf-8").write(head.replace("（測試第一拍）", "（背景提一句）"))
+        r = run("save.py", draft, delta, "--dry")
+        check(r.returncode == 0, "防忘守門：寫「背景」＝只是提到，放行", (r.stdout + r.stderr)[-300:])
+        open(draft, "w", encoding="utf-8").write(head)
+        open(delta, "w", encoding="utf-8").write(st + "edit:\n- 10_calendar.md | [%s] => ｜★#%d 舊寫法\n" % (cid, n_new) + aud)
+        r = run("save.py", draft, delta)
+        check(r.returncode != 0 and "beat:" in (r.stdout + r.stderr), "edit 在排程行尾接 → 擋、提示改用 beat:／cal_note:", (r.stdout + r.stderr)[-300:])
+        open(delta, "w", encoding="utf-8").write(st + "beat:\n- %s b1 | 演了第一拍的樣子\ncal_note:\n- %s | 約好下次再說\n" % (cid, cid) + aud)
+        r = run("save.py", draft, delta)
+        out = r.stdout + r.stderr
+        check(r.returncode == 0 and "還剩" in out, "save beat:＋cal_note: 存檔成功、回報還剩幾拍", out[-500:])
+        A, Dn = rd(act), rd(done)
+        blk = A.split("- [%s]" % cid)[1].split("\n- [")[0]
+        check("[b1]" not in blk and "[b2] 第二拍" in blk and ("[註 #%d] 約好下次再說" % n_new) in blk, "beat 拿掉那一拍、cal_note 加 [註 #N]")
+        check(("- [%s.b1] ☑#%d | 原：第一拍 | 實：演了第一拍的樣子" % (cid, n_new)) in Dn, "done 記 [C.b1] ☑#N 原＋實")
+        r = run("check_consistency.py")
+        check("ERROR 0" in r.stdout.strip().split("\n")[-1], "存完 check ERROR 0", r.stdout[-300:])
+
+        # brief：未存的 beat: 先套上；長區間只列沒演的拍
+        os.makedirs(os.path.join(root, "_pending"), exist_ok=True)
+        n2 = n_new + 1
+        open(os.path.join(root, "_pending", "%d.md" % n2), "w", encoding="utf-8").write(
+            "### #%d ｜ %d/%d（%s）深夜・測試\n\n測試。\n" % (n2, d.month, d.day, gm.WEEK[d.weekday()]))
+        open(os.path.join(root, "_pending", "%d.delta.md" % n2), "w", encoding="utf-8").write("beat:\n- %s b2 | 未存演掉第二拍\n" % cid)
+        r = run("brief.py")
+        bt = rd("_pending/brief.md") or r.stdout
+        seg = bt.split("- [%s]" % cid)[1].split("\n- [")[0] if ("- [%s]" % cid) in bt else ""
+        check(seg and "[b2]" not in seg and "[b4] 第四拍" in seg and "[守] 不准講破" in seg and "b2(#%d 未存)" % n2 in seg,
+              "brief：未存的 beat 先拿掉、守則照印、已演標未存", seg[:500] or bt[-500:])
+        # done 整條：子行跟著進 done、標記在標題行
+        shutil.rmtree(os.path.join(root, "_pending"))
+        n3 = n_new + 1
+        open(draft, "w", encoding="utf-8").write(head.replace("#%d" % n_new, "#%d" % n3))
+        open(delta, "w", encoding="utf-8").write(st + "done: %s\n" % cid + aud.replace("收尾=景", "收尾=動作"))
+        r = run("save.py", draft, delta)
+        Dn = rd(done)
+        check(r.returncode == 0 and re.search(r"- \[%s\] [^\n]*｜ ☑#%d\n  \[b2\] 第二拍" % (cid, n3), Dn) is not None and ("[%s]" % cid) not in rd(act),
+              "done：整塊進 done、☑ 標在標題行、子行跟著", (r.stdout + r.stderr)[-300:])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -1473,6 +1585,7 @@ def _run_all():
     test_16_threads()
     test_17_psych_axis()
     test_18_calendar_split()
+    test_19_calendar_beats()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

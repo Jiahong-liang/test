@@ -12,6 +12,8 @@
 #   drop: C016                決定不演的排程（搬走，標「不演」）
 #   move: C011 -> 4/5~        改日期（一行一個，用 `- `）
 #   cal:          - 4/3 | 軟 | 內容 | 出處         新排程（自動編號）
+#   beat:         - C948 b1 | 演了什麼（一句）     ★L1186 排程的一拍演完（子行 [b1] 搬 cold/calendar_done 記 [C948.b1] ☑#N）；只演一半別消，用 cal_note
+#   cal_note:     - C215 | 內容                   ★L1186 演中長出的約定／進度 → 該條底下加子行「  [註 #N] 內容」（取代舊的 edit 接 ｜★#N）
 #   now:          - Ellery：這回合的事（★只寫這回合；舊的由 save.py 自動接成「｜（更早：…）」、逐段去重、限長 650 字）
 #                 （名字結尾是「想做的」或以「（」開頭的行＝清單，整行換掉、不接更早；★不准自己寫「（更早：」）
 #   lesson:       - 魔法史=這堂講到哪（★2026/11/22，L567：回合標題提到某科上課，就一定要寫；沒上課寫「魔法史=無」）
@@ -53,7 +55,7 @@ import gm  # noqa: E402
 
 KNOWN = {"state", "options", "done", "drop", "move", "cal", "now", "rel", "know", "seeds", "close", "ledger",
          "ledger_done", "count", "accident", "wildcard", "ida", "news", "topic", "pause+", "pause-", "limit-", "mail+", "mail-", "feedback",
-         "edit", "insert", "audit", "lesson", "tablecut", "facet", "facet+", "shape"}
+         "edit", "insert", "audit", "lesson", "tablecut", "facet", "facet+", "shape", "beat", "cal_note"}
 NO_EDIT = set(gm.LOGS)  # log 只能由回合全文接上去（★L877：所有年級的 log，從檔名推）
 MOVED_TO = {"10_calendar.md": "cold/calendar_done.md", "12_seeds.md": "cold/seeds_done.md", "09_ledger.md": "cold/09_ledger_done.md"}
 
@@ -210,6 +212,17 @@ def apply_edits(fs, items, kind, msgs):
             msgs.append("%s：「%s」這次存檔已搬到 %s，改那裡" % (kind, gm.clip(key, 30), moved))
             name = moved
         lines, i = one_line(fs, name, key, kind)
+        if name in (gm.CAL_ACTIVE, gm.CAL_FUTURE) and (lines[i].startswith("- [C") or lines[i].startswith("  [")):
+            # ★L1186：排程不再用行尾接（以前接進了「出處」欄，brief 過期提醒看不到）
+            if kind == "edit" and op == "=>":
+                raise SystemExit("edit 不能在排程行尾接字（%s）→ 演了一拍用 beat: C123 b1 | 摘要；演中約定／進度用 cal_note: C123 | 內容；"
+                                 "要改整行用 ==>" % gm.clip(it, 60))
+            newl = val if kind == "edit" else None
+            if kind == "insert":
+                newl = val
+            if newl is not None and not (gm.CAL_RE.match(newl) or gm.CHILD_RE.match(newl)):
+                raise SystemExit("%s 寫進排程的那一行格式不對：標題行＝「- [C123] 日期 | 硬／軟 | 內容 | 出處」，"
+                                 "子行＝兩個空格＋[b1]／[註 #N]／[守]／[參]＋空格＋內容：%s" % (kind, gm.clip(val, 60)))
         if kind == "insert":
             if op != "=>":
                 raise SystemExit("insert 只用 =>：" + it)
@@ -394,7 +407,55 @@ def main():
     def _put(nm, blk):
         base = calf[nm] if calf[nm].strip() else (gm.FUTURE_HEAD if nm == CF else "")
         calf[nm] = base.rstrip("\n") + "\n" + "\n".join(blk) + "\n"
+    # ★L1186 防忘守門：「已查」的排程行提到還活著的 C，這次存檔卻沒有任何 done／drop／move／beat／cal_note 碰它 → 不准存
+    #（忘了記＝下回 brief 照印、會重演）。那一段寫了鋪墊／背景／預告／只提／不推＝只是提到，不擋。
+    live_c = set(re.findall(r"^- \[(C\d+)\]", calf[CA] + "\n" + calf[CF], re.M))
+    acted = set()
+    for key in ("done", "drop", "move", "beat", "cal_note"):
+        for _, _, v in D(key):
+            acted |= set(re.findall(r"C\d+", v))
+    forgot = []
+    for tag, n, text, d in groups:
+        for line in re.findall(r"^- 排程：(.*)$", text, re.M):
+            for seg in re.split(r"[；;｜]|(?<=）)\s*[＋+]\s*|另", line):
+                if re.search(r"鋪墊|鋪陳|背景|預告|只提|不推|沒推", seg):
+                    continue
+                for cid in re.findall(r"C\d{3,}", seg):
+                    if cid in live_c and cid not in acted:
+                        forgot.append("%s %s" % (tag, cid))
+    if forgot:
+        raise SystemExit("「已查」排程行提到、但 delta 沒有記演到哪裡：%s\n→ 演完一拍 beat: C123 b1 | 摘要／演到一半 cal_note: C123 | 進度／全演完 done: C123；"
+                         "只是提到沒推，在那一段寫「背景」或「鋪墊」（L1186）" % "、".join(sorted(set(forgot))))
     gone = []
+    beat_gone = []
+    for tag, n, v in D("beat"):
+        m = re.match(r"^(C\d+)[\s.]+(b\d+)\s*\|\s*(.{4,})$", v)
+        if not m:
+            raise SystemExit("beat 格式錯（C123 b1 | 演了什麼，至少四個字）：" + v)
+        cid, bid, summ = m.group(1), m.group(2), m.group(3).strip()
+        if any(c == cid and b == bid for c, b, _ in beat_gone):
+            raise SystemExit("beat %s %s 出現兩次" % (cid, bid))
+        for nm in (CA, CF):
+            r = gm.cal_pop_beat(calf[nm], cid, bid)
+            if r:
+                calf[nm], body, left = r
+                break
+        else:
+            raise SystemExit("beat 找不到 %s 底下的 [%s]（cal.py show %s 看有哪幾拍）" % (cid, bid, cid))
+        beat_gone.append((cid, bid, "- [%s.%s] ☑%s | 原：%s | 實：%s" % (cid, bid, tag, body, summ)))
+        msgs.append("%s %s 演完（%s）%s" % (cid, bid, tag, "｜★這條沒有剩下的拍了：演完就 done:" if left == 0 else "｜還剩 %d 拍" % left))
+    for tag, n, v in D("cal_note"):
+        m = re.match(r"^(C\d+)\s*\|\s*(.+)$", v)
+        if not m:
+            raise SystemExit("cal_note 格式錯（C123 | 內容）：" + v)
+        for nm in (CA, CF):
+            r = gm.cal_add_child(calf[nm], m.group(1), "[註 %s] %s" % (tag, m.group(2).strip()))
+            if r is not None:
+                calf[nm] = r
+                break
+        else:
+            raise SystemExit("cal_note 找不到排程 %s" % m.group(1))
+        msgs.append("%s 加註（%s）：%s" % (m.group(1), tag, gm.clip(m.group(2), 40)))
     for key in ("done", "drop"):
         for tag, n, v in D(key):
             for cid in re.findall(r"C\d+", v):
@@ -404,7 +465,7 @@ def main():
                 if not blk:
                     raise SystemExit("排程沒有 %s（10_calendar、cold/calendar_future 都找不到）" % cid)
                 mark = "☑" + tag if key == "done" else "不演（%s 存檔時定）" % tag
-                gone.append((cid, "\n".join(blk[:-1] + [blk[-1] + " ｜ " + mark])))
+                gone.append((cid, "\n".join([blk[0] + " ｜ " + mark] + blk[1:])))  # 標記接在標題行（子行原樣跟著）
     for tag, n, mv in D("move"):
         m = re.match(r"^(C\d+)\s*->\s*(.+)$", mv)
         if not m:
@@ -456,9 +517,9 @@ def main():
                 les_lines.insert(k + 1, line)
             msgs.append("上課進度 %s → %s" % (subj, gm.clip(what, 40)))
     fs.put("10_calendar.md", "\n".join(les_lines))
-    if gone:
+    if gone or beat_gone:
         old = fs.get("cold/calendar_done.md") or "# calendar_done ｜ 演完或決定不演的排程（冷檔）\n\n"
-        fs.put("cold/calendar_done.md", old.rstrip("\n") + "\n" + "\n".join(g for _, g in gone) + "\n")
+        fs.put("cold/calendar_done.md", old.rstrip("\n") + "\n" + "\n".join([g for _, _, g in beat_gone] + [g for _, g in gone]) + "\n")
 
     # ---------- 11_now ----------
     now = fs.get("11_now.md").split("\n")

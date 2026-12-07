@@ -460,19 +460,105 @@ def cal_route(line, today):
     return CAL_FUTURE
 
 
+# ★2026/12/07（L1186）子行：標題行底下 2 空格開頭的行，跟著條目整塊搬。
+#   [b1] 還沒演的一拍（演完 delta 寫 beat: C123 b1 | 摘要 → 搬 calendar_done 記成 [C123.b1] ☑#N）
+#   [註 #N] 演中長出的約定／進度（delta cal_note: C123 | 內容；規劃時 cal.py note）
+#   [守] 整條都要守的界線　[參] 指向設計檔
+CHILD_RE = re.compile(r"^  \[(b\d+|註[^\]]*|守|參)\] (.+)$")
+BEAT_DONE_RE = re.compile(r"^- \[(C\d+)\.(b\d+)\] (.*)$")
+
+
 def _cal_file_items(name, source, text=None):
     out = []
     if text is None:
         if not exists(name):
             return out
         text = read(name)
+    cur = None
     for ln, line in enumerate(text.split("\n"), 1):
         m = CAL_RE.match(line)
         if m:
-            out.append({"id": m.group(1), "when": m.group(2).strip(), "kind": m.group(3).strip(),
-                        "text": m.group(4).strip(), "refs": m.group(5).strip(), "line": line, "ln": ln,
-                        "span": parse_when(m.group(2)), "source": source, "file": name})
+            cur = {"id": m.group(1), "when": m.group(2).strip(), "kind": m.group(3).strip(),
+                   "text": m.group(4).strip(), "refs": m.group(5).strip(), "line": line, "ln": ln,
+                   "span": parse_when(m.group(2)), "source": source, "file": name,
+                   "beats": [], "notes": [], "guards": [], "sees": [], "children": []}
+            out.append(cur)
+            continue
+        c = CHILD_RE.match(line)
+        if c and cur is not None:
+            tag, body = c.group(1), c.group(2).strip()
+            cur["children"].append(line)
+            if tag.startswith("b"):
+                cur["beats"].append((tag, body))
+            elif tag.startswith("註"):
+                cur["notes"].append((tag, body))
+            elif tag == "守":
+                cur["guards"].append(body)
+            else:
+                cur["sees"].append(body)
+        elif not line.startswith("  "):
+            cur = None
     return out
+
+
+def cal_beats_done(cid=None, text=None):
+    """calendar_done 裡已演／不演的拍子 → [(C 編號, bK, 那一行)]。"""
+    if text is None:
+        text = read(CAL_DONE) if exists(CAL_DONE) else ""
+    out = []
+    for l in text.split("\n"):
+        m = BEAT_DONE_RE.match(l)
+        if m and (cid is None or m.group(1) == cid):
+            out.append((m.group(1), m.group(2), l))
+    return out
+
+
+def cal_next_bid(cid, *texts):
+    """這條排程下一個拍子編號（活檔、未來檔、done 一起掃，演完搬走的號不重用）。"""
+    nums = []
+    for t in texts:
+        nums += [int(x) for x in re.findall(r"\[%s\.b(\d+)\]" % re.escape(cid), t)]
+        _, blk = cal_pop(t, cid)
+        for l in blk[1:]:
+            m = re.match(r"^  \[b(\d+)\]", l)
+            if m:
+                nums.append(int(m.group(1)))
+    return "b%d" % (max(nums + [0]) + 1)
+
+
+def cal_pop_beat(text, cid, bid):
+    """拿掉某條排程底下的一拍。回 (新文字, 那一拍的內文, 這條剩幾拍)；找不到回 None。"""
+    lines = text.split("\n")
+    i = next((k for k, l in enumerate(lines) if l.startswith("- [%s]" % cid)), None)
+    if i is None:
+        return None
+    j = i + 1
+    hit, left = None, 0
+    while j < len(lines) and lines[j].startswith("  "):
+        m = CHILD_RE.match(lines[j])
+        if m and m.group(1) == bid and hit is None:
+            hit = j
+        elif m and m.group(1).startswith("b"):
+            left += 1
+        j += 1
+    if hit is None:
+        return None
+    body = CHILD_RE.match(lines[hit]).group(2)
+    del lines[hit]
+    return "\n".join(lines), body, left
+
+
+def cal_add_child(text, cid, child):
+    """在某條排程整塊的最後面加一行子行（child 不含前面兩個空格）。找不到回 None。"""
+    lines = text.split("\n")
+    i = next((k for k, l in enumerate(lines) if l.startswith("- [%s]" % cid)), None)
+    if i is None:
+        return None
+    j = i + 1
+    while j < len(lines) and lines[j].startswith("  "):
+        j += 1
+    lines.insert(j, "  " + child)
+    return "\n".join(lines)
 
 
 def calendar(include_future=False):

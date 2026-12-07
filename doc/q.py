@@ -82,12 +82,19 @@ def main():
             print("%s\n%s" % sd[m.group(1)] if m.group(1) in sd else "找不到種子 " + m.group(1))
             return
         if re.fullmatch(r"C\d+", t):
+            hit = False
             for name in ["10_calendar.md", "cold/calendar_future.md", "cold/calendar_done.md"]:
                 if gm.exists(name):
-                    for line in gm.read(name).split("\n"):
-                        if "[%s]" % t in line:
-                            print(name + "\n" + line)
-                            return
+                    _, blk = gm.cal_pop(gm.read(name), t)  # ★L1186 整塊（含子行）
+                    if blk:
+                        print(name + "\n" + "\n".join(blk))
+                        hit = True
+                        break
+            beats = gm.cal_beats_done(t)
+            if beats:
+                print("── 已演／不演的拍（cold/calendar_done）──\n" + "\n".join(l for _, _, l in beats))
+            if hit or beats:
+                return
             print("找不到 " + t)
             return
         m = re.fullmatch(r"#(\d+)", t)
