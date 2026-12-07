@@ -86,4 +86,5 @@
 @停 1995/6/20：五年級 → 整檔讀 cold/ida_y5_psych.md 與 cold/far_agenda.md〈五年級開演前定〉（L1160）
 @停 1996/6/20：六年級開學前 → 整檔讀 cold/far_agenda.md〈六年級開學前定〉，跟玩家排六年級
 @停 1998/5/2：大戰夜 → 停下提醒玩家（L926）；整檔讀 cold/far_agenda.md〈大戰夜與戰後開演前〉
+@喚回 before:C234 cold/far_agenda.md〈機制驗收 C234〉：C234 演完逐項回報玩家
 @喚回 @每學年 cold/far_agenda.md〈每學年開學前必排清單〉：每年暑假開學前規劃照表逐項打勾
