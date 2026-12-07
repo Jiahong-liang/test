@@ -1775,6 +1775,18 @@ def test_23_ida_last():
     check("#729 把書" in S.ida_last(st, 729, ["把書夾一張紙條〔成功〕"], setl), "真的出手 → 更新")
 
 
+def test_24_tools_sync():
+    print("\n=== 24. 規則提到的工具／delta 鍵要存在（Claude×agy 2026/12/07）===")
+    import check_consistency as CC
+    save_txt = 'KNOWN = {"done", "beat",\n         "facet"}\n'
+    iss = CC.tools_sync_issues("用 `done:` 跟 `foo:`；工具 `brief.py`、`no.py`", "", save_txt,
+                               {"brief.py", "gm.py", "lonely.py"}, {"gm"})
+    msgs = " ".join(m for _, m in iss)
+    check(any(l == "ERROR" and "foo:" in m for l, m in iss) and "done:" not in msgs, "不認得的 delta 鍵 → ERROR，認得的不報")
+    check(any(l == "ERROR" and "no.py" in m for l, m in iss), "00_rules 提到不存在的 .py → ERROR")
+    check(any(l == "WARN" and "lonely.py" in m for l, m in iss) and "gm.py" not in msgs, "沒登記的工具 → WARN；被 import 的內部模組不報")
+
+
 def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
@@ -1798,6 +1810,7 @@ def _run_all():
     test_20_calendar_tighten()
     test_21_agy_beats_review()
     test_23_ida_last()
+    test_24_tools_sync()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

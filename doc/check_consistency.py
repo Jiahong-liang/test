@@ -598,12 +598,43 @@ def main():
     check_birthdays()
     check_psych_axis()
     check_facets_file()
+    check_tools_sync()
     for w in WARN:
         print("WARN ", w)
     for e in ERR:
         print("ERROR", e)
     print(f"\n最大回合 #{LAST_TURN}｜最後已演日期 {LAST_PLAYED}｜ERROR {len(ERR)}｜WARN {len(WARN)}")
     return 1 if ERR else 0
+
+
+# ---------- ★2026/12/07（Claude×agy 機制審查）規則提到的工具／delta 鍵都要真的存在（零人工清冊）----------
+def tools_sync_issues(rules_text, style_text, save_text, pys, imported):
+    """回 [(level, msg)]。pys＝doc/*.py 檔名；imported＝被別支 import 的內部模組名。"""
+    out = []
+    m = re.search(r"^KNOWN = \{(.*?)\}", save_text, re.S | re.M)
+    known = set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
+    for key in sorted(set(re.findall(r"`([a-z_]+[+-]?):", rules_text + "\n" + style_text))):
+        if known and key not in known:
+            out.append(("ERROR", "00_rules／style 提到 delta 鍵「%s:」，save.py 不認得（打錯或已改名）" % key))
+    for py in sorted(set(re.findall(r"\b([a-z_]+\.py)\b", rules_text))):
+        if py not in pys:
+            out.append(("ERROR", "00_rules 提到 %s，doc/ 裡沒有這支" % py))
+    for py in sorted(pys):
+        if py not in rules_text and py[:-3] not in imported:
+            out.append(("WARN", "doc/%s 沒寫進 00_rules 工具那一行（給人用的工具要登記；被別支 import 的內部模組不用）" % py))
+    return out
+
+
+def check_tools_sync():
+    pys = {os.path.basename(x) for x in glob.glob(os.path.join(DOC, "*.py"))}
+    imported = set()
+    for py in pys:
+        src = "\n".join(read(py))
+        imported |= set(re.findall(r"^\s*import (\w+)", src, re.M)) | set(re.findall(r"^\s*from (\w+) import", src, re.M))
+        imported |= {x[:-3] for x in pys if x != py and x in src}  # 用子程序跑的（run('tic_scan.py')）也算內部
+    for level, msg in tools_sync_issues("\n".join(read("00_rules.md")), "\n".join(read("style.md")),
+                                        "\n".join(read("save.py")), pys, imported):
+        (err if level == "ERROR" else warn)(msg)
 
 
 # ---------- ★2026/12/07 13_facets 結構健檢（agy 審出 facets.py 寫回錯位、靜默寫壞 6 行）----------
