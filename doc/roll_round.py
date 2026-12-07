@@ -367,7 +367,7 @@ def main():
     print("== 骨架建議（%s）==" % cur_mode)
     print("開場：" + rng.choice(op))
     print("視角：" + rng.choice(pv))
-    print("收尾：" + rng.choice(ed))
+    print("收尾：照〈面向輪替〉結構那行挑沒在冷卻的（13_facets 是唯一來源；★agy 2026/12/07 原本這裡另抽一種，會跟冷卻打架）")
     print("地點：" + "＋".join(rng.sample(pl, 2)))
     print()
 

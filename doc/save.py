@@ -758,7 +758,7 @@ def main():
                 st = set_last(st, k.strip(), ("#%d %s" % (n, note.strip())).strip())
         if d.get("accident"):
             st = set_last(st, "意外", "#%d %s" % (n, gm.clip(" ".join(d["accident"]), 40)))
-        if d.get("ida"):
+        if d.get("ida") and not " ".join(d["ida"]).strip().startswith("無"):  # ★agy 2026/12/07：「無」不蓋掉上次真的出手（roll_round 也這樣算間隔）
             st = set_last(st, "Ida出手", "#%d %s" % (n, gm.clip(" ".join(d["ida"]), 40)))
     for tag, n, p in D("pause+"):
         st = st.replace("\n\n## 節奏", "\n@暫停 %s\n\n## 節奏" % p, 1)

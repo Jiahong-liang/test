@@ -1198,6 +1198,23 @@ def test_14_facets():
         fs, msgs, err = run({"facet+": ["Michael=自｜長高｜袍子短了｜依據#101"], "shape": sh})
         check(err is None and "- [自] 長高｜袍子短了｜依據#101｜上次 #101" in fs.d[F.FILE], "facet+ 加進池子並算用過", str(err))
         check("#### 已退休" in fs.d[F.FILE] and fs.d[F.FILE].index("迷信") > fs.d[F.FILE].index("#### 已退休"), "「至 日期」過了 → 自動退休")
+        # ★2026/12/07 agy：前一人插入 @近況 不可讓後面的人寫錯行
+        fsx, _, err = run({"facet": ["Ron=家裡", "Zed=a"], "shape": sh})
+        tx = fsx.d[F.FILE]
+        check(err is None and "- [自] a｜x｜上次 #101" in tx and "- [自] 家裡｜x｜上次 #101" in tx
+              and not F.lint_text(tx), "寫回：前一人新增 @近況，後一人照樣寫對行", str(err) + str(F.lint_text(tx)))
+        check(F.lint_text("### A ｜常駐｜上次 #3\n｜上次 #4\n@禁 x｜上次 #5\n@近況 #9 a, a") and len(F.lint_text("### A ｜常駐｜上次 #3\n｜上次 #4\n@禁 x｜上次 #5\n@近況 #9 a, a")) == 4,
+              "結構健檢：標題、孤立行、@禁、@近況重複都抓得到")
+        # ★L1194：[變] 退休後下一次存檔要寫下一格
+        gt = pool_txt.replace("### Idalie ｜固定\n", "### Idalie ｜固定\n- [變] 三年級｜x｜至 C1\n")
+        _, _, err = run({"shape": sh}, t=gt)
+        check(err is None, "[變] 還有效 → 不擋", str(err))
+        gr = pool_txt.rstrip("\n") + "\n#### 已退休\n- [變] 三年級｜x｜至 C1\n"
+        _, _, err = run({"shape": sh}, t=gr)
+        check(err and "這學年怎麼變" in err, "[變] 全退休 → 擋、要寫下一格", str(err))
+        fsg, _, err = run({"facet+": ["Idalie=變｜四年級｜y｜至 C2"], "shape": sh}, t=gr)
+        check(err is None and "- [變] 四年級｜y｜至 C2" in fsg.d[F.FILE] and "四年級｜y｜至 C2｜上次" not in fsg.d[F.FILE],
+              "facet+ 寫 [變] 下一格 → 放行、不加上次", str(err))
         check("Zed" not in fs.d[F.FILE] and "### Zed" in fs.d.get(F.COLD, ""), "常駐 40 回沒出場 → 搬冷檔")
         fs2, msgs2, err = run({"facet": ["Zed=a"], "shape": sh}, t=fs.d[F.FILE] + "\n")
         check(err and "沒有面向池" in err, "冷檔的人：沒帶冷檔時算沒池子（save 會一起讀冷檔）", str(err))

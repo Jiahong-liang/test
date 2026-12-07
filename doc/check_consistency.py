@@ -597,12 +597,21 @@ def main():
     check_deadlines()
     check_birthdays()
     check_psych_axis()
+    check_facets_file()
     for w in WARN:
         print("WARN ", w)
     for e in ERR:
         print("ERROR", e)
     print(f"\n最大回合 #{LAST_TURN}｜最後已演日期 {LAST_PLAYED}｜ERROR {len(ERR)}｜WARN {len(WARN)}")
     return 1 if ERR else 0
+
+
+# ---------- ★2026/12/07 13_facets 結構健檢（agy 審出 facets.py 寫回錯位、靜默寫壞 6 行）----------
+def check_facets_file():
+    import facets
+    if os.path.exists(os.path.join(DOC, facets.FILE)):
+        for msg in facets.lint_text("\n".join(read(facets.FILE))):
+            err(msg)
 
 
 # ---------- ★L1163：Ida 五年級心理軸要在演到時掛上 ----------

@@ -15,6 +15,7 @@ import gm  # noqa: E402
 FILE = "13_facets.md"
 COLD = "cold/13_facets_cold.md"
 CLASSES = ("招", "自", "關", "暗")
+GROWTH_REQUIRED = ("Idalie",)  # ★L1194：這些人一定要有一格有效的 [變]
 SKIP_NAMES = {"Ellery", "Idalie"}
 SHAPE_FROM = 697  # 這回合起 delta 一定要寫 shape:
 HEAD_RE = re.compile(r"^### (.+?)\s*｜\s*(.+)$")
@@ -244,12 +245,21 @@ def save_gate(groups, fs, msgs, core_of, now_names_of, round_day):
     extra_titles = [(n, text.split("\n", 1)[0]) for _, n, text, _ in groups]
     titles20 = _round_titles(20, extra_titles)
     moved_back = set()
+    # ★L1194（玩家 2026/12/07「這學年怎麼變什麼時候會自動更新」）：[變] 綁「至 C…／日期」，演完自動退休；
+    # 退休後下一次存檔就要寫下一格，不然擋（GROWTH_REQUIRED 的人）。
+    for who in GROWTH_REQUIRED:
+        p = pool.get(who)
+        if p and any(f.cls == "變" for f in p.facets) and not any(f.cls == "變" and not f.retired for f in p.facets):
+            if not any(re.match(r"^\s*%s\s*[=＝]\s*變\s*｜" % re.escape(who), raw)
+                       for _, _, _, d in groups for raw in d.get("facet+", [])):
+                errs.append("%s 的「這學年怎麼變」上一格演完退休了 → 這回 delta 寫下一格："
+                            "facet+: %s=變｜階段名｜已算／還不算／煞車點｜至 C…或日期（照 03 六-33 雙軌階梯）" % (who, who))
     for tag, n, text, d in groups:
         day = round_day(n)
         used = parse_facet_items(d.get("facet", []), "#%d" % n)
         # ---- facet+：新面向（當場加、當場算用過）
         for raw in d.get("facet+", []):
-            m = re.match(r"^(.+?)\s*[=＝]\s*(招|自|關|暗)\s*｜\s*([^｜]+?)\s*｜\s*(.+)$", raw)
+            m = re.match(r"^(.+?)\s*[=＝]\s*(招|自|關|暗|變)\s*｜\s*([^｜]+?)\s*｜\s*(.+)$", raw)
             if not m:
                 errs.append("#%d facet+ 格式錯（名字=類｜鍵｜描述｜依據#N）：%s" % (n, raw))
                 continue
@@ -263,12 +273,13 @@ def save_gate(groups, fs, msgs, core_of, now_names_of, round_day):
             if any(f.key == m.group(3).strip() for f in p.facets):
                 errs.append("#%d facet+：%s 已經有「%s」" % (n, p.name, m.group(3)))
                 continue
-            line = "- [%s] %s｜%s｜上次 —" % (m.group(2), m.group(3).strip(), m.group(4).strip())
+            line = "- [%s] %s｜%s%s" % (m.group(2), m.group(3).strip(), m.group(4).strip(), "" if m.group(2) == "變" else "｜上次 —")
             lines = pool.lines if p.name in pool.persons else pool.cold_lines
             at = p.retire_idx if p.retire_idx is not None else p.end + 1
             lines.insert(at, line)
             pool = Pool("\n".join(pool.lines), "\n".join(pool.cold_lines))
-            used.append((p.name, [(m.group(3).strip(), None)]))
+            if m.group(2) != "變":  # [變] 是階段，不算這回用過
+                used.append((p.name, [(m.group(3).strip(), None)]))
             msgs.append("13_facets：%s 新面向 [%s] %s（%s）" % (p.name, m.group(2), m.group(3).strip(), tag))
         # ---- 核心的人要寫 facet
         core = [c for c in core_of(text) if c not in SKIP_NAMES]
@@ -362,9 +373,13 @@ def save_gate(groups, fs, msgs, core_of, now_names_of, round_day):
         if n >= SHAPE_FROM and re.match(r"^\s*\d", acc) and "意外" not in sh:
             errs.append("#%d 有抽到意外 → shape 要寫 意外=哪一種寫法（13_facets〈結構〉意外寫法）" % n)
         # ---- 寫回：上次、近況
+        # ★2026/12/07 agy 審出：前一人插入 @近況 會讓後面行號 +1，舊 f.idx 會寫到上一行（標題、@禁、空行）。
+        # 每個人都從「目前的 pool」按鍵名重新找行，不用舊物件的 idx；同一回同一條只記一次。
         for pname, fl in recent_add.items():
             p = pool.get(pname)
             lines = pool.lines if pname in pool.persons else pool.cold_lines
+            keys = list(dict.fromkeys(f.key for f in fl))
+            fl = [next(x for x in p.facets if x.key == k) for k in keys if any(x.key == k for x in p.facets)]
             for f in fl:
                 lines[f.idx] = _set_last(lines[f.idx], n)
             seg = "#%d %s" % (n, ", ".join(f.key for f in fl))
@@ -385,6 +400,23 @@ def save_gate(groups, fs, msgs, core_of, now_names_of, round_day):
     fs.put(FILE, pool.text())
     if pool.cold_lines:
         fs.put(COLD, "\n".join(pool.cold_lines))
+
+
+def lint_text(text):
+    """★2026/12/07（agy 審出靜默寫壞）13_facets 結構健檢：標題／@禁／@矛盾／空行被接上「上次」、@近況同一回重複。"""
+    out = []
+    for i, l in enumerate(text.split("\n"), 1):
+        if re.match(r"^(#{2,4} |@禁|@矛盾|@規則)", l) and re.search(r"上次 #\d+", l):
+            out.append("13_facets:%d 這行不該有「上次」（寫回錯位）：%s" % (i, l[:60]))
+        elif re.fullmatch(r"\s*｜\s*上次 #\d+\s*", l):
+            out.append("13_facets:%d 孤立的「｜上次」（寫回錯位）" % i)
+        elif l.startswith("@近況 "):
+            for seg in l[4:].split("｜"):
+                m = re.match(r"^#\d+ (.*)$", seg)
+                ks = [k.strip() for k in m.group(1).split(", ")] if m else []
+                if len(ks) != len(set(ks)):
+                    out.append("13_facets:%d @近況同一回重複：%s" % (i, seg[:50]))
+    return out
 
 
 def retire_expired(pool, last_day, msgs, cal_active=None):
