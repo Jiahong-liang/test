@@ -59,12 +59,12 @@ def derive_cold(root):
 
 
 def unregistered_docs(root=None):
-    """doc/ 底下的 .md 沒有歸到 HOT／冷檔／log 的（新檔忘了登記）。_pending 是暫存，不算。"""
+    """doc/ 底下的 .md 沒有歸到 HOT／冷檔／log 的（新檔忘了登記）。_pending 是暫存、_discuss 是討論草稿（L1196），不算。"""
     root = root or DOC
     known = set(HOT) | set(derive_cold(root))
     out = []
     for dp, dns, fns in os.walk(root):
-        dns[:] = [x for x in dns if x not in ("_pending", "__pycache__") and not x.startswith(".")]  # .git、.ipynb_checkpoints 等隱藏資料夾不算
+        dns[:] = [x for x in dns if x not in ("_pending", "_discuss", "__pycache__") and not x.startswith(".")]  # .git、.ipynb_checkpoints 等隱藏資料夾不算
         for f in fns:
             if not f.endswith(".md"):
                 continue

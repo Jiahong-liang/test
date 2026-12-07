@@ -21,6 +21,7 @@ doc/*
 !doc/test_reaction_cases.txt
 !doc/old3_y1_backup/
 !doc/cold/
+!doc/_discuss/
 
 # doc 內仍排除的雜項
 .DS_Store
