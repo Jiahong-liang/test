@@ -12,7 +12,8 @@ WEEK = "一二三四五六日"
 # 沒登記的 .md 會被 check_consistency 抓出來（unregistered_docs）。
 HOT = ["04_state.md", "10_calendar.md", "11_now.md", "12_seeds.md", "09_ledger.md", "13_facets.md", "14_threads.md",
        "02_registry.md", "01_world.md", "03_design.md", "07_pools.md", "style.md", "00_rules.md",
-       "cold/postwar_agenda.md", "cold/postwar_threads.md", "cold/postwar_letters.md"]  # ★L876：戰後議程討論時常改，q.py 熱檔一起搜｜★L1062：線索總表每條 L 都改、信件定稿要搜得到
+       "cold/postwar_agenda.md", "cold/postwar_threads.md", "cold/postwar_letters.md",
+       "cold/calendar_future.md"]  # ★L876：戰後議程討論時常改，q.py 熱檔一起搜｜★L1062：線索總表每條 L 都改、信件定稿要搜得到
 
 # ---------- 學年與 log（★L877：從檔名自動推，換年級不用改程式）----------
 # 換年級＝新建 doc/05_log_y{N}.md（先空著也可以），下面全部跟著變：CUR_LOG＝最大的 N、LIVE＝最後兩年、
@@ -297,6 +298,16 @@ def _month_part(y, mo, part):
 
 
 def parse_when(s):
+    """排程日期欄 → (起, 迄, 是否整月)；日期不存在（13 月、2/30）也回 None，不丟例外。"""
+    if "|" in s:
+        return None
+    try:
+        return _parse_when(s)
+    except ValueError:
+        return None
+
+
+def _parse_when(s):
     """排程日期欄 → (起, 迄, 是否整月)。支援 YYYY/M/D、YYYY/M/D–M/D、YYYY/M 上旬、M/D、M月初 等；看不懂回 None。"""
     s = re.sub(r"[（(][^）)]*[）)]", "", s).strip()
     # 帶年份的完整日期／區間：1993/7/31、1993/9/2–9/7、1993/8/15~、1993/7/28–8/2
@@ -313,11 +324,11 @@ def parse_when(s):
             b = a + dt.timedelta(days=3)
         return a, b, False
     # 帶年份的月／旬：1993/9、1993/10 上旬、1993/10 中、1993/7月下旬
-    m = re.match(r"^(\d{4})/(\d{1,2})月?\s*(初|中|底|上旬|中旬|下旬|上|下)?$", s)
+    m = re.match(r"^(\d{4})/(\d{1,2})\s*月?\s*(初|中|底|上旬|中旬|下旬|上|下)?$", s)
     if m:
         return _month_part(int(m.group(1)), int(m.group(2)), m.group(3))
     if re.match(r"^\d{4}", s):
-        return None
+        return _parse_year_when(s)
     m = re.match(r"^(\d{1,2})/(\d{1,2})(?:[–\-](?:(\d{1,2})/)?(\d{1,2}))?(~)?$", s)
     if m:
         mo, da = int(m.group(1)), int(m.group(2))
@@ -336,18 +347,286 @@ def parse_when(s):
 
 
 # ---------- 排程 ----------
+# ★2026/12/07（玩家「現在一直規劃劇情但都還沒開始推進，calendar 怎麼辦」）：排程拆兩檔
+#   10_calendar.md          ＝活檔：這學年（到 8/31）＋往後 45 天內的。brief 讀、預算 30,000 字只算這檔。
+#   cold/calendar_future.md ＝未來檔：更遠的規劃（下一學年起、戰後）。存檔時日期進範圍自動搬回活檔。
+#   cold/calendar_done.md   ＝演完或不演。
+# 編號三檔共用一個號碼池（next_cal_id）；新增／改期／不演請用 cal.py（規劃時）或 delta 的 cal:／move:／drop:（存檔時）。
 CAL_RE = re.compile(r"^- \[(C\d+)\] ([^|]+)\|([^|]+)\|(.*)\|([^|]*)$")
+CAL_ID_RE = re.compile(r"\[(C\d{3,})\]")
+CAL_ACTIVE = "10_calendar.md"
+CAL_FUTURE = "cold/calendar_future.md"
+CAL_DONE = "cold/calendar_done.md"
+CAL_UNDATED = "## 待定（日期還沒定）"
+FUTURE_HEAD = ("# calendar_future ｜ 遠期排程（冷檔｜★日期進入範圍時 save.py 自動搬回 10_calendar）\n\n"
+               "> 格式跟 10_calendar 一樣：`- [C編號] 日期 | 硬／軟 | 內容 | 出處`。範圍＝這學年結束（8/31）或今天＋45 天，取較晚的；範圍內的不能放這裡。\n"
+               "> 用 `python3 -X utf8 -I doc/cal.py add／move／drop／promote／list` 改，不手動排序；條目只寫方向＋核心一兩句，超過約 300 字的細節放設計檔、這裡留指向。\n"
+               "> 戰後（1999）的逐日定案在 03 六-10⑧ 與 cold/postwar_threads.md，這裡只放開演時一定要被提醒的硬節點（L1062）。\n")
 
 
-def calendar():
+def _yw_point(tok, year=None):
+    """區間的一端 → (起, 迄)。tok 例：1995/1/29、1996/8、2 月初、1994/6、9。year＝從左端繼承。"""
+    tok = tok.strip()
+    m = re.match(r"^(?:(\d{4})/)?(\d{1,2})/(\d{1,2})$", tok)
+    if m:
+        y = int(m.group(1)) if m.group(1) else year
+        if y is None:
+            return None
+        d = dt.date(y, int(m.group(2)), int(m.group(3)))
+        return d, d
+    m = re.match(r"^(?:(\d{4})/)?(\d{1,2})\s*(月)?\s*(初|中|底|上旬|中旬|下旬|上|下)?$", tok)
+    if m:
+        y = int(m.group(1)) if m.group(1) else year
+        if y is None:
+            return None
+        n = int(m.group(2))
+        a, b, _ = _month_part(y, n, m.group(4))
+        return a, b
+    return None
+
+
+def _parse_year_when(s):
+    """parse_when 的補充（★2026/12/07）：遠期排程常見的寫法。
+    1996/8–9、1997/4–5、1993/12–1994/6（月份區間）、1995/1/29–2 月初（日到旬）、
+    1995/6 期末、1995/12 寒假（後面帶說明字）、1995、1995 夏、1995 暑假（整年／季）。
+    「1994 開學」這種只有年份＋別的字＝看不懂、回 None（放未來檔〈待定〉，不猜成 1/1）。"""
+    # 後面帶說明字：1995/6 期末、1994/7/3 晚上
+    m = re.match(r"^(\d{4}/\d{1,2}(?:/\d{1,2})?(?:\s*月)?(?:\s*(?:初|中|底|上旬|中旬|下旬|上|下)(?![^\s]))?)\s+([^\d–\-~\s].*)$", s)
+    if m and not re.match(r"^\d{4}/\d{1,2}(?:/\d{1,2})?$", s):
+        r = _parse_when(m.group(1))
+        if r:
+            return r
+    # 區間：左端帶年份
+    m = re.match(r"^(\d{4}/[^–\-~]+?)\s*[–\-~]\s*(\S.*)$", s)
+    if m:
+        left = _yw_point(m.group(1))
+        if left:
+            y0 = left[0].year
+            right_tok = m.group(2).strip()
+            dm = re.match(r"^([\d/]+(?:\s*月)?(?:\s*(?:初|中|底|上旬|中旬|下旬|上|下))?)\s+\S", right_tok)
+            if dm and not _yw_point(right_tok, year=y0):
+                right_tok = dm.group(1)  # 右端後面帶說明字（1996/8–9 開學前）
+            left_day = re.match(r"^\d{4}/\d{1,2}/\d{1,2}$", m.group(1).strip())
+            if left_day and re.match(r"^\d{1,2}$", right_tok.strip()):
+                right_tok = "%d/%d/%s" % (y0, left[0].month, right_tok.strip())  # 1995/6/2–5 ＝ 6/2 到 6/5
+            right = _yw_point(right_tok, year=y0)
+            if right:
+                if right[1] < left[0] and not re.match(r"^\d{4}/", right_tok.strip()):
+                    right = _yw_point(right_tok, year=y0 + 1)
+                if right and right[1] >= left[0]:
+                    return left[0], right[1], False
+    # 整年／季
+    m = re.match(r"^(\d{4})\s*暑假$", s)
+    if m:
+        y = int(m.group(1))
+        return dt.date(y, 7, 1), dt.date(y, 8, 31), False
+    m = re.match(r"^(\d{4})\s*(春|夏|秋|冬)?$", s)
+    if m:
+        y = int(m.group(1))
+        season = {"春": (3, 5), "夏": (6, 8), "秋": (9, 11)}
+        if m.group(2) == "冬":
+            return dt.date(y, 12, 1), dt.date(y + 1, 2, _calendar.monthrange(y + 1, 2)[1]), False
+        if m.group(2):
+            a, b = season[m.group(2)]
+            return dt.date(y, a, 1), dt.date(y, b, _calendar.monthrange(y, b)[1]), False
+        return dt.date(y, 1, 1), dt.date(y, 12, 31), False
+    return None
+
+
+def school_year_end(d):
+    """d 所在學年的最後一天（8/31）：9–12 月 → 隔年 8/31；1–8 月 → 當年 8/31。"""
+    return dt.date(d.year + 1 if d.month >= 9 else d.year, 8, 31)
+
+
+def active_horizon(d):
+    """活檔範圍的最後一天：這學年結束、或 d＋45 天，取較晚的（暑假時下一學年開頭會自動進來）。"""
+    return max(school_year_end(d), d + dt.timedelta(days=45))
+
+
+def cal_start(line):
+    """排程行 → 起始日（看不懂回 None）。"""
+    m = CAL_RE.match(line)
+    if not m:
+        return None
+    sp = parse_when(m.group(2))
+    return sp[0] if sp else None
+
+
+def cal_route(line, today):
+    """這條排程該放哪一檔：起始日在範圍內 → 活檔；更遠或日期待定 → 未來檔。"""
+    st = cal_start(line)
+    if st is not None and st <= active_horizon(today):
+        return CAL_ACTIVE
+    return CAL_FUTURE
+
+
+def _cal_file_items(name, source, text=None):
     out = []
-    for ln, line in enumerate(read("10_calendar.md").split("\n"), 1):
+    if text is None:
+        if not exists(name):
+            return out
+        text = read(name)
+    for ln, line in enumerate(text.split("\n"), 1):
         m = CAL_RE.match(line)
         if m:
             out.append({"id": m.group(1), "when": m.group(2).strip(), "kind": m.group(3).strip(),
                         "text": m.group(4).strip(), "refs": m.group(5).strip(), "line": line, "ln": ln,
-                        "span": parse_when(m.group(2))})
+                        "span": parse_when(m.group(2)), "source": source, "file": name})
     return out
+
+
+def calendar(include_future=False):
+    """排程條目。include_future＝連未來檔一起（source＝'active'／'future'）。"""
+    out = _cal_file_items(CAL_ACTIVE, "active")
+    if include_future:
+        out += _cal_file_items(CAL_FUTURE, "future")
+    return out
+
+
+def next_cal_id(*texts):
+    """下一個排程編號：三檔（活檔、未來檔、done）一起掃。小於 900 的用完才接在最大號後面。
+    texts 給了就用給的文字（save.py 在記憶體裡改的版本），沒給就讀檔。"""
+    if not texts:
+        texts = tuple(read(n) for n in (CAL_ACTIVE, CAL_FUTURE, CAL_DONE) if exists(n))
+    nums = [int(x[1:]) for t in texts for x in CAL_ID_RE.findall(t)]
+    low = [n for n in nums if n < 900]
+    n = max(low + [0]) + 1
+    if n >= 900 or n in nums:
+        n = max(nums + [0]) + 1
+    return "C%03d" % n
+
+
+def _cal_blocks(lines):
+    """排程區（第一條 C 之後）→ [(條目行, [跟在後面的附註行])]；'## ' 標題與空行不保留（排版時重產）。"""
+    blocks = []
+    for l in lines:
+        if CAL_RE.match(l) or re.match(r"^- \[C\d+\]", l):
+            blocks.append([l, []])
+        elif l.strip() and not l.startswith("## ") and blocks:
+            blocks[-1][1].append(l)
+        elif l.strip() and not l.startswith("## "):
+            blocks.append([None, [l]])
+    return blocks
+
+
+def cal_layout(text, by_year=False):
+    """排版：第一條 C 以前（說明、課表、@行、第一個小節標題）原樣保留；條目照起始日排（同日照原本順序）；
+    日期看不懂的放最後〈待定〉。by_year＝未來檔，依學年自動加「## YYYY–YYYY 學年」標題。"""
+    lines = text.rstrip("\n").split("\n")
+    first = next((i for i, l in enumerate(lines) if re.match(r"^- \[C\d+\]", l)), None)
+    if first is None:
+        if by_year:  # 未來檔被搬空：拿掉留下的學年／待定標題
+            while lines and (not lines[-1].strip() or lines[-1].startswith("## ")):
+                lines.pop()
+        return "\n".join(lines) + "\n"
+    head = lines[:first]
+    while head and not head[-1].strip():
+        head.pop()
+    if by_year:
+        while head and head[-1].startswith("## "):
+            head.pop()
+            while head and not head[-1].strip():
+                head.pop()
+    blocks = _cal_blocks(lines[first:])
+    dated, undated = [], []
+    for k, (l, extra) in enumerate(blocks):
+        st = cal_start(l) if l else None
+        (dated if st else undated).append((st, k, l, extra))
+    dated.sort(key=lambda x: (x[0], x[1]))
+    out = head + [""]
+    cur_year = None
+    for st, _, l, extra in dated:
+        if by_year:
+            sy = st.year if st.month >= 9 else st.year - 1
+            if sy != cur_year:
+                if cur_year is not None:
+                    out.append("")
+                out += ["## %d–%d 學年" % (sy, sy + 1), ""]
+                cur_year = sy
+        out += ([l] if l else []) + extra
+    if undated:
+        out += ["", CAL_UNDATED, ""]
+        for _, _, l, extra in undated:
+            out += ([l] if l else []) + extra
+    return "\n".join(out) + "\n"
+
+
+def cal_guess_year(mo, da, span):
+    """條目內文沒寫年份的 M/D → 用條目日期欄 span 推年份：落在區間內優先，否則離區間最近（半年內）；推不出回 None。"""
+    best = None
+    for y in range(span[0].year - 1, span[1].year + 2):
+        try:
+            d = dt.date(y, mo, da)
+        except ValueError:
+            continue
+        dist = 0 if span[0] <= d <= span[1] else min(abs((d - span[0]).days), abs((d - span[1]).days))
+        key = (dist, abs((d - span[0]).days))
+        if dist <= 183 and (best is None or key < best[0]):
+            best = (key, y)
+    return best[1] if best else None
+
+
+def cal_pop(text, cid):
+    """把一條排程（連同底下的附註行，例如超長行被拆開的｜段）整塊拿出來。回 (剩下的文字, [那幾行]) ；找不到回 (text, [])。"""
+    lines = text.split("\n")
+    i = next((k for k, l in enumerate(lines) if l.startswith("- [%s]" % cid)), None)
+    if i is None:
+        return text, []
+    j = i + 1
+    while j < len(lines) and lines[j].strip() and not lines[j].startswith("## ") and not re.match(r"^- \[C\d+\]", lines[j]):
+        j += 1
+    return "\n".join(lines[:i] + lines[j:]), lines[i:j]
+
+
+def cal_find(cid, texts):
+    """texts＝{檔名: 文字}；回 (檔名, 行號 index) 或 None。"""
+    for name, t in texts.items():
+        for i, l in enumerate(t.split("\n")):
+            if l.startswith("- [%s]" % cid):
+                return name, i
+    return None
+
+
+def cal_promote(active_text, future_text, today, until=None):
+    """未來檔裡起始日 ≤ 範圍（或 ≤ until）的搬回活檔。回 (新活檔, 新未來檔, 搬了哪些編號)。"""
+    limit = until or active_horizon(today)
+    keep, move, moved = [], [], []
+    flines = future_text.rstrip("\n").split("\n")
+    first = next((i for i, l in enumerate(flines) if re.match(r"^- \[C\d+\]", l)), len(flines))
+    for l, extra in _cal_blocks(flines[first:]):
+        st = cal_start(l) if l else None
+        if l and st is not None and st <= limit:
+            move += [l] + extra
+            moved.append(CAL_RE.match(l).group(1))
+        else:
+            keep += ([l] if l else []) + extra
+    if not moved:
+        return active_text, future_text, []
+    a = active_text.rstrip("\n") + "\n" + "\n".join(move) + "\n"
+    f = "\n".join(flines[:first] + keep) + "\n"
+    return cal_layout(a), cal_layout(f, by_year=True), moved
+
+
+def cal_demote(active_text, future_text, today):
+    """活檔裡起始日超出範圍、或日期看不懂的條目 → 搬去未來檔（cal.py tidy 用；save 不自動做）。"""
+    limit = active_horizon(today)
+    alines = active_text.rstrip("\n").split("\n")
+    first = next((i for i, l in enumerate(alines) if re.match(r"^- \[C\d+\]", l)), len(alines))
+    keep, move, moved = [], [], []
+    for l, extra in _cal_blocks(alines[first:]):
+        m = CAL_RE.match(l) if l else None  # 格式壞掉的留在原檔，讓 check_consistency 報格式錯
+        st = cal_start(l) if m else None
+        if m and (st is None or st > limit):
+            move += [l] + extra
+            moved.append(m.group(1))
+        else:
+            keep += ([l] if l else []) + extra
+    if not moved:
+        return active_text, future_text, []
+    base = future_text if future_text.strip() else FUTURE_HEAD
+    f = base.rstrip("\n") + "\n" + "\n".join(move) + "\n"
+    a = "\n".join(alines[:first] + keep) + "\n"
+    return cal_layout(a), cal_layout(f, by_year=True), moved
 
 
 # ---------- log ----------

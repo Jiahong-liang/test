@@ -40,11 +40,8 @@ def date_in(year, r):
 
 
 def calendar_text():
-    txt = gm.read("10_calendar.md")
-    done = os.path.join(gm.DOC, "cold", "calendar_done.md")
-    if os.path.exists(done):
-        txt += "\n" + open(done, encoding="utf-8").read()
-    return txt
+    """活檔＋未來檔＋done（★2026/12/07 排程拆兩檔）。"""
+    return "\n".join(gm.read(n) for n in (gm.CAL_ACTIVE, gm.CAL_FUTURE, gm.CAL_DONE) if gm.exists(n))
 
 
 def scheduled(r, y, cal):
@@ -81,8 +78,7 @@ def current_school_year():
 
 
 def next_c():
-    nums = [int(x) for x in re.findall(r"\[C(\d+)\]", calendar_text())]
-    return max(nums) + 1
+    return gm.next_cal_id()
 
 
 def write(year):
@@ -90,9 +86,9 @@ def write(year):
     if not miss:
         print("這學年的生日都排好了。")
         return
-    p = os.path.join(gm.DOC, "10_calendar.md")
-    lines = open(p, encoding="utf-8").read().split("\n")
-    n = next_c()
+    today = gm.game_date() or dt.date(year, 9, 1)
+    texts = {n: (gm.read(n) if gm.exists(n) else "") for n in (gm.CAL_ACTIVE, gm.CAL_FUTURE)}
+    done_t = gm.read(gm.CAL_DONE) if gm.exists(gm.CAL_DONE) else ""
     new = []
     for r, y in miss:
         if r["d"] is None:
@@ -100,17 +96,20 @@ def write(year):
         else:
             when = "%d/%d/%d（%s）" % (y, r["m"], r["d"], gm.WEEK[dt.date(y, r["m"], r["d"]).weekday()])
         kind = "硬" if r["tier"] in ("最重", "中重", "中") and r["d"] is not None else "軟"
-        new.append("- [C%d] %s | %s | 【生日｜%s（L1128 認真程度：%s・%s）】%s｜★內容演前定（這一年他／她在幹嘛、誰記得、送什麼）| 03 六-59 生日總表、L1128"
-                   % (n, when, kind, r["name"], r["tier"], TIER_HINT.get(r["tier"], ""), r["hint"]))
-        n += 1
-    anchor = [i for i, l in enumerate(lines) if l.startswith("- [C")]
-    at = anchor[-1] + 1 if anchor else len(lines)
-    lines[at:at] = new
-    open(p, "w", encoding="utf-8").write("\n".join(lines))
-    print("寫進 10_calendar %d 條：" % len(new))
+        cid = gm.next_cal_id(texts[gm.CAL_ACTIVE], texts[gm.CAL_FUTURE], done_t)
+        line = ("- [%s] %s | %s | 【生日｜%s（L1128 認真程度：%s・%s）】%s｜★內容演前定（這一年他／她在幹嘛、誰記得、送什麼）| 03 六-59 生日總表、L1128"
+                % (cid, when, kind, r["name"], r["tier"], TIER_HINT.get(r["tier"], ""), r["hint"]))
+        to = gm.cal_route(line, today)
+        base = texts[to] if texts[to].strip() else gm.FUTURE_HEAD
+        texts[to] = base.rstrip("\n") + "\n" + line + "\n"
+        new.append(line)
+    gm.write(gm.CAL_ACTIVE, gm.cal_layout(texts[gm.CAL_ACTIVE]))
+    if texts[gm.CAL_FUTURE].strip():
+        gm.write(gm.CAL_FUTURE, gm.cal_layout(texts[gm.CAL_FUTURE], by_year=True))
+    print("寫進排程 %d 條（範圍內的進 10_calendar，更遠的進 cold/calendar_future）：" % len(new))
     for l in new:
         print("  " + l[:90])
-    print("（save.py 存檔時會照日期排序；記得 git add doc 並記一列 09_ledger）")
+    print("（記得 git add doc 並記一列 09_ledger）")
 
 
 def main():

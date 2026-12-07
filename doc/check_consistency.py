@@ -70,6 +70,8 @@ def check_weekdays(name, lines):
                 ys = [int(y)]
             elif strict:
                 ys = [gm.year_of(mo), (gm.YEAR_START - 1) if mo >= 9 else gm.YEAR_START]
+                if name == "10_calendar.md":
+                    ys.append(gm.year_of(mo) + 1)  # 暑假時下一學年開頭已搬回活檔（cold/calendar_future 自動搬回）
             else:
                 ys = list(range(gm.YEAR_START + 1, gm.FIRST_YEAR - 1, -1))
             ok, real = False, None
@@ -340,42 +342,57 @@ def check_calendar(valid, seeds):
     import gm
     ids = {}
     n = 0
-    for i, line in enumerate(read("10_calendar.md"), 1):
-        if not line.startswith("- ["):
-            continue
-        m = gm.CAL_RE.match(line)
-        if not m:
-            err(f"10_calendar:{i} 格式不對（- [C###] 日期 | 硬／軟 | 內容 | 出處）：{line[:50]}")
-            continue
-        n += 1
-        cid, when, kind, text, refs = [x.strip() for x in m.groups()]
-        if cid in ids:
-            err(f"10_calendar:{i} 編號 {cid} 重複（第一次在 {ids[cid]} 行）")
-        ids[cid] = i
-        if kind not in ("硬", "軟"):
-            err(f"10_calendar:{i} {cid} 第二欄要寫「硬」或「軟」")
-        span = gm.parse_when(when)
-        if int(cid[1:]) < 900:
-            if not span:
-                err(f"10_calendar:{i} {cid} 日期看不懂：{when}")
-            elif span[1] < LAST_PLAYED:
+    gd0 = gm.game_date("\n".join(read("04_state.md")))
+    today = max(d for d in (gd0, LAST_PLAYED) if d)
+    horizon = gm.active_horizon(today)
+    files = [gm.CAL_ACTIVE] + ([gm.CAL_FUTURE] if os.path.exists(os.path.join(DOC, gm.CAL_FUTURE)) else [])
+    for fname in files:
+        short = fname.replace("cold/", "").replace(".md", "") if fname != gm.CAL_ACTIVE else "10_calendar"
+        future = fname == gm.CAL_FUTURE
+        for i, line in enumerate(read(fname), 1):
+            if not line.startswith("- ["):
+                continue
+            m = gm.CAL_RE.match(line)
+            if not m:
+                err(f"{short}:{i} 格式不對（- [C###] 日期 | 硬／軟 | 內容 | 出處）：{line[:50]}")
+                continue
+            if not future:
+                n += 1
+            cid, when, kind, text, refs = [x.strip() for x in m.groups()]
+            if cid in ids:
+                err(f"{short}:{i} 編號 {cid} 重複（第一次在 {ids[cid]}）")
+            ids[cid] = f"{short}:{i}"
+            if kind not in ("硬", "軟"):
+                err(f"{short}:{i} {cid} 第二欄要寫「硬」或「軟」")
+            span = gm.parse_when(when)
+            if not span and not future and int(cid[1:]) < 900:
+                err(f"{short}:{i} {cid} 日期看不懂：{when}")
+            elif span and span[1] < LAST_PLAYED:
                 (err if kind == "硬" else warn)(
-                    f"10_calendar:{i} {cid}（{kind}）日期 {when} 已經過了還在排程裡：演了就 done，不演就 drop 或 move")
-        elif span and span[1] < LAST_PLAYED:
-            (err if kind == "硬" else warn)(
-                f"10_calendar:{i} {cid}（{kind}）日期 {when} 已經過了還在排程裡：演了就 done，不演就 drop 或 move")
-        for mm in re.finditer(r"(?:(\d{4})/)?(\d{1,2})/(\d{1,2})（([一二三四五六日])）", text):
-            yr = int(mm.group(1)) if mm.group(1) else None
-            d = gm.mkdate(int(mm.group(2)), int(mm.group(3)), year=yr)
-            if gm.wd(d) != mm.group(4):
-                err(f"10_calendar:{i} {cid} 內文 {mm.group(0)} 星期錯（實際禮拜{gm.wd(d)}）")
+                    f"{short}:{i} {cid}（{kind}）日期 {when} 已經過了還在排程裡：演了就 done，不演就 drop 或 move")
+            if future and span and span[0] <= horizon:
+                err(f"{short}:{i} {cid} 日期 {when} 已進活檔範圍（到 {horizon}）還在未來檔 → python3 -X utf8 -I doc/cal.py promote（存檔時也會自動搬）")
+            for mm in re.finditer(r"(?:(\d{4})/)?(\d{1,2})/(\d{1,2})（([一二三四五六日])）", text):
+                yr = int(mm.group(1)) if mm.group(1) else None
+                if yr is None and span:
+                    # 沒寫年份 → 用條目日期欄推（暑假時下一學年的條目搬回活檔，不能用這學年去猜）
+                    yr = gm.cal_guess_year(int(mm.group(2)), int(mm.group(3)), span)
+                if yr is None and future:
+                    continue  # 未來檔沒寫年份、日期欄也看不懂：猜不出哪一年，不查
+                try:
+                    d = gm.mkdate(int(mm.group(2)), int(mm.group(3)), year=yr)
+                except ValueError:
+                    err(f"{short}:{i} {cid} 內文 {mm.group(0)} 不是真的日期")
+                    continue
+                if gm.wd(d) != mm.group(4):
+                    err(f"{short}:{i} {cid} 內文 {mm.group(0)} 星期錯（實際禮拜{gm.wd(d)}）")
     if n == 0:
         warn("10_calendar 沒有任何排程")
     done_cal_path = os.path.join(DOC, "cold", "calendar_done.md")
     if os.path.exists(done_cal_path):
         cold_cids = set(re.findall(r"\[(C\d+)\]", "\n".join(read("cold/calendar_done.md"))))
         for cid in sorted(set(ids) & cold_cids):
-            err(f"10_calendar:{ids[cid]} 排程 {cid} 與 cold/calendar_done.md 撞號")
+            err(f"{ids[cid]} 排程 {cid} 與 cold/calendar_done.md 撞號")
     st = "\n".join(read("04_state.md"))
     gd = gm.game_date(st)
     if not gd:
@@ -463,7 +480,7 @@ def check_birthdays():
 def check_deadlines():
     sys.path.insert(0, DOC)
     import gm
-    live = {c["id"] for c in gm.calendar()}
+    live = {c["id"] for c in gm.calendar(include_future=True)}
     done_path = os.path.join(DOC, "cold", "calendar_done.md")
     done_text = "\n".join(read("cold/calendar_done.md")) if os.path.exists(done_path) else ""
     done = set(re.findall(r"\[(C\d+)\]", done_text))

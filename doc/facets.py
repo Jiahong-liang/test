@@ -161,7 +161,7 @@ def find(person, key):
 
 
 def _cal_active(cid):
-    return any(l.startswith("- [%s]" % cid) for l in gm.read("10_calendar.md").split("\n"))
+    return any(c["id"] == cid for c in gm.calendar(include_future=True))
 
 
 def _date(s):

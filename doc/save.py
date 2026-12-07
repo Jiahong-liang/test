@@ -178,7 +178,7 @@ class Files:
 
 
 def one_line(fs, name, key, what):
-    if name in NO_EDIT or not name.endswith(".md") or not gm.exists(name):
+    if name in NO_EDIT or not name.endswith(".md") or not (gm.exists(name) or (fs.cur.get(name) or "").strip()):
         raise SystemExit("%s：不能改或沒有這個檔「%s」" % (what, name))
     lines = fs.get(name).split("\n")
     hit = [i for i, l in enumerate(lines) if key in l]
@@ -193,9 +193,19 @@ def apply_edits(fs, items, kind, msgs):
         if not m:
             raise SystemExit("%s 格式錯（檔名 | 唯一的一段字 => 內容）：%s" % (kind, it))
         name, key, op, val = m.group(1).strip(), m.group(2), m.group(3), m.group(4)
+        # 排程：寫 10_calendar.md 但條目在 cold/calendar_future（或反過來）→ 改那裡
+        def _has(f):
+            return gm.exists(f) or bool((fs.cur.get(f) or "").strip())
+        alt = {gm.CAL_ACTIVE: gm.CAL_FUTURE, gm.CAL_FUTURE: gm.CAL_ACTIVE}.get(name)
+        cur_lines = fs.get(name).split("\n") if _has(name) else []
+        if alt and not any(key in l for l in cur_lines) and _has(alt) \
+                and sum(key in l for l in fs.get(alt).split("\n")) == 1:
+            msgs.append("%s：「%s」在 %s，改那裡" % (kind, gm.clip(key, 30), alt))
+            name = alt
+            cur_lines = fs.get(name).split("\n")
         # 同一次存檔裡那一行已經被搬去冷檔（排程 done、種子 close、帳本 ledger_done）→ 註記跟著去冷檔
-        moved = MOVED_TO.get(name)
-        if moved and not any(key in l for l in fs.get(name).split("\n")) and gm.exists(moved) \
+        moved = MOVED_TO.get(name) or (MOVED_TO.get(gm.CAL_ACTIVE) if name == gm.CAL_FUTURE else None)
+        if moved and not any(key in l for l in cur_lines) and _has(moved) \
                 and sum(key in l for l in fs.get(moved).split("\n")) == 1:
             msgs.append("%s：「%s」這次存檔已搬到 %s，改那裡" % (kind, gm.clip(key, 30), moved))
             name = moved
@@ -360,63 +370,74 @@ def main():
     log = fs.get(gm.CUR_LOG)
     fs.put(gm.CUR_LOG, log.rstrip("\n") + "\n\n" + draft)
 
-    # ---------- 10_calendar ----------
-    cal = fs.get("10_calendar.md").split("\n")
-    cal_ids = {m.group(1): i for i, l in enumerate(cal) for m in [re.match(r"^- \[(C\d+)\]", l)] if m}
+    # ---------- 10_calendar（＋cold/calendar_future，★2026/12/07 排程拆兩檔）----------
+    # done／drop／move 兩檔都找；move 改完日期照新日期決定放哪檔；cal: 新條目照日期分；編號三檔共用（gm.next_cal_id）。
+    CA, CF = gm.CAL_ACTIVE, gm.CAL_FUTURE
+    calf = {CA: fs.get(CA), CF: fs.get(CF) if gm.exists(CF) else ""}
+    today_for_route = gm.game_date(fs.get("04_state.md")) or max(gm.header_dates().values())
+    for tag, n, text, d in groups:
+        for sv in d.get("state", []):
+            if sv.startswith("遊戲時間："):
+                gdx = gm.game_date("- " + sv)
+                if gdx:
+                    today_for_route = max(today_for_route, gdx)
+
+    def _pop(cid):
+        """整塊拿出（含附註行）；回 (原本在哪檔, [行])。"""
+        for nm in (CA, CF):
+            rest, blk = gm.cal_pop(calf[nm], cid)
+            if blk:
+                calf[nm] = rest
+                return nm, blk
+        return None, []
+
+    def _put(nm, blk):
+        base = calf[nm] if calf[nm].strip() else (gm.FUTURE_HEAD if nm == CF else "")
+        calf[nm] = base.rstrip("\n") + "\n" + "\n".join(blk) + "\n"
     gone = []
     for key in ("done", "drop"):
         for tag, n, v in D(key):
             for cid in re.findall(r"C\d+", v):
-                if cid not in cal_ids:
-                    raise SystemExit("排程沒有 %s" % cid)
                 if any(c == cid for c, _ in gone):
                     raise SystemExit("%s 在 done／drop 出現兩次" % cid)
+                nm, blk = _pop(cid)
+                if not blk:
+                    raise SystemExit("排程沒有 %s（10_calendar、cold/calendar_future 都找不到）" % cid)
                 mark = "☑" + tag if key == "done" else "不演（%s 存檔時定）" % tag
-                gone.append((cid, cal[cal_ids[cid]] + " ｜ " + mark))
+                gone.append((cid, "\n".join(blk[:-1] + [blk[-1] + " ｜ " + mark])))
     for tag, n, mv in D("move"):
         m = re.match(r"^(C\d+)\s*->\s*(.+)$", mv)
-        if not m or m.group(1) not in cal_ids:
-            raise SystemExit("move 看不懂或找不到：" + mv)
+        if not m:
+            raise SystemExit("move 看不懂：" + mv)
         if not gm.parse_when(m.group(2)):
-            raise SystemExit("move 的日期看不懂：" + mv)
-        i = cal_ids[m.group(1)]
-        cal[i] = re.sub(r"^(- \[C\d+\]) [^|]+\|", lambda x: "%s %s |" % (x.group(1), m.group(2).strip()), cal[i])
-    drop_idx = {cal_ids[c] for c, _ in gone}
-    cal = [l for i, l in enumerate(cal) if i not in drop_idx]
-    # 算新編號時連冷檔一起掃，避免清完活檔後撞號重發舊 C 編號
-    cold_cal = fs.get("cold/calendar_done.md") if gm.exists("cold/calendar_done.md") else ""
-    all_cids = set(cal_ids) | set(re.findall(r"\[(C\d+)\]", cold_cal))
-    nums = [int(x[1:]) for x in all_cids if int(x[1:]) < 900]
-    nxt = max(nums + [0]) + 1
-    new_cal = []
+            raise SystemExit("move 的日期看不懂（不能有半形 |）：" + mv)
+        nm, blk = _pop(m.group(1))
+        if not blk:
+            raise SystemExit("move 找不到：" + mv)
+        blk[0] = re.sub(r"^(- \[C\d+\]) [^|]+\|", lambda x: "%s %s |" % (x.group(1), m.group(2).strip()), blk[0])
+        to = gm.cal_route(blk[0], today_for_route)
+        _put(to, blk)
+        if to != nm:
+            msgs.append("%s 改期到 %s → 搬到 %s" % (m.group(1), m.group(2).strip(), to))
+    cold_cal = fs.get(gm.CAL_DONE) if gm.exists(gm.CAL_DONE) else ""
     for tag, n, c in D("cal"):
         parts = [p.strip() for p in c.split("|")]
-        if len(parts) < 3 or not gm.parse_when(parts[0]) or parts[1] not in ("硬", "軟"):
-            raise SystemExit("cal 格式錯（日期 | 硬／軟 | 內容 | 出處）：" + c)
-        new_cal.append("- [C%03d] %s | %s | %s | %s" % (nxt, parts[0], parts[1], parts[2], parts[3] if len(parts) > 3 else tag))
-        msgs.append("新排程 C%03d（%s）" % (nxt, tag))
-        nxt += 1
-    def _cnum(line):
-        m = re.match(r"^- \[C(\d+)\]", line)
-        return int(m.group(1)) if m else None
-    if new_cal:
-        lt900 = [i for i, l in enumerate(cal) if _cnum(l) is not None and _cnum(l) < 900]
-        if lt900:
-            k = max(lt900)
-            cal[k + 1:k + 1] = new_cal
-        else:
-            after = next((i for i, l in enumerate(cal) if l.startswith("## 之後")), len(cal))
-            cal[after:after] = new_cal + [""]
-    c_idx = [i for i, l in enumerate(cal) if _cnum(l) is not None]
-    if c_idx:
-        head_end = min(c_idx)
-        body = [l for l in cal[head_end:] if _cnum(l) is not None and _cnum(l) < 900]
-        rest = [l for l in cal[head_end:] if l not in body]
-        keyf = lambda l: (gm.parse_when(l.split("|")[0].split("]")[1]) or (dt.date(2099, 1, 1),))[0]  # noqa: E731
-        body.sort(key=keyf)
-        fs.put("10_calendar.md", "\n".join(cal[:head_end] + body + rest))
-    else:
-        fs.put("10_calendar.md", "\n".join(cal))
+        if len(parts) not in (3, 4) or not gm.parse_when(parts[0]) or parts[1] not in ("硬", "軟"):
+            raise SystemExit("cal 格式錯（日期 | 硬／軟 | 內容 | 出處；內容裡要分段用全形｜）：" + c)
+        cid = gm.next_cal_id(calf[CA], calf[CF], cold_cal, "\n".join(l for _, l in gone))
+        line = "- [%s] %s | %s | %s | %s" % (cid, parts[0], parts[1], parts[2], parts[3] if len(parts) > 3 else tag)
+        to = gm.cal_route(line, today_for_route)
+        _put(to, [line])
+        msgs.append("新排程 %s（%s）%s" % (cid, tag, "→ " + to if to == CF else ""))
+    # 日期進範圍的遠期條目自動搬回活檔
+    a_txt, f_txt = calf[CA], calf[CF]
+    if f_txt.strip():
+        a_txt, f_txt, promoted = gm.cal_promote(a_txt, f_txt, today_for_route)
+        if promoted:
+            msgs.append("遠期排程進範圍、搬回 10_calendar：%s" % "、".join(promoted))
+    fs.put(CA, gm.cal_layout(a_txt))
+    if gm.exists(CF) or f_txt.strip():
+        fs.put(CF, gm.cal_layout(f_txt if f_txt.strip() else gm.FUTURE_HEAD, by_year=True))
     les_lines = fs.get("10_calendar.md").split("\n")
     for tag, n, text, d in groups:
         h = hd_of.get(n) or heads[-1]

@@ -82,7 +82,7 @@ def main():
             print("%s\n%s" % sd[m.group(1)] if m.group(1) in sd else "找不到種子 " + m.group(1))
             return
         if re.fullmatch(r"C\d+", t):
-            for name in ["10_calendar.md", "cold/calendar_done.md"]:
+            for name in ["10_calendar.md", "cold/calendar_future.md", "cold/calendar_done.md"]:
                 if gm.exists(name):
                     for line in gm.read(name).split("\n"):
                         if "[%s]" % t in line:

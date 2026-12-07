@@ -475,7 +475,7 @@ def _run_brief(a, summary_lines):
 
     # ---------- 排程 ----------
     end = today + dt.timedelta(days=a.days)
-    cal = gm.calendar()
+    cal = gm.calendar(include_future=True)  # ★2026/12/07：連未來檔（照理範圍外，進範圍存檔會自動搬回；沒搬到的標〔待搬回〕）
     # 未存回合已經演掉／決定不演的排程：不再列成待演（存檔時才搬冷檔）
     pdone = {}
     for n in sorted(pdelta):
@@ -504,7 +504,7 @@ def _run_brief(a, summary_lines):
     for c in sorted(near, key=lambda c: c["span"][0]):
         s = c["span"][0]
         w = "（%s）" % gm.wd(s) if re.match(r"^\d+/\d+", c["when"]) else ""
-        print("- [%s] %s%s | %s | %s | %s" % (c["id"], c["when"], w, c["kind"], c["text"], c["refs"]))
+        print("- [%s]%s %s%s | %s | %s | %s" % (c["id"], "〔待搬回〕" if c.get("source") == "future" else "", c["when"], w, c["kind"], c["text"], c["refs"]))
     if month_wide:
         print("— 這個月哪天都可以 —")
         for c in month_wide:

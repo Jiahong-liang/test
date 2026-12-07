@@ -17,6 +17,7 @@
   10. 引擎健壯化與防趕劇情機制（L882：多行已用打勾、roll_round 日期不漂年、變局收據防洗掉、railroad_check、跨年無誤報、動態教授表、save close/lesson 防呆、hook 辨識）
   12. 反應公式偵測（L1027）：reaction_lint 標記、主詞判斷、check_draft〔反應模式〕、save 守門、brief〈反應標記〉偏食體檢、設計檔掃描
   14. 面向輪替（2026/12/02）：13_facets 解析、冷卻、停用、brief 建議、check_draft 招牌冷卻、save 守門與寫回、退休、搬冷檔
+  18. 排程拆兩檔（2026/12/07）：10_calendar＋cold/calendar_future、cal.py、save 跨檔 done／move／cal／edit、自動搬回、check 抓錯放與撞號
   11. 不默默截斷（L995）：人物卡整列印、人物卡列 >750 字 WARN、簡報 >45 KB 分段讀、read_parts 不誤拆、gm.capped 補「另有 N 條」
 """
 import datetime as dt
@@ -1293,6 +1294,166 @@ def test_17_psych_axis():
     check(real == [], "現行 04＋檔案＝通過", str(real))
 
 
+def test_18_calendar_split():
+    """★2026/12/07 排程拆兩檔：10_calendar（範圍內）＋cold/calendar_future（更遠）、cal.py、save.py 跨檔、check 抓錯放。"""
+    print("\n=== 18. 排程拆兩檔（10_calendar＋calendar_future、cal.py、save 跨檔）===")
+    D = dt.date
+    pw = gm.parse_when
+    check(pw("1995/6 期末")[:2] == (D(1995, 6, 1), D(1995, 6, 30)), "parse_when：1995/6 期末")
+    check(pw("1996/8–9")[:2] == (D(1996, 8, 1), D(1996, 9, 30)), "parse_when：1996/8–9 月份區間")
+    check(pw("1993/12–1994/6")[:2] == (D(1993, 12, 1), D(1994, 6, 30)), "parse_when：跨年月份區間")
+    check(pw("1995/1/29–2 月初")[:2] == (D(1995, 1, 29), D(1995, 2, 10)), "parse_when：日到旬")
+    check(pw("1995 夏")[:2] == (D(1995, 6, 1), D(1995, 8, 31)), "parse_when：季")
+    check(pw("1993/9/2–9/7")[:2] == (D(1993, 9, 2), D(1993, 9, 7)) and pw("1993/10 中")[:2] == (D(1993, 10, 11), D(1993, 10, 20)),
+          "parse_when：舊寫法不變")
+    check(pw("1995/13") is None and pw("abc") is None, "parse_when：不存在的月份回 None 不丟例外")
+    check(pw("1995/6/2–5 期末")[:2] == (D(1995, 6, 2), D(1995, 6, 5)) and pw("1995/6/10 – 15")[:2] == (D(1995, 6, 10), D(1995, 6, 15)),
+          "parse_when：同月日區間（右端是日不是月）")
+    check(pw("1995/6 月底")[:2] == (D(1995, 6, 21), D(1995, 6, 30)), "parse_when：月與旬中間有空白")
+    check(pw("1994 開學") is None and pw("1995 暑假")[:2] == (D(1995, 7, 1), D(1995, 8, 31)), "parse_when：年份＋看不懂的字＝None（不猜 1/1）；暑假認得")
+    check(pw("1995/6 期末 | 硬") is None, "parse_when：含半形 | 不算日期")
+    check(gm.cal_guess_year(1, 29, (D(1995, 1, 29), D(1995, 2, 10))) == 1995 and gm.cal_guess_year(9, 20, (D(1994, 9, 20), D(1994, 10, 30))) == 1994,
+          "內文沒寫年份的日期：照條目日期欄推年份")
+    check(gm.cal_guess_year(6, 15, (D(1993, 12, 1), D(1994, 6, 30))) == 1994 and gm.cal_guess_year(11, 10, (D(1995, 1, 1), D(1995, 12, 31))) == 1995,
+          "推年份：長區間內的日期優先算在區間內")
+    a5, _, mv5 = gm.cal_demote("# A\n\n- [C1] 1993/11/1 | 軟 | a | r\n- [C951] 壞掉少一欄 | 軟 | b\n", "", D(1993, 10, 10))
+    check(mv5 == [] and "[C951]" in a5, "tidy：格式壞掉的條目留在原檔、不丟例外")
+    rest, blk = gm.cal_pop("# h\n\n- [C1] 1994/1/1 | 軟 | a | r\n｜續行\n- [C2] 1994/2/1 | 軟 | b | r\n", "C1")
+    check(blk == ["- [C1] 1994/1/1 | 軟 | a | r", "｜續行"] and "續行" not in rest and "[C2]" in rest, "cal_pop：連附註行整塊拿出")
+    emp = gm.cal_layout(gm.FUTURE_HEAD + "\n## 1994–1995 學年\n\n" + gm.CAL_UNDATED + "\n", by_year=True)
+    check("## 1994–1995 學年" not in emp and gm.CAL_UNDATED not in emp and emp.startswith("# calendar_future"), "未來檔搬空：不留空的學年／待定標題")
+    _, f4, mv4 = gm.cal_demote("# A\n\n- [C1] 1993/11/1 | 軟 | a | r\n- [C950] 看情況 | 軟 | b | r\n", "", D(1993, 10, 10))
+    check(mv4 == ["C950"] and f4.startswith("# calendar_future") and gm.CAL_UNDATED in f4, "tidy：活檔日期待定的也搬去未來檔〈待定〉（新建時有檔頭）")
+    check(gm.active_horizon(D(1993, 10, 10)) == D(1994, 8, 31), "範圍：學期中＝到 8/31")
+    check(gm.active_horizon(D(1994, 8, 1)) == D(1994, 9, 15), "範圍：暑假＝今天＋45 天（下一學年開頭進來）")
+    check(gm.active_horizon(D(1994, 9, 1)) == D(1995, 8, 31), "範圍：開學那天換成下一個 8/31")
+    ln = lambda cid, w: "- [%s] %s | 軟 | x | y" % (cid, w)  # noqa: E731
+    check(gm.cal_route(ln("C1", "1994/8/31"), D(1993, 10, 10)) == gm.CAL_ACTIVE
+          and gm.cal_route(ln("C1", "1994/9/1"), D(1993, 10, 10)) == gm.CAL_FUTURE
+          and gm.cal_route(ln("C1", "看情況"), D(1993, 10, 10)) == gm.CAL_FUTURE, "cal_route：邊界當天在活檔、隔天去未來檔、待定去未來檔")
+    check(gm.next_cal_id("- [C238] a", "- [C905] b", "[C240]") == "C241", "編號：三檔一起掃（done 裡的號不重發）")
+    check(gm.next_cal_id("- [C899] a", "- [C989] b") == "C990", "編號：<900 用完接最大號")
+    check(gm.next_cal_id("- [C999] a", "- [C1000] b", "- [C899] c") == "C1001", "編號：四位數")
+    t = "# 頭\n\n@課表 一: x\n\n## 小節\n\n- [C3] 1994/5/1 | 軟 | c | r\n  附註行\n- [C1] 1993/11/1 | 軟 | a | r\n\n## 之後\n\n- [C2] 看情況 | 軟 | b | r\n"
+    o = gm.cal_layout(t)
+    check(o.startswith("# 頭\n\n@課表 一: x\n\n## 小節\n\n- [C1]") and "- [C3] 1994/5/1 | 軟 | c | r\n  附註行" in o
+          and o.index("[C3]") < o.index(gm.CAL_UNDATED) < o.index("[C2]") and "## 之後" not in o,
+          "cal_layout：開頭保留、照日期排、附註行跟著走、看不懂的進〈待定〉", o)
+    fu = gm.cal_layout(gm.FUTURE_HEAD + "\n- [C9] 1999/7/1 | 硬 | z | r\n- [C8] 1995/1/1 | 軟 | y | r\n", by_year=True)
+    check("## 1994–1995 學年" in fu and fu.index("[C8]") < fu.index("## 1998–1999 學年") < fu.index("[C9]"), "未來檔依學年自動分節", fu)
+    a2, f2, mv = gm.cal_promote("# A\n\n- [C1] 1993/11/1 | 軟 | a | r\n", fu, D(1994, 8, 1))
+    check(mv == [] and a2.count("[C") == 1, "promote：都還在範圍外＝不搬")
+    a2, f2, mv = gm.cal_promote("# A\n\n- [C1] 1993/11/1 | 軟 | a | r\n", fu, D(1994, 8, 1), until=D(1995, 8, 31))
+    check(mv == ["C8"] and "[C8]" in a2 and "[C8]" not in f2 and "[C9]" in f2, "promote 整學年：搬該搬的、其餘留著")
+    a3, f3, mv = gm.cal_demote(a2, f2, D(1993, 10, 10))
+    check(mv == ["C8"] and "[C8]" in f3 and "[C8]" not in a3, "tidy（demote）：活檔超出範圍的搬去未來檔")
+
+    tmp = tempfile.mkdtemp(prefix="gm_cal18_")
+    try:
+        root = os.path.join(tmp, "doc")
+        shutil.copytree(gm.DOC, root, ignore=shutil.ignore_patterns("__pycache__", "_pending"))
+        run = lambda *a: subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, a[0])] + list(a[1:]),  # noqa: E731
+                                        capture_output=True, text=True, encoding="utf-8", cwd=tmp)
+        rd = lambda f: open(os.path.join(root, f), encoding="utf-8").read() if os.path.exists(os.path.join(root, f)) else ""  # noqa: E731
+        fut, act, done = "cold/calendar_future.md", "10_calendar.md", "cold/calendar_done.md"
+        ids_before = sorted(re.findall(r"^- \[(C\d+)\]", rd(act) + "\n" + rd(fut), re.M))
+        r = run("cal.py", "tidy")
+        check(r.returncode == 0, "cal.py tidy 跑得動", r.stderr[-300:])
+        check(sorted(re.findall(r"^- \[(C\d+)\]", rd(act) + "\n" + rd(fut), re.M)) == ids_before, "tidy 前後條目一條不少")
+        gd = gm.game_date(rd("04_state.md"))
+        hz = gm.active_horizon(gd)
+        check(all(gm.cal_start(l) is None or gm.cal_start(l) <= hz for l in rd(act).split("\n") if l.startswith("- [C")),
+              "tidy 後活檔沒有超出範圍的")
+        far = "%d/3/3" % (hz.year + 2)
+        r = run("cal.py", "add", "%s | 軟 | 測試遠期 | 測試" % far)
+        cid_far = re.search(r"(C\d+)", r.stdout).group(1) if r.returncode == 0 else None
+        check(cid_far and ("[%s]" % cid_far) in rd(fut) and ("[%s]" % cid_far) not in rd(act), "cal.py add 遠期 → 未來檔", r.stdout + r.stderr[-300:])
+        near = "%d/%d/%d" % (gd.year, gd.month, gd.day)
+        r = run("cal.py", "add", "%s | 軟 | 測試近期 | 測試" % near)
+        cid_near = re.search(r"(C\d+)", r.stdout).group(1) if r.returncode == 0 else None
+        check(cid_near and ("[%s]" % cid_near) in rd(act) and int(cid_near[1:]) < 900, "cal.py add 近期 → 活檔、用 <900 的號", r.stdout)
+        r = run("cal.py", "move", cid_far, near)
+        check(r.returncode == 0 and ("[%s]" % cid_far) in rd(act) and ("[%s]" % cid_far) not in rd(fut), "cal.py move 進範圍 → 自動換到活檔", r.stdout + r.stderr[-200:])
+        r = run("cal.py", "move", cid_far, far)
+        check(("[%s]" % cid_far) in rd(fut), "cal.py move 移出範圍 → 換回未來檔")
+        r = run("check_consistency.py")
+        check("ERROR 0" in r.stdout.strip().split("\n")[-1], "cal.py 改完 check_consistency ERROR 0", r.stdout[-400:])
+        # 手動把範圍內的條目塞進未來檔 → check 要抓
+        open(os.path.join(root, fut), "a", encoding="utf-8").write("- [C1777] %s | 軟 | 放錯檔 | 測試\n" % near)
+        r = run("check_consistency.py")
+        check("C1777" in r.stdout and "已進活檔範圍" in r.stdout, "check：範圍內的條目放在未來檔 → ERROR", r.stdout[-300:])
+        r = run("cal.py", "promote")
+        check("C1777" in r.stdout and "[C1777]" in rd(act), "cal.py promote 搬回")
+        # 撞號：未來檔跟 done 同號 → check 抓
+        dn = re.findall(r"\[(C\d+)\]", rd(done))
+        if dn:
+            open(os.path.join(root, fut), "a", encoding="utf-8").write("- [%s] %s | 軟 | 撞號 | 測試\n" % (dn[0], far))
+            r = run("check_consistency.py")
+            check(("排程 %s 與 cold/calendar_done.md 撞號" % dn[0]) in r.stdout, "check：未來檔與 done 撞號 → ERROR", r.stdout[-300:])
+            t = rd(fut).replace("- [%s] %s | 軟 | 撞號 | 測試\n" % (dn[0], far), "")
+            open(os.path.join(root, fut), "w", encoding="utf-8").write(t)
+        r = run("cal.py", "add", "%s | 軟 | 內容 | 出處 | 多一欄" % far)
+        check(r.returncode != 0 and "四欄" in (r.stdout + r.stderr), "cal.py add 多一個半形 | → 擋下不截斷")
+        r = run("cal.py", "add", "待定 | 軟 | 測試待定 | 測試")
+        cid_tbd = re.search(r"(C\d+)", r.stdout).group(1) if r.returncode == 0 else None
+        check(cid_tbd and gm.CAL_UNDATED in rd(fut) and rd(fut).index(gm.CAL_UNDATED) < rd(fut).index("[%s]" % cid_tbd), "cal.py add 待定 → 未來檔〈待定〉", r.stdout + r.stderr[-200:])
+        # 附註行（超長行被拆開的｜段）跟著整塊搬
+        t = rd(fut).replace("[%s] 待定 | 軟 | 測試待定 | 測試" % cid_tbd, "[%s] 待定 | 軟 | 測試待定 | 測試\n｜附註段" % cid_tbd)
+        open(os.path.join(root, fut), "w", encoding="utf-8").write(t)
+        r = run("cal.py", "move", cid_tbd, near)
+        A = rd(act)
+        check(("[%s]" % cid_tbd) in A and A.index("｜附註段") > A.index("[%s]" % cid_tbd) and "｜附註段" not in rd(fut), "cal.py move：附註行跟著搬", r.stdout + r.stderr[-200:])
+        r = run("cal.py", "drop", cid_tbd, "測試")
+        check("｜附註段" in rd(done) and "｜附註段" not in rd(act), "cal.py drop：附註行一起進 done")
+        r = run("cal.py", "drop", "C1777", "測試")
+        check("[C1777]" in rd(done) and "[C1777]" not in rd(act), "cal.py drop → 搬 done")
+        # save.py：done 未來檔的條目、edit 未來檔的條目、cal: 遠期、move 遠期→近期
+        hd = gm.header_dates()
+        n_new = max(hd) + 1
+        d = gd
+        r = run("cal.py", "add", "%s | 軟 | 存檔要 done 的遠期 | 測試" % far)
+        cid_done = re.search(r"(C\d+)", r.stdout).group(1)
+        r = run("cal.py", "add", "%s | 軟 | 存檔要改期的遠期 | 測試" % far)
+        cid_mv = re.search(r"(C\d+)", r.stdout).group(1)
+        draft = os.path.join(tmp, "d.md")
+        delta = os.path.join(tmp, "x.delta.md")
+        open(draft, "w", encoding="utf-8").write(
+            "### #%d ｜ %d/%d（%s）深夜・測試（排程拆檔）\n▶玩家選：1\n\n測試。\n\n▶待選（#%d 結尾）：\n1. 測試\n"
+            % (n_new, d.month, d.day, gm.WEEK[d.weekday()], n_new))
+        open(delta, "w", encoding="utf-8").write(
+            "state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n- 地點：測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()]) +
+            "done: %s\nmove: %s -> %s\n" % (cid_done, cid_mv, near) +
+            "cal:\n- %s | 軟 | 存檔新增遠期 | 測試\n" % far +
+            "edit:\n- 10_calendar.md | [%s] => ｜測試接尾\n" % cid_far +
+            "audit:\n- 種子：測試，不記\n- 手改：無\nshape: 收尾=動作, 出場=路過\n")
+        r = run("save.py", draft, delta)
+        out = r.stdout + r.stderr
+        check(r.returncode == 0 and "Traceback" not in out, "save.py 跨檔 done／move／cal／edit 存檔成功", out[-800:])
+        A, F, Dn = rd(act), rd(fut), rd(done)
+        check(("[%s]" % cid_done) in Dn and ("[%s]" % cid_done) not in F, "save done：未來檔的條目搬到 done")
+        check(("[%s] %s" % (cid_mv, near)) in A and ("[%s]" % cid_mv) not in F, "save move：未來檔改期進範圍 → 搬到活檔")
+        check(re.search(r"\[C\d+\] %s \| 軟 \| 存檔新增遠期" % re.escape(far), F) is not None, "save cal:：遠期新條目直接進未來檔")
+        check(re.search(r"\[%s\].*｜測試接尾" % cid_far, F) is not None, "save edit：寫 10_calendar.md 也找得到未來檔的條目")
+        allids = re.findall(r"\[(C\d+)\]", A + F + Dn)
+        check(len(allids) == len(set(re.findall(r"\[(C\d+)\]", A + F))) + len(re.findall(r"\[(C\d+)\]", Dn))
+              and not (set(re.findall(r"\[(C\d+)\]", A + F)) & set(re.findall(r"\[(C\d+)\]", Dn))), "三檔沒有撞號")
+        r = run("check_consistency.py")
+        check("ERROR 0" in r.stdout.strip().split("\n")[-1], "存完 check_consistency ERROR 0", r.stdout[-400:])
+        # 自動搬回：未來檔裡有已進範圍的條目（例如手動放錯、或日期到了）→ 下一次存檔自動搬回活檔
+        open(os.path.join(root, fut), "a", encoding="utf-8").write("- [C1888] %s | 軟 | 該搬回 | 測試\n" % near)
+        open(draft, "w", encoding="utf-8").write(
+            "### #%d ｜ %d/%d（%s）深夜・測試（自動搬回）\n▶玩家選：1\n\n測試。\n\n▶待選（#%d 結尾）：\n1. 測試\n"
+            % (n_new + 1, d.month, d.day, gm.WEEK[d.weekday()], n_new + 1))
+        open(delta, "w", encoding="utf-8").write(
+            "state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n- 地點：測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()]) +
+            "audit:\n- 種子：測試，不記\n- 手改：無\nshape: 收尾=景, 出場=路過\n")
+        r = run("save.py", draft, delta)
+        check(r.returncode == 0 and "搬回 10_calendar" in r.stdout and "[C1888]" in rd(act) and "[C1888]" not in rd(fut),
+              "save：未來檔裡進範圍的條目自動搬回活檔", (r.stdout + r.stderr)[-600:])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
@@ -1311,6 +1472,7 @@ def _run_all():
     test_15_stiff_and_length()
     test_16_threads()
     test_17_psych_axis()
+    test_18_calendar_split()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 
