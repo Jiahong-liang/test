@@ -58,6 +58,7 @@
 ### 三、Harry、Ron、Hermione｜Roz 的朋友圈
 - Harry → Ellery：**Ellery**｜Ron → Ellery：Marlowe、Ellery 混用（熟了以後 Ellery 越來越多）｜Hermione → Ellery：Marlowe（很後面才可能改）｜Ellery → 三人：叫名字。
 - 三人 → 寢室三人：de Valombre、Greengrass、Davis｜寢室三人 → 三人：Potter、Weasley、Granger（★Tracey 也叫 Potter：她媽是麻瓜，小時候根本不知道魔法世界）。
+- ★Neville → Ellery：一年級喊過「貓頭鷹！」（他的貓頭鷹），**四年級起叫 Ellery**（L1205）。
 - ★**Roz 的朋友圈**（Wood、Fred、George、Lee、Angelina、Katie、Nicola…）無論男女都叫他 **Ellery**（跟叫 Roz 的「Marlowe」分開）。
 - 雙胞胎 → Idalie：會亂叫（「大小姐」之類），嘴上也用 de Valombre。
 
@@ -639,7 +640,7 @@
 - ★**Lavender Brown／Parvati Patil**：葛一｜★馬尾（Lavender）＋辮子（Parvati）｜★★火車走廊貼玻璃偷看 → 月台講悄悄話 → 葛院早餐「就是他，跟 de Valombre 一起下火車的那個」
 - ★**Seamus Finnigan／Dean Thomas**：葛一｜#99 Seamus：「要叫他姐去史萊哲林那桌幫他出頭？」｜★（L1156）Seamus＝混血（媽媽女巫、爸爸麻瓜）；六年級跟 Tracey 短交往、她提分手、和平收尾（03 六-32）；七年級留校進有求必應屋（原作）
 - ★**Hermione**：★#4 走廊擋人問蟾蜍、說貓狸子要執照｜#21 早餐邊吃燕麥粥邊看書｜★L1108 三年級：跟 Idalie 互握秘密（她知道時光器、Hermione 知道兩人在一起，C933–C934、種899）；上限＝能講話的對手，不升閨蜜
-- ★**Neville**：★叫 Ellery「貓頭鷹！」｜奶奶的帽子上有禿鷹標本
+- ★**Neville**：★一年級叫 Ellery「貓頭鷹！」（四年級起改叫 Ellery，L1205）｜奶奶的帽子上有禿鷹標本
 - ★**Ron**：★下棋第一次輸（「Charlie 贏不了我，Percy 也贏不了我，Fred 跟 George 兩個人一起下都贏不了我！」）｜吃到耳屎口味柏蒂全口味豆（「又是耳屎」）｜★（1993/3）3/19 斷魔杖走火黏住 Ida 左手「我知道！」（#491）｜3/20 大廳四盤全輸「全校只有你下得贏我」「這很煩」「你每次說好，我就輸」；白棋不信任 Ellery（#492，L404）｜3/22 用 Celestina＋四張重複換到 Tracey 的 Agrippa（原作缺 Agrippa；時事 86 已定，L423）
 - ★**Percy**：被撞見時：「大釜底部厚度規範」「你什麼都沒有看到」「我們是剛好遇到的。剛好。」｜耳朵從脖子紅上去｜★（#497）戒嚴後四個學院的巡邏表是他自己攬下來排的（五樓布告板）；Penelope「因為我也有晚上」→ 耳朵紅、「……好。我改。」；墨水滴在自己名字旁邊、扶徽章｜3/27 禮拜六下午坐到 Penelope 對面看書
 - ★**Cormac McLaggen**：葛二｜醫療廂房送過卡片（字很大）｜#218 帶朋友來搭訕三人組包廂，被 Tracey 用隨身聽占位擋掉
