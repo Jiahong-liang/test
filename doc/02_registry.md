@@ -43,8 +43,8 @@
 |---|---|---|---|---|
 | **Ellery** | — | Idalie（當面、私下；★除了她兩個室友，全校只有他叫她名字）；★★在外人面前講到她（雙胞胎、Roz 那群）不叫名字，用「有人」「她」帶過（2026/11/10 玩家定）；★交往一陣子後，沒有人時叫 **Ida** | Greengrass | 私下 Tracey｜★有外人時叫 **Davis**（2026/11/9 玩家定） |
 | **Idalie** | 有外人＝Marlowe（★L1204：**1994/12/25 舞會起人前叫 Ellery**）｜私下＝Ellery（★Daphne、Tracey 在場也算私下）｜★交往後先叫 Ellery，一陣子後完全沒人時叫 **Eli**（五年級學期末起不分場合，L1058） | — | Daphne | Tracey |
-| **Daphne** | Marlowe（最快四年級後才改 Ellery） | Ida／Idalie | — | Tracey |
-| **Tracey** | Marlowe（同上） | Ida | Daphne | — |
+| **Daphne** | Marlowe（★L1208：四年級照舊；交情在五年級她刻意疏遠時建起來，改口五年級演時定，候選 5/17 和好後） | Ida／Idalie | — | Tracey |
+| **Tracey** | Marlowe（同上；候選 1996/5/11 晚自己去找他時情急改口） | Ida | Daphne | — |
 - 為什麼他叫 Tracey、卻叫 Daphne 姓：Tracey 跟他接觸多、熱情，他被帶著叫名字；Daphne 對外短句正式，她先叫 Marlowe，他就回 Greengrass。Tracey 嘴上叫 Marlowe：在史院當眾叫雷院男生名字會被拿來講閒話（Daphne 教的）。
 - ★戲（未演）：交往後 Idalie 有一次在 Daphne、Tracey 面前叫溜嘴「Eli」，有點尷尬。
 - ★（2026/11/16，L466；2026/11/25 補定 L638）時程：二年級兩個都不叫｜她叫 Eli＝三年級上學期（完全沒人、自然）→ 叫溜嘴＝三年級寒假後 → 他叫 Ida＝三年級下學期情急脫口｜「彗」＝她自己在天文塔講（Subaru 是外公外婆教的），**定在四年級**（舞會公開後～1995/1/29 成年信前後，在 Eli 與 Ida 之後）
