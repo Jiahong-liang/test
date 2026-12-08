@@ -19,7 +19,7 @@ import gm  # noqa: E402
 
 FILE = "13_facets.md"
 COLD = "cold/13_facets_cold.md"
-CLASSES = ("招", "自", "關", "暗")
+CLASSES = ("招", "自", "關", "暗", "私")  # 私＝只對 Ellery（偶爾摯友）的私下可愛面（L 見 13_facets 檔頭）
 GROWTH_REQUIRED = ("Idalie",)  # ★L1194：這些人一定要有一格有效的 [變]
 SKIP_NAMES = {"Ellery", "Idalie"}
 SHAPE_FROM = 697  # 這回合起 delta 一定要寫 shape:
@@ -264,7 +264,7 @@ def save_gate(groups, fs, msgs, core_of, now_names_of, round_day):
         used = parse_facet_items(d.get("facet", []), "#%d" % n)
         # ---- facet+：新面向（當場加、當場算用過）
         for raw in d.get("facet+", []):
-            m = re.match(r"^(.+?)\s*[=＝]\s*(招|自|關|暗|變)\s*｜\s*([^｜]+?)\s*｜\s*(.+)$", raw)
+            m = re.match(r"^(.+?)\s*[=＝]\s*(招|自|關|暗|私|變)\s*｜\s*([^｜]+?)\s*｜\s*(.+)$", raw)
             if not m:
                 errs.append("#%d facet+ 格式錯（名字=類｜鍵｜描述｜依據#N）：%s" % (n, raw))
                 continue
@@ -571,7 +571,7 @@ def brief_lines(cast, n, day=None, cal_active=_cal_active, text=None):
         sug = [f for _, _, f in ok if f.cls in ("自", "關")][:2]
         if sug:
             out.append("  建議優先：" + "、".join("%s·%s" % (f.cls, f.key) for f in sug))
-        act = [f for f in p.facets if not f.retired and f.cls != "變"]
+        act = [f for f in p.facets if not f.retired and f.cls not in ("變", "私")]
         only_dark = bool(act) and all(f.cls == "暗" for f in act)
         if only_dark:  # ★L1147 純暗池（Idalie 日常小缺點）：看整池多久沒用，不看單條
             last_any = max((f.last for f in act if f.last is not None), default=None)
