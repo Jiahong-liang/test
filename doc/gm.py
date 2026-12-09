@@ -1310,3 +1310,31 @@ def psych_axis_issues(last_played, state_text, file_exists=True):
     elif hung:
         out.append(("WARN", "已過 1996/5/20：04〈常駐限制〉的【Ida 五年級心理軸】可以撤了（戰後那一年改由 `@停 1998/5/2` 提醒讀〈第五部〉）"))
     return out
+
+def shelters():
+    """L1225：_discuss/*.md 裡「> @收容處：名稱｜年份 A-B｜關鍵字 x,y｜說明」→ [dict(file,name,y0,y1,keys,note)]。
+    brief.py --last 頂端印提醒、check_consistency 用來掃本次 git diff 新增的散寫。"""
+    out = []
+    d = os.path.join(DOC, "_discuss")
+    if not os.path.isdir(d):
+        return out
+    for fn in sorted(os.listdir(d)):
+        if not fn.endswith(".md"):
+            continue
+        with open(os.path.join(d, fn), encoding="utf-8") as f:
+            for ln in f:
+                m = re.match(r"\s*>\s*@收容處：(.+)", ln)
+                if not m:
+                    continue
+                parts = [p.strip() for p in m.group(1).split("｜")]
+                item = {"file": "_discuss/" + fn, "name": parts[0], "y0": 0, "y1": 0, "keys": [], "note": ""}
+                for p in parts[1:]:
+                    ym = re.match(r"年份\s*(\d{4})\s*[-–]\s*(\d{4})", p)
+                    if ym:
+                        item["y0"], item["y1"] = int(ym.group(1)), int(ym.group(2))
+                    elif p.startswith("關鍵字"):
+                        item["keys"] = [k.strip() for k in p[3:].split(",") if k.strip()]
+                    elif not item["note"]:
+                        item["note"] = p
+                out.append(item)
+    return out

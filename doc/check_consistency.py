@@ -598,6 +598,51 @@ def check_migration_lists():
     for lvl, msg in migration_list_issues(lists):
         (warn if lvl == "WARN" else err)(msg)
 
+
+def shelter_diff_issues(shelters, added):
+    """L1225：本次 git diff 新增的行（added＝[(檔, 行)]）裡，收容處的年份與關鍵字在 100 字內共現＝WARN（寫在收容處以外）。
+    排除：收容處本身、log／總結、1998–99 設計檔、02_registry、_pending、帳本。無狀態，不存基準。"""
+    out, seen = [], set()
+    skip = re.compile(r"^(05_log|06_archive|08_recap|09_ledger|_pending/|_ids|cold/03_y6_postwar|02_registry|cold/09_ledger_done|cold/calendar_done)")
+    for sh in shelters:
+        if not sh["keys"] or not sh["y0"]:
+            continue
+        yr = re.compile(r"(?<!\d)(%s)(?!\d)" % "|".join(str(y) for y in range(sh["y0"], sh["y1"] + 1)))
+        kw = re.compile("|".join(re.escape(k) for k in sh["keys"]))
+        for name, line in added:
+            if name == sh["file"] or skip.match(name) or (name, sh["name"]) in seen:
+                continue
+            hit = False
+            for m in kw.finditer(line):
+                if yr.search(line[max(0, m.start() - 100):m.end() + 100]):
+                    hit = True
+                    break
+            if hit:
+                seen.add((name, sh["name"]))
+                out.append(("WARN", "%s 新增了「%s」範圍的內容（年份＋關鍵字）→ 搬進 %s，或在它的搬檔清單加一行" % (name, sh["name"], sh["file"])))
+    return out
+
+
+def check_shelter_diff():
+    import subprocess
+    shel = gm.shelters()
+    if not shel:
+        return
+    try:
+        diff = subprocess.run(["git", "-c", "core.quotepath=off", "-C", DOC, "diff", "HEAD", "--unified=0", "--", "."],
+                              capture_output=True, text=True, encoding="utf-8", timeout=30).stdout
+    except Exception:
+        return
+    added, cur = [], None
+    for ln in diff.splitlines():
+        if ln.startswith("+++ "):
+            p = ln[4:]
+            cur = p.split("/doc/", 1)[1] if "/doc/" in "/" + p else None
+        elif ln.startswith("+") and not ln.startswith("+++") and cur:
+            added.append((cur, ln[1:]))
+    for lvl, msg in shelter_diff_issues(shel, added):
+        (warn if lvl == "WARN" else err)(msg)
+
 def main():
     files = sorted(glob.glob(os.path.join(DOC, "*.md")))
     skip = gm.FROZEN  # ★L877：以前年級的 log／總結（從檔名推，不再寫死 y1、y2）不檢查日期
@@ -633,6 +678,7 @@ def main():
     check_reserved_ids()
     check_plot_links()
     check_migration_lists()
+    check_shelter_diff()
     for w in WARN:
         print("WARN ", w)
     for e in ERR:

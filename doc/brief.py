@@ -305,6 +305,11 @@ def main():
     card = red_card(a, full_text, summary_lines)
     full_text = card + "\n" + full_text
     real_stdout.reconfigure(encoding="utf-8")
+    # ★L1225：收容處提醒（_discuss 檔頭 > @收容處：），終端一定印、也進簡報頂端
+    shel = ["[收容處] %s（%s）：%s" % (x["name"], x["file"], x["note"]) for x in gm.shelters()]
+    if shel:
+        print("\n".join(shel), file=real_stdout)
+        full_text = "\n".join(shel) + "\n" + full_text
     out_path = a.out
     auto_written = False
     if not out_path and not a.stdout and len(full_text.encode("utf-8")) > AUTO_FILE_BYTES:
