@@ -573,6 +573,31 @@ RULE_BUDGETS = (("00_rules.md", 25 * 1024, True), ("style.md", 26 * 1024, True),
                 ("04_state.md", 6000, False), ("10_calendar.md", 30000, False))  # 資料檔：字數、WARN（舊尺不變）
 
 
+
+def migration_list_issues(lists):
+    """L1224：_discuss 裡標「@搬檔清單」的檔，清單（- [ ] 開頭）列的 .md 路徑若已不存在＝WARN（清單過期，找不到會被誤當已處理）。
+    lists＝[(檔名, 全文)]；回傳 [(等級, 訊息)]。"""
+    out = []
+    for name, text in lists:
+        if "@搬檔清單" not in text:
+            continue
+        for ln in text.splitlines():
+            if not ln.lstrip().startswith("- ["):
+                continue
+            for path in re.findall(r"`([^`\s]+\.md)`", ln):
+                if not os.path.exists(os.path.join(DOC, path)):
+                    out.append(("WARN", "%s 搬檔清單指到不存在的 %s（改名或刪了？更新清單）" % (name, path)))
+    return out
+
+
+def check_migration_lists():
+    lists = []
+    for path in sorted(glob.glob(os.path.join(DOC, "_discuss", "*.md"))):
+        with open(path, encoding="utf-8") as f:
+            lists.append(("_discuss/" + os.path.basename(path), f.read()))
+    for lvl, msg in migration_list_issues(lists):
+        (warn if lvl == "WARN" else err)(msg)
+
 def main():
     files = sorted(glob.glob(os.path.join(DOC, "*.md")))
     skip = gm.FROZEN  # ★L877：以前年級的 log／總結（從檔名推，不再寫死 y1、y2）不檢查日期
@@ -607,6 +632,7 @@ def main():
     check_recall()
     check_reserved_ids()
     check_plot_links()
+    check_migration_lists()
     for w in WARN:
         print("WARN ", w)
     for e in ERR:
