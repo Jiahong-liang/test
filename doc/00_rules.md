@@ -68,6 +68,14 @@
 3. 跑 `python -X utf8 -I doc/check_consistency.py`（須 `ERROR 0`）。
 4. 原樣列出待選等玩家選。不整檔讀 04／03／09／11／12／02，按需用 `brief.py --cast` 與 `q.py`。
 
+## 多個對話同時開（L1213，玩家 2026/12/09）
+
+同一台電腦、同一個資料夾、同一個 git，可以同時開好幾個對話，守三件事：
+1. **分題目**：一個對話管一個 `_discuss/題目.md`，不改別的對話正在談的討論檔（要動先告訴玩家、請那邊處理）。
+2. **共用正式檔不同時落檔**：`09_ledger`、`01`／`02`／`03`、`10_calendar`／`calendar_future` 兩邊都能改，但一邊落檔時另一邊先只討論；取號一律 `newid.py`、排程一律 `cal.py`（不撞號）；改檔前現讀、讀完馬上寫。
+3. **跑回合與存檔只在一個對話**：`_pending`、`save.py` 會一次改很多檔並 commit，其他對話只討論。
+- **commit 只加自己改的檔**（`git add <檔名>`），不用 `git add doc`，免得把別的對話改到一半的東西帶進去；push 前 `git pull --rebase`。
+
 ## 每回合
 
 1. **取資料**：跑 `python -X utf8 -I doc/brief.py --cast 名字,名字 [--pov Ellery|Idalie] [--ida] [--refs]`（頂端紅線卡＝這回一定要顧的；其下是排程、節奏、抽籤、人物卡、知情等全文）。超過 7.5 KB 自動寫入 `doc/_pending/brief.md`，**動筆前必用 Read 讀完**（超過 45 KB 時終端會印分段 offset／limit，每一段都要讀完才能動筆）；Idalie 為主回合必加 `--pov Idalie`。
