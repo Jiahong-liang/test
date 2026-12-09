@@ -31,6 +31,7 @@
 - 開演前整檔讀：cold/03_y6_postwar.md（七年級與戰後部分）、cold/postwar_agenda.md（頂端〈開演規則〉＋議程）、cold/postwar_threads.md、cold/postwar_letters.md、cold/postwar_a6_newyear.md、cold/discuss_music_postwar.md、cold/adult_cast.md；cold/ida_y5_psych.md〈第五部〉
 - 成年與婚後親密戲文風標竿（L1228）＝寫 1997/10 滿 18 歲起至婚後親密與壓力戲前讀 cold/adult_intimacy_samples.md
 - 報紙、廣播、出版與緋聞輿論（L1227）＝寫報紙電台唱片演出、麻瓜流行文化、別人怎麼講兩人緋聞前讀 cold/world_media.md
+- 巫師通訊與魔器產業（L1229）＝寫郵局驛站、呼嚕網、魔器工坊、商會仲裁、雙面鏡監管與黑市背景前讀 cold/world_comms.md
 - 各國魔法部與國際巫師社會（L1226）＝寫外國巫師、ICW、世界盃、1997–98 歐陸局勢、Ida 在國外被怎麼看前讀 cold/world_ministries.md
 - 巫師金融（L1219）＝寫借錢、換匯、稅、看病付錢、老家族財產、成年篇兩人的錢前讀 cold/world_finance.md
 - 巴黎巫師界與法國魔法部（L1218）＝演 1999 巴黎巫師區、法國魔法部、Idalie 段營業行前整檔讀 cold/world_france.md（C285 1999/11/13 他第一次走進巫師巴黎）
