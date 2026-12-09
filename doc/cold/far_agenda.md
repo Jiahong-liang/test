@@ -29,6 +29,7 @@
 > 錨點：04 `@停 1998/5/2`
 - 停下提醒玩家（L926）
 - 開演前整檔讀：cold/03_y6_postwar.md（七年級與戰後部分）、cold/postwar_agenda.md（頂端〈開演規則〉＋議程）、cold/postwar_threads.md、cold/postwar_letters.md、cold/postwar_a6_newyear.md、cold/discuss_music_postwar.md；cold/ida_y5_psych.md〈第五部〉
+- 巴黎巫師界與法國魔法部（L1218）＝演 1999 巴黎巫師區、法國魔法部、Idalie 段營業行前整檔讀 cold/world_france.md（C285 1999/11/13 他第一次走進巫師巴黎）
 - 代理行西區人事（L1178）；討論 Ida 法國熟人＋新角色
 - 03 六-10 已於 2026/12/07 拆到 cold/03_y6_postwar.md（L1020 這項完成）；確認 @模式 戰後與工具（場景域、戰後人名、星期檢查，L1062）
 - 戰後議程接續點：魔法部銷案 → 回家之後（見報、記憶細節、怎麼見面、A5；再回頭補 A1 剩餘 ⑧-1／⑥／⑤／④）→ C、B（細節見 postwar_agenda）
