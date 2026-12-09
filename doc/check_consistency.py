@@ -609,8 +609,9 @@ def shelter_diff_issues(shelters, added):
             continue
         yr = re.compile(r"(?<!\d)(%s)(?!\d)" % "|".join(str(y) for y in range(sh["y0"], sh["y1"] + 1)))
         kw = re.compile("|".join(re.escape(k) for k in sh["keys"]))
+        listed = set(sh.get("listed", []))  # 已登記在搬檔清單的檔＝開談那天逐行掃，不再提醒
         for name, line in added:
-            if name == sh["file"] or skip.match(name) or (name, sh["name"]) in seen:
+            if name == sh["file"] or name in listed or skip.match(name) or (name, sh["name"]) in seen:
                 continue
             hit = False
             for m in kw.finditer(line):
@@ -628,6 +629,12 @@ def check_shelter_diff():
     shel = gm.shelters()
     if not shel:
         return
+    for sh in shel:
+        try:
+            with open(os.path.join(DOC, sh["file"]), encoding="utf-8") as f:
+                sh["listed"] = [p for ln in f if ln.lstrip().startswith("- [") for p in re.findall(r"`([^`\s]+\.md)`", ln)]
+        except OSError:
+            sh["listed"] = []
     try:
         diff = subprocess.run(["git", "-c", "core.quotepath=off", "-C", DOC, "diff", "HEAD", "--unified=0", "--", "."],
                               capture_output=True, text=True, encoding="utf-8", timeout=30).stdout
@@ -640,6 +647,19 @@ def check_shelter_diff():
             cur = p.split("/doc/", 1)[1] if "/doc/" in "/" + p else None
         elif ln.startswith("+") and not ln.startswith("+++") and cur:
             added.append((cur, ln[1:]))
+    # 新檔（未追蹤）整檔當新增＝新開的檔也躲不掉
+    try:
+        new = subprocess.run(["git", "-c", "core.quotepath=off", "-C", DOC, "ls-files", "--others", "--exclude-standard", "--", "."],
+                             capture_output=True, text=True, encoding="utf-8", timeout=30).stdout.split()
+    except Exception:
+        new = []
+    for rel in new:
+        if rel.endswith(".md"):
+            try:
+                with open(os.path.join(DOC, rel), encoding="utf-8") as f:
+                    added += [(rel, ln) for ln in f.read().splitlines()]
+            except OSError:
+                pass
     for lvl, msg in shelter_diff_issues(shel, added):
         (warn if lvl == "WARN" else err)(msg)
 
