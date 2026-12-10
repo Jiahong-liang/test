@@ -31,7 +31,8 @@
 - 開演前整檔讀：cold/03_y6_postwar.md（七年級與戰後部分）、cold/postwar_agenda.md（頂端〈開演規則〉＋議程）、cold/postwar_threads.md、cold/postwar_letters.md、cold/postwar_a6_newyear.md、cold/discuss_music_postwar.md、cold/adult_cast.md；cold/ida_y5_psych.md〈第五部〉、cold/ida_postwar_year.md（那一年的夜晚與婚前那晚，L1232）
 - 成年與婚後親密戲文風標竿（L1228）＝寫 1997/10 滿 18 歲起至婚後親密與壓力戲前讀 cold/adult_intimacy_samples.md；Ida 私下性觀與親密偏好（L1250 自 02 拆出）＝同時整檔讀 cold/ida_intimacy.md
 - 報紙、廣播、出版與緋聞輿論（L1227）＝寫報紙電台唱片演出、麻瓜流行文化、別人怎麼講兩人緋聞前讀 cold/world_media.md
-- 長壽社會（L1231）＝寫人口城市規模、魔法部編制財政、退休返聘、誰幾歲結婚生小孩、麻瓜家屬看病、啞炮、2003–13 外界講兩人沒小孩前讀 cold/world_longevity.md；寫霍格華茲班級人數、別間學校、外國學校出身前讀 cold/world_education.md
+- 長壽社會（L1231）＝寫人口城市規模、魔法部編制財政、退休返聘、誰幾歲結婚生小孩、麻瓜家屬看病、啞炮、2003–13 外界講兩人沒小孩前讀 cold/world_longevity.md；寫霍格華茲班級人數、別間學校、外國學校出身、入學信轉學、11 歲前、畢業出路、麻瓜學歷前讀 cold/world_education.md（L1282）
+- 日常法務與醫療（L1283）＝寫證件銀行買房、看病生產受傷、魔法部上門罰款、法庭仲裁契約、遺囑繼承、跟妖精打交道前讀 cold/world_law.md
 - 戰後政治與血統結構（L1230）＝寫 1998 以後的魔法部與威森加摩、部裡辦事、史萊哲林出身找工作、黑魔標記謠言、德語區或巴黎妖精銀行前讀 cold/world_postwar.md
 - 巫師通訊與魔器產業（L1229）＝寫郵局驛站、呼嚕網、魔器工坊、商會仲裁、雙面鏡監管與黑市背景前讀 cold/world_comms.md
 - 各國魔法部與國際巫師社會（L1226）＝寫外國巫師、ICW、世界盃、1997–98 歐陸局勢、Ida 在國外被怎麼看前讀 cold/world_ministries.md
