@@ -1,3 +1,6 @@
+> ⚠️ **已被 `doc/cold/music_postwar.md` 取代（2026/12/10，L1286）。設定一律以定稿為準；本檔只留著查「為什麼這樣定」，不要拿來當設定。**
+> @封存：已被 cold/music_postwar.md 取代，不再當來源
+
 # 音樂線第 7 步｜回頭對三個問題（時間／完美主義／身邊的人）＝談完（2026/12/10）
 
 > 前情：第 1–3 步 `cold/discuss_music_postwar.md`｜第 4 步 `_discuss/音樂線第4步.md`｜第 5 步 `_discuss/音樂線第5步.md`｜第 6 步 `_discuss/音樂線第6步.md`｜歌聲 `_discuss/Ida歌聲.md`｜第 8 步一起落檔
