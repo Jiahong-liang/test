@@ -85,6 +85,7 @@
 @停 1994/6/20：四年級開學前 → 整檔讀 cold/far_agenda.md〈四年級開學前定〉，跟玩家討論
 @停 1995/6/20：五年級 → 整檔讀 cold/ida_y5_psych.md 與 cold/far_agenda.md〈五年級開演前定〉（L1160）
 @停 1996/6/20：六年級開學前 → 整檔讀 cold/far_agenda.md〈六年級開學前定〉，跟玩家排六年級
+@停 1997/6/20：七年級開演前 → 整檔讀 cold/far_agenda.md〈七年級開演前定〉，跟玩家再多想島上的摩擦與小甜
 @停 1998/5/2：大戰夜 → 停下提醒玩家（L926）；整檔讀 cold/far_agenda.md〈大戰夜與戰後開演前〉
 @喚回 before:C234 cold/far_agenda.md〈機制驗收 C234〉：演完回報玩家
 @喚回 1994/10/25 cold/far_agenda.md〈四年級火盃週前〉：整檔讀 y4_design
