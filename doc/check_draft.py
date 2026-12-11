@@ -513,12 +513,19 @@ def _norm(q):
     q = re.sub(r'[……。，、？！?!～—\s「」『』]', '', q)
     return re.sub(r'[你妳我]', 'X', q)
 
+MOTIVE_RE = re.compile(r'是因為|之所以|原因是|為的是|(?:她|他|Idalie)(?:知道|明白)(?:那)?是因為')
+
 def judgment_check(text):
     out = []
     body = prose_only(text)
     narr = re.sub(r'「[^」]*」', '', body)
     for k in re.finditer(r'不是[^。！？\n]{1,25}[，。]\s*(?:是|而是)[^。」\n]{0,15}', narr):
         out.append(f'[不是X是Y] 旁白禁對比句（style〈一〉8）… {k.group(0)}')
+    # L1325（玩家 2026/12/11）：情緒直白、原因不講＝旁白解釋動機的句子列出來自己判斷，不擋稿（對白不查）
+    why = [s.strip()[:60] for s in re.split(r'(?<=[。？！\n])', narr) if MOTIVE_RE.search(s)]
+    if why:
+        out.append(f'[原因不講] 旁白有 {len(why)} 句像在解釋為什麼（style〈二〉L1325：寫情緒、不寫原因；事件因果、Ellery 照玩家給的原因可留）：')
+        out += ['   · ' + w for w in why[:5]]
     # L1001（玩家 2026/11/30 硬規則）：「看穿不講」限量＝同一週最多兩個人用、每處要寫拿什麼代替（00_rules 最優先② 7）
     import reaction_lint  # 詞表單一來源（L1027）
     kc = [k.group(0) for k in reaction_lint.KANCHUAN_RE.finditer(narr)]
