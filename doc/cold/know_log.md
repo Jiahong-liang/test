@@ -510,3 +510,5 @@
 - **#718**：Tracey 新知道：Ida 故意讓 Lavender 看到、要 Megan、Marietta 別去四樓；★真相的一半＝兩人有一個地方、只有兩個人進得去、在哪不講；Ida 沒說是縮小也沒說不是（Tracey 自己拼成「縮小以後兩個人才進得去」）；答應不找、保密、連 Daphne 都不講；10/8 要跟 Daphne 演一次；Daphne 不知道 Tracey 知道｜Idalie 新知道：他在雷院長桌把祕密房間、醜棋當玩笑講了（Corner 版本）｜Ellery 不知道：上述 Tracey 知道的事、Ida 聽說了｜雙胞胎：聽說祕密房間（Michael 版本），「我們也有很多間」
 - **#720**：Ellery 不知道：Daphne 回寢室會不會拿手套的事損她｜Ida 新知道：Daphne 看到她拿錯手套、說「洗好了」
 - **#719**：Ellery 新知道：她跟 Tracey 講了一半（有一個只有兩個人進得去的地方，不講在哪、叫她別找、連 Daphne 都不講；Tracey 以為是縮小以後才進得去）；她那晚回去在笑是真的（她沒否認）｜Idalie 新知道：他在量窗邊放不放得下一架琴、想用縮小咒搬（Justin 的縮小咒那章）、要在活米村先看琴、要坐她旁邊翻譜｜Luna：知道花在「別人」那裡
+- **#722**：Ellery 新知道：她經期第二天（她直講）；她加「天亮」的理由；Ernie 爸說理事會收到 Malfoy 先生的信｜Tracey 新知道：Marlowe 蹲在盔甲旁全程看完她演戲｜Lavender、Parvati：假地點再坐實（「讀很久、待到宵禁」）｜全班古代魔文：Babbling 當眾作證被關、Marlowe 偏心
+- **#721**：Ellery 新知道：懷疑 Michael 喜歡 Morag（他否認）；Pansy 的幻形怪最後一封是 Idalie 回她的口氣（Millicent 說的）；Pansy 回頭看 Idalie、Idalie 沒抬頭｜Ellery 不知道：走廊上 Tracey 說 Pansy 要哭了、Idalie 把話題轉開；她今天經期第一天｜Idalie 新知道：Pansy 的幻形怪有她的口氣、史院笑翻｜Pansy：記到 Idalie 頭上（她沒抬頭）
