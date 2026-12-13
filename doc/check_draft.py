@@ -233,6 +233,13 @@ def guard(text):
             if re.search(r'想當|要當|當上|申請|選上|候選', k.group(0)):
                 continue
             out.append(f'[職位] {nm} 不是級長（02 名冊；級長只有 {"、".join(_prefects())}） … {ctx(k, body)}')
+    for nm, why in _no_show():
+        al = re.escape(nm.split()[0]) + '|' + re.escape(nm.split()[-1])
+        for k in re.finditer(al, body):
+            out.append(f'[出場] {nm}：名冊註明「{why}」（02_registry） … {ctx(k, body)}')
+            break
+    for frag, cid in _sched_quote_hits(body, _DRAFT_PATH[0]):
+        out.append(f'[照抄排程] 「{frag}」是 {cid} 的示意句（排程引號只是方向，改成當下自己的講法）')
     for frag, src in _copy_hits(body):
         out.append(f'[查重] 「{frag}」跟{src}一樣（換成這場自己的動作與講法）')
     for k in re.finditer(r'得可[^。，、\n]{1,3}了|(?:^|[「，、])(?:諾|喏)[，,！]|眼底|慢條斯理|面不改色|大步流星|人聲鼎沸|興高采烈|極其|膝行|臉不紅氣不喘', body):
@@ -966,6 +973,7 @@ def main():
     flags = set(a for a in sys.argv[1:] if a.startswith('--'))
     draft = args[0]
     out_file = args[1] if len(args) > 1 else None
+    _DRAFT_PATH[0] = draft
     text = open(draft, encoding='utf-8').read()
     sys.stdout.reconfigure(encoding='utf-8')
     if '--v1' not in flags and '--full' not in flags:
@@ -1156,6 +1164,50 @@ def _copy_hits(body):
                     spans.append(cur)
         hits += [(nb[a:b][:30], '近 5 回 log 旁白') for a, b in spans[:4]]
     return hits[:8]
+
+
+_DRAFT_PATH = ['']
+
+
+def _no_show():
+    out = []
+    try:
+        reg = open(os.path.join(_DOC, '02_registry.md'), encoding='utf-8').read()
+    except OSError:
+        return out
+    for line in reg.splitlines():
+        if '不出場' in line:
+            m = re.search(r'\*\*([A-Z][A-Za-z\.\- ]+)\*\*', line)
+            w = re.search(r'[^｜：]*不出場[^｜]*', line)
+            if m and w:
+                out.append((m.group(1).strip(), w.group(0).strip()))
+    return out
+
+
+def _sched_quote_hits(body, draft_path):
+    """本回 delta 推進的 C 條目（beat/done/cal_note），把排程裡的「示意句」跟草稿比，重疊 ≥6 字就報。"""
+    hits = []
+    if not draft_path:
+        return hits
+    dp = re.sub(r'\.md$', '.delta.md', draft_path)
+    try:
+        delta = open(dp, encoding='utf-8').read()
+        cal = open(os.path.join(_DOC, '10_calendar.md'), encoding='utf-8').read()
+    except OSError:
+        return hits
+    ids = set(re.findall(r'C\d{3,4}', ' '.join(l for l in delta.splitlines() if re.match(r'\s*(beat|done|cal_note)\s*:', l))))
+    flat = re.sub(r'\s', '', body)
+    for cid in sorted(ids):
+        m = re.search(r'^- \[%s\].*?(?=^- \[C|\Z)' % cid, cal, re.M | re.S)
+        if not m:
+            continue
+        for q in re.findall(r'「([^」]{6,})」', m.group(0)):
+            q = re.sub(r'\s', '', q)
+            for i in range(len(q) - 5):
+                if q[i:i + 6] in flat:
+                    hits.append((q[:20], cid))
+                    break
+    return hits[:6]
 
 if __name__ == '__main__':
     main()
