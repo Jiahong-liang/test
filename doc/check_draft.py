@@ -220,9 +220,11 @@ def guard(text):
         out.append(f'[Yesterday] C235 起他唱給她聽（或任何人面前）第三句完一定換成〈Michelle〉；不准唱完整首給她聽、不准寫成他學不會（L766、種856） … {ctx(k, body)}')
     for w in CN_WORDS:
         for k in re.finditer(w, body):
-            if w == '下頭' and k.start() > 0 and body[k.start() - 1] == '一':
-                continue  # 排除「點了一下頭／低了一下頭」
+            if w == '下頭' and k.start() > 0 and body[k.start() - 1] in ('一', '低'):
+                continue  # 排除「點了一下頭／低下頭」
             out.append(f'[用語] {w} … {ctx(k, body)}')
+    for k in re.finditer(r'(?<![走跑做寫看笑哭說講吃拿壓圈掛敲叫吹拉照烤緊慢快大小高遠近])得很(?![多快慢大高長好穩清楚用力重響尖緊開白暖亮香])', body):
+        out.append(f'[用語] 得很（大陸口語「X得很」，台灣改「很X／非常X」） … {ctx(k, body)}')
     for k in re.finditer(r'吃過(?:早餐|午餐|晚餐|早飯|午飯|晚飯|蛋糕|點心|東西|飯)', body):
         out.append(f'[用語] {k.group(0)}（台灣習慣講「吃完…」） … {ctx(k, body)}')
     for w in MODERN_SLANG:
