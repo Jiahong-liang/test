@@ -233,6 +233,26 @@ def guard(text):
             if re.search(r'想當|要當|當上|申請|選上|候選', k.group(0)):
                 continue
             out.append(f'[職位] {nm} 不是級長（02 名冊；級長只有 {"、".join(_prefects())}） … {ctx(k, body)}')
+    # ★2026/12/14（Claude×agy 第四輪共識）真人感：高頻小動作、無阻力乾短接龍、旁白翻譯潛台詞
+    _b = body.split('▶待選')[0]
+    for w in ('看了一眼', '停了一下', '笑了一下', '看著我', '愣了一下', '點點頭', '沒說話'):
+        c = _b.count(w)
+        lim = max(5, len(_b) // 1000)
+        if c > lim:
+            out.append(f'[口頭禪] 「{w}」這回 {c} 次（>{lim}）→ 換成這場才有的具體動作，或乾脆不寫')
+    paras = [x.strip() for x in _b.split('\n') if x.strip()]
+    run = []
+    for x in paras + ['']:
+        m = re.fullmatch(r'「([^」]{1,6})」(?:[^「」]{0,6})', x)
+        if m:
+            run.append(x)
+            continue
+        if len(run) >= 4:
+            out.append(f'[乾接龍] 連 {len(run)} 句短句一來一往：{"／".join(run[:4])} → 讓其中一個人不接、接錯、岔開，或補一句長的真心話')
+        run = []
+    narr = re.sub(r'「[^」]*」', '', _b)
+    for k in re.finditer(r'像是把[^。]{0,30}記下來|好像在說|意思是|等於是在|其實是在|代表她|代表他|像是在告訴', narr):
+        out.append(f'[潛台詞] 旁白替角色翻譯心思「{k.group(0)}」→ 只寫動作，讓讀者自己看出來 … {ctx(k, narr)}')
     for nm, why in _no_show():
         al = re.escape(nm.split()[0]) + '|' + re.escape(nm.split()[-1])
         for k in re.finditer(al, body):

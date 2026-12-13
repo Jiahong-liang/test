@@ -440,6 +440,9 @@ def slim_text(full_text, seen=frozenset()):
             keep.append("（本對話已印過、略：%s｜對話被壓縮後 hook 會清紀錄重印；要強制整份加 --full）" % "、".join(dict.fromkeys(skipped)))
         out.append("\n".join(keep))
         if "本回紅線卡" in head:
+            od = _re.search(r"— ★過了日期還沒演[^\n]*\n((?:- \[C[^\n]*\n?)+)", full_text)
+            if od:
+                out.append("· ★過期沒演（軟超過 7 天、硬過期都會擋存檔；演、move，drop 先問玩家）：" + "；".join(x[2:60] for x in od.group(1).strip().split("\n")))
             pl = _prefect_line()
             if pl:
                 out.append(pl)

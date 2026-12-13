@@ -370,8 +370,10 @@ def check_calendar(valid, seeds):
             if not span and not future and int(cid[1:]) < 900:
                 err(f"{short}:{i} {cid} 日期看不懂：{when}")
             elif span and span[1] < LAST_PLAYED:
-                (err if kind == "硬" else warn)(
-                    f"{short}:{i} {cid}（{kind}）日期 {when} 已經過了還在排程裡：演了就 done，不演就 drop 或 move")
+                # ★2026/12/14（Claude×agy 第四輪共識：玩家不會隨時盯）硬節點過期＝ERROR；軟排程過期超過 7 天也＝ERROR（擋存檔），7 天內 WARN
+                late = (LAST_PLAYED - span[1]).days
+                (err if kind == "硬" or late > 7 else warn)(
+                    f"{short}:{i} {cid}（{kind}）日期 {when} 已經過了{'（超過 7 天，擋存檔）' if kind == '軟' and late > 7 else ''}還在排程裡：演了就 done，不演就 move；drop 先問玩家")
             if future and span and span[0] <= horizon:
                 err(f"{short}:{i} {cid} 日期 {when} 已進活檔範圍（到 {horizon}）還在未來檔 → python3 -X utf8 -I doc/cal.py promote（存檔時也會自動搬）")
             for mm in re.finditer(r"(?:(\d{4})/)?(\d{1,2})/(\d{1,2})（([一二三四五六日])）", text):
