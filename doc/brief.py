@@ -31,7 +31,7 @@ WATCH_SUMMER = ["Roz", "Julian|爸", "Cordelia|媽", "Ernie", "Harry", "Ron", "H
                 "Astoria", "真澄", "Aurélien", "Solène", "Hélène", "Edmund", "Graham", "Linda", "Sam",
                 "Pipeau", "Odile", "Wood", "Brioche"]
 READ_MAX_BYTES = 45 * 1024  # Read 單次讀得完的安全上限（超過就分段，見 read_parts）
-AUTO_FILE_BYTES = 7500
+AUTO_FILE_BYTES = 28000
 
 
 def read_parts(text, cap=READ_MAX_BYTES):
@@ -292,13 +292,22 @@ def main():
     ap.add_argument("--lore", action="store_true", help="展開 02_registry 一～七長線背景表（預設僅印人物卡／稱呼／語氣）")
     ap.add_argument("--out", default="", help="將完整簡報寫入指定檔，終端只印精要儀表板")
     ap.add_argument("--stdout", action="store_true", help="強制全部印出到終端（關閉自動防截斷寫檔）")
+    ap.add_argument("--v1", action="store_true", help="切回 1.0 完整舊版簡報（含 roll_round／反應標記／面向輪替／話題池／節奏提醒）")
     ap.add_argument("--sample", default="auto", choices=["auto", "letter", "family", "greengrass", "london_home", "school", "none"],
-                    help="印一段舊 log 原文對齊語感（預設 auto 依在場人選，none 關閉）")
+                    help="印一段舊 log 原文對齊語感（2.0 預設 none，v1 預設 auto）")
     a = ap.parse_args()
-    if a.lean and "--days" not in sys.argv:
-        a.days = 6
-    if a.lean and "--sample" not in sys.argv:
-        a.sample = "none"  # 連續同模式的回合，上一回全文就是語感對照；換場景（寫信、回家）再加 --sample auto
+    if not a.v1:
+        a.lean = True
+        if "--days" not in sys.argv:
+            a.days = 8
+        if "--sample" not in sys.argv:
+            a.sample = "none"
+        a.no_roll = True
+    else:
+        if a.lean and "--days" not in sys.argv:
+            a.days = 6
+        if a.lean and "--sample" not in sys.argv:
+            a.sample = "none"  # 連續同模式的回合，上一回全文就是語感對照；換場景（寫信、回家）再加 --sample auto
     if a.side.strip():
         a.cast = ",".join(x for x in (a.cast.split(",") + a.side.split(",")) if x.strip())
 
@@ -317,7 +326,6 @@ def main():
     # ★L1225：收容處提醒（_discuss 檔頭 > @收容處：），終端一定印、也進簡報頂端
     shel = ["[收容處] %s（%s）：%s" % (x["name"], x["file"], x["note"]) for x in gm.shelters()]
     if shel:
-        print("\n".join(shel), file=real_stdout)
         full_text = "\n".join(shel) + "\n" + full_text
     out_path = a.out
     auto_written = False
@@ -325,6 +333,8 @@ def main():
         out_path = gm.path("_pending/brief.md")
         auto_written = True
     if out_path:
+        if shel:
+            print("\n".join(shel), file=real_stdout)
         try:
             os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
             with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
@@ -398,45 +408,46 @@ def red_card(a, full_text, summary_lines):
                     stale = "　★過期，存檔時用 edit 更新"
             out.append("· " + gm.clip(l[2:], 55) + stale)
     for l in full_text.split("\n"):
-        if "這回合該有了" in l or "已累積" in l and "未存" in l:
-            out.append("· ★" + gm.clip(l.strip(), 50))
-    due = [l for l in full_text.split("\n") if "【日期到了】" in l]
-    if due:
-        out.append("· 時事到期 %d 條：%s" % (len(due), gm.clip(re.sub(r"^.*【日期到了】", "", due[0]).strip(), 36)))
-    sec_roll = full_text.split("======== 抽（roll_round.py）", 1)
-    if len(sec_roll) == 2:
-        body = sec_roll[1].split("\n========", 1)[0]
-        for head, label in (("== 隨機中大型變局", "變局"), ("== 意外", "意外"), ("== Ida 暗中出手", "Ida 出手")):
-            part = body.split(head, 1)
-            if len(part) == 2:
-                lines = [x for x in part[1].split("\n")[1:] if x.strip()]
-                pick = next((x for x in lines if x.startswith(("抽到", "冷卻中", "結果"))), lines[0] if lines else "")
-                if pick:
-                    out.append("· %s：%s" % (label, gm.clip(pick.replace("抽到：", ""), 40)))
-        mm = re.search(r"^收尾：(.*)$", body, re.M)
-        if mm:
-            out.append("· 收尾 " + gm.clip(mm.group(1), 60))
-    cast = {gm.canon_name(x.strip()) for x in (a.cast or "").split(",") if x.strip()}
-    if "Idalie" in cast or a.pov == "Idalie":
-        try:
-            import facets
-            p = facets.Pool(gm.read(facets.FILE)).get("Idalie")
-            for f in (p.facets if p else []):
-                if f.cls == "變" and not f.retired:
-                    out.append("· Ida 這學年 " + gm.clip(f.desc, 90))
-        except Exception:
-            pass
-        for l in full_text.split("\n"):
-            if "日常缺點" in l and "★" in l:
-                out.append("· Ida" + gm.clip(l.strip(), 40))
-                break
-        try:
-            import facets
-            hist = facets.conflict_history(facets.Pool(gm.read(facets.FILE)))
-            if hist:
-                out.append("· 兩人衝突：上次 #%d %s／%s → 有吵就換收場，寫 conflict:" % hist[0])
-        except Exception:
-            pass
+        if ("已累積" in l and "未存" in l) or (a.v1 and "這回合該有了" in l):
+            out.append("· ★" + gm.clip(l.strip(), 60))
+    if a.v1:
+        due = [l for l in full_text.split("\n") if "【日期到了】" in l]
+        if due:
+            out.append("· 時事到期 %d 條：%s" % (len(due), gm.clip(re.sub(r"^.*【日期到了】", "", due[0]).strip(), 36)))
+        sec_roll = full_text.split("======== 抽（roll_round.py）", 1)
+        if len(sec_roll) == 2:
+            body = sec_roll[1].split("\n========", 1)[0]
+            for head, label in (("== 隨機中大型變局", "變局"), ("== 意外", "意外"), ("== Ida 暗中出手", "Ida 出手")):
+                part = body.split(head, 1)
+                if len(part) == 2:
+                    lines = [x for x in part[1].split("\n")[1:] if x.strip()]
+                    pick = next((x for x in lines if x.startswith(("抽到", "冷卻中", "結果"))), lines[0] if lines else "")
+                    if pick:
+                        out.append("· %s：%s" % (label, gm.clip(pick.replace("抽到：", ""), 40)))
+            mm = re.search(r"^收尾：(.*)$", body, re.M)
+            if mm:
+                out.append("· 收尾 " + gm.clip(mm.group(1), 60))
+        cast = {gm.canon_name(x.strip()) for x in (a.cast or "").split(",") if x.strip()}
+        if "Idalie" in cast or a.pov == "Idalie":
+            try:
+                import facets
+                p = facets.Pool(gm.read(facets.FILE)).get("Idalie")
+                for f in (p.facets if p else []):
+                    if f.cls == "變" and not f.retired:
+                        out.append("· Ida 這學年 " + gm.clip(f.desc, 90))
+            except Exception:
+                pass
+            for l in full_text.split("\n"):
+                if "日常缺點" in l and "★" in l:
+                    out.append("· Ida" + gm.clip(l.strip(), 40))
+                    break
+            try:
+                import facets
+                hist = facets.conflict_history(facets.Pool(gm.read(facets.FILE)))
+                if hist:
+                    out.append("· 兩人衝突：上次 #%d %s／%s → 有吵就換收場，寫 conflict:" % hist[0])
+            except Exception:
+                pass
     dd = gm.path("_discuss")
     if os.path.isdir(dd):  # ★2026/12/07 玩家選 A：討論中只寫草稿，定了才一次落檔
         drafts = sorted(f[:-3] for f in os.listdir(dd) if f.endswith(".md"))
@@ -513,16 +524,32 @@ def _run_brief(a, summary_lines):
         body = re.sub(r"\n## 待選[^\n]*\n.*?(?=\n## )", "\n", body, flags=re.S)
         m_w = re.search(r"\n## 等玩家決定[^\n]*\n(.*)$", body, re.S)
         if m_w:
-            kept_w = [l for l in m_w.group(1).split("\n") if l.startswith("@停")]  # @停＝一定要停下來問玩家 → 全部印（原只取前 2 條）
-            cnt_w = sum(1 for l in m_w.group(1).split("\n") if l.startswith("- "))
-            rep_w = "\n## 等玩家決定（摘要，全文見 --last）\n" + "\n".join(kept_w) + (f"\n（尚有 {cnt_w} 項待議項目）" if cnt_w else "")
+            if not a.v1:
+                kept_w = []
+                for l in m_w.group(1).split("\n"):
+                    ms = re.match(r"^@停\s+(\d{4}/\d{1,2}/\d{1,2})", l)
+                    if ms and today:
+                        y_, m_, d_ = (int(x) for x in ms.group(1).split("/"))
+                        if (dt.date(y_, m_, d_) - today).days <= 30:
+                            kept_w.append(l)
+                rep_w = ("\n## 等玩家決定（30 天內 @停）\n" + "\n".join(kept_w)) if kept_w else ""
+            else:
+                kept_w = [l for l in m_w.group(1).split("\n") if l.startswith("@停")]
+                cnt_w = sum(1 for l in m_w.group(1).split("\n") if l.startswith("- "))
+                rep_w = "\n## 等玩家決定（摘要，全文見 --last）\n" + "\n".join(kept_w) + (f"\n（尚有 {cnt_w} 項待議項目）" if cnt_w else "")
             body = body[:m_w.start()] + rep_w
-        # 略去搬檔註記行（「> ★」）；常駐限制＝寫什麼都要守 → 整行印（原截 180）
-        body = "\n".join(
-            l
-            for l in body.split("\n")
-            if not l.startswith("> ★")
-        )
+        if not a.v1:
+            body = "\n".join(
+                (gm.clip(l, 120) if l.startswith("- 【") else l)
+                for l in body.split("\n")
+                if not l.startswith("> ★")
+            )
+        else:
+            body = "\n".join(
+                l
+                for l in body.split("\n")
+                if not l.startswith("> ★")
+            )
     if pend:
         # L614：有未存回合時，04_state 的舊〈現在〉與〈待選〉已被 _pending 取代，隱藏免干擾
         body = re.sub(r"\n## 現在\n.*?(?=\n## )", "\n（舊〈現在〉已由下方未存回合取代）\n", body, flags=re.S)
@@ -534,13 +561,14 @@ def _run_brief(a, summary_lines):
         for n, f, dl in pend:
             head = gm.read(f).split("\n", 1)[0]
             print("- %s%s" % (gm.clip(head, 200), "" if dl else "　★缺 delta"))
-        if len(pend) >= 2:
-            print("★已累積 %d 回合未存：玩家說「繼續」或選選項 → 先跑 save.py --pending 存檔，再寫下一回合（00_rules〈自動存檔〉）" % len(pend))
+        if len(pend) >= 4:
+            print("★已累積 %d 回合未存：玩家說「繼續」或選選項 → 先跑 save.py --pending 存檔，再寫下一回合（00_rules〈存檔程序〉）" % len(pend))
         lt = gm.read(pend[-1][1])
         k = lt.find("▶待選")
         if k >= 0:
             print("\n【最新待選（#%d 結尾，取代 04〈待選〉）】" % pend[-1][0])
-            print(lt[k:].split("\n\n**已查**")[0].split("\n**已查**")[0].rstrip())
+            opt_txt = re.split(r"\n+(?:\*\*已查\*\*|已查[：:])", lt[k:], maxsplit=1)[0]
+            print(opt_txt.rstrip())
         today_p = None
         for n in sorted(pdelta):
             st = [l for l in pdelta[n].split("\n") if re.match(r"^(state:\s*|-\s*)?遊戲時間：", l.strip())]
@@ -590,20 +618,21 @@ def _run_brief(a, summary_lines):
             for t, arr in due_mails:
                 tag = "【已到達】" if (arr and arr <= today) else ("【快到】" if arr else "")
                 print("- %s%s" % (tag, t))
-    # ---------- 時事池補貨與過期提醒（07_pools 十之二）----------
+    # ---------- 時事池補貨與過期提醒（v1 才印）----------
     pools_t = gm.read("07_pools.md")
     sec10 = section_of(pools_t, "十之二、時事池")
-    exp_news = ["%s（%d/%d）" % (no, b.month, b.day) for no, kind, a, b, side, done, _ in news_items(sec10)
-                if kind == "時效" and not done and b + dt.timedelta(days=14) < today]
-    stock = news_stock(sec10, today)
-    short = [k for k in ("麻瓜", "巫師") if len(stock[k]) < 2]
-    if short:
-        print("\n★ 時事池補貨提醒：未來 30 天能用的時事 麻瓜 %d 條、巫師 %d 條（%s 少於 2 條）→ 請列下兩個月時事給玩家逐條討論補貨\n"
-              % (len(stock["麻瓜"]), len(stock["巫師"]), "、".join(short)))
-    if stock["未分類"]:
-        print("★ 時事池有條目沒放在 **麻瓜**／**巫師** 子標題底下（不算存量）：%s" % "、".join(stock["未分類"][:8]))
-    if exp_news:
-        print("★ 時事池過期（〔時效〕過後逾兩週未用，存檔時可下架搬冷檔）：%s" % "、".join(exp_news[:8]))
+    if a.v1:
+        exp_news = ["%s（%d/%d）" % (no, b.month, b.day) for no, kind, a_, b, side, done, _ in news_items(sec10)
+                    if kind == "時效" and not done and b + dt.timedelta(days=14) < today]
+        stock = news_stock(sec10, today)
+        short = [k for k in ("麻瓜", "巫師") if len(stock[k]) < 2]
+        if short:
+            print("\n★ 時事池補貨提醒：未來 30 天能用的時事 麻瓜 %d 條、巫師 %d 條（%s 少於 2 條）→ 請列下兩個月時事給玩家逐條討論補貨\n"
+                  % (len(stock["麻瓜"]), len(stock["巫師"]), "、".join(short)))
+        if stock["未分類"]:
+            print("★ 時事池有條目沒放在 **麻瓜**／**巫師** 子標題底下（不算存量）：%s" % "、".join(stock["未分類"][:8]))
+        if exp_news:
+            print("★ 時事池過期（〔時效〕過後逾兩週未用，存檔時可下架搬冷檔）：%s" % "、".join(exp_news[:8]))
 
     # ---------- 接下來幾天 ----------
     cal_text = gm.read("10_calendar.md")
@@ -618,9 +647,17 @@ def _run_brief(a, summary_lines):
             print("【%d 月進度】%s" % (mo, prog[str(mo)]))
     lessons = re.findall(r"^@上課 (\S+): (.*)$", cal_text, re.M)
     if lessons and cur_mode != "暑假":
-        print("【各科上次上到哪】（上課從這裡接、不要退回舊進度；演完在 delta 寫 lesson: 科目=這堂講到哪）")
-        for subj, what in lessons:
-            print("  %s：%s" % (subj, what))
+        if not a.v1 and a.cast:
+            near_tt = " ".join(tt.get(gm.wd(today + dt.timedelta(days=k)), "") for k in range(0, 2))
+            shown_l = [(s, w) for s, w in lessons if s[:2] in near_tt or (s == "奇獸飼育學" and "奇獸" in near_tt)]
+            if shown_l:
+                print("【今明有課科目進度】")
+                for subj, what in shown_l:
+                    print("  %s：%s" % (subj, gm.clip(what, 110)))
+        else:
+            print("【各科上次上到哪】（上課從這裡接、不要退回舊進度；演完在 delta 寫 lesson: 科目=這堂講到哪）")
+            for subj, what in lessons:
+                print("  %s：%s" % (subj, what))
 
     # ---------- 排程 ----------
     end = today + dt.timedelta(days=a.days)
@@ -717,40 +754,54 @@ def _run_brief(a, summary_lines):
                 print("    ★[玩家主權] 這條好像替 Ellery 寫死反應：「%s」→ 演時給玩家選（L1194）" % frag)
         except Exception:
             pass
-    soon = gm.seed_deadlines_soon(gm.read("12_seeds.md"), today, [c["id"] for c in near + month_wide + longrun])
-    if soon:  # ★2026/12/07 agy：以前種子要過期了 check 才 WARN＝太晚；期限 10 天內或綁的 C 已在近期 → 先印
-        print("— ★種子期限快到（10 天內，或綁的排程已在近期；演那場時一起帶）—")
-        for sid, dl, s in soon:
-            print("- 種%s〔期限：%s〕%s" % (sid, dl, s))
+    soon = gm.seed_deadlines_soon(gm.read("12_seeds.md"), today, [c["id"] for c in (near if not a.v1 else near + month_wide + longrun)])
+    if soon:
+        if not a.v1:
+            soon_v2 = [(sid, dl, s) for sid, dl, s in soon if not re.match(r"^\d", dl) or (gm.parse_when(dl) and (gm.parse_when(dl)[0] - today).days <= 5)]
+            if soon_v2:
+                print("— ★種子期限快到（5 天內或綁近期排程）—")
+                for sid, dl, s in soon_v2:
+                    print("- 種%s〔%s〕%s" % (sid, dl, gm.clip(s, 80)))
+        else:
+            print("— ★種子期限快到（10 天內，或綁的排程已在近期；演那場時一起帶）—")
+            for sid, dl, s in soon:
+                print("- 種%s〔期限：%s〕%s" % (sid, dl, s))
     big = [c["id"] for c in near if c["kind"] == "硬" or len(c.get("beats", [])) >= 3]
     if big:
-        print("（重頭戲演前跑 `python3 -X utf8 -I doc/cal.py pack %s`：把這場散在排程、設計、帳本、種子的東西組成一份）" % big[0])
+        print("（重頭戲演前跑 `python3 -X utf8 -I doc/cal.py pack %s`）" % big[0])
     if longrun:
-        print("— 進行中的長區間（只列還沒演的；★快到期＝兩週內結束）—")
+        print("— 進行中的長區間（要演該條再跑 cal.py show C###）—")
         for c in sorted(longrun, key=lambda c: c["span"][1]):
             left = (c["span"][1] - today).days
-            tip = "｜★快到期（%s 結束%s）" % (gm.fmt(c["span"][1]), "，還剩 %d 拍" % len(c["beats"]) if c["beats"] else "") if left <= 14 else ""
-            print("- [%s] %s | %s | %s | %s%s" % (c["id"], c["when"], c["kind"], c["text"], c["refs"], tip))
-            if c["children"] or c["notes"] or c["done_b"]:
-                print("\n".join(block(c)))
+            tip = "｜★快到期（%s）" % gm.fmt(c["span"][1]) if left <= 14 else ""
+            if not a.v1:
+                nxt_b = (" → 下拍：" + gm.clip(c["beats"][0][1], 60)) if c["beats"] else ""
+                print("- [%s] %s | %s%s%s" % (c["id"], c["when"], gm.clip(c["text"], 65), nxt_b, tip))
+            else:
+                print("- [%s] %s | %s | %s | %s%s" % (c["id"], c["when"], c["kind"], c["text"], c["refs"], tip))
+                if c["children"] or c["notes"] or c["done_b"]:
+                    print("\n".join(block(c)))
     if month_wide:
         print("— 這個月哪天都可以 —")
         for c in month_wide:
-            print("- [%s] %s | %s | %s | %s" % (c["id"], c["when"], c["kind"], c["text"], c["refs"]))
-            if c["children"] or c["notes"] or c["done_b"]:
-                print("\n".join(block(c)))
+            if not a.v1:
+                print("- [%s] %s | %s" % (c["id"], c["when"], gm.clip(c["text"], 75)))
+            else:
+                print("- [%s] %s | %s | %s | %s" % (c["id"], c["when"], c["kind"], c["text"], c["refs"]))
+                if c["children"] or c["notes"] or c["done_b"]:
+                    print("\n".join(block(c)))
     if overdue:
-        print("— ★過了日期還沒演（軟的可以漂，★不能輕易不演、過期要補，drop 先問玩家；存檔時處理：done／move／drop）—")
+        print("— ★過了日期還沒演（軟的可補，drop 先問玩家）—")
         for c in overdue:
-            print("- [%s] %s | %s | %s | %s" % (c["id"], c["when"], c["kind"], c["text"], c["refs"]))
-            if c["children"] or c["notes"] or c["done_b"]:
+            print("- [%s] %s | %s | %s" % (c["id"], c["when"], c["kind"], gm.clip(c["text"], 90)))
+            if a.v1 and (c["children"] or c["notes"] or c["done_b"]):
                 print("\n".join(block(c)))
     if hard:
-        print("— 之後 45 天內的硬節點（只列標題，進十天內才展開）—")
+        print("— 之後 45 天內的硬節點 —")
         for c in sorted(hard, key=lambda c: c["span"][0]):
             w = "（%s）" % gm.wd(c["span"][0]) if re.match(r"^(\d{4}/)?\d{1,2}/\d{1,2}$", c["when"]) else ""
-            print("- [%s] %s%s %s" % (c["id"], c["when"], w, gm.clip(c["text"], 70)))
-            if c["beats"]:
+            print("- [%s] %s%s %s" % (c["id"], c["when"], w, gm.clip(c["text"], 60)))
+            if a.v1 and c["beats"]:
                 print("\n".join(block(c, full=False)))
     # 近三回合都在消排程 → 提醒留一點呼吸空間給排程外小插曲（L601）
     cdone_t = gm.read("cold/calendar_done.md") if gm.exists("cold/calendar_done.md") else ""
@@ -761,6 +812,27 @@ def _run_brief(a, summary_lines):
     if len(recent_cal_rounds) >= 2:
         print("★節奏留白提醒：最近三回合有 %d 回都在消必演排程 → 這回合可放心留半場給排程外的小插曲／即興日常（別讓硬節點過期即可）。" % len(recent_cal_rounds))
     postwar_day(today, near + longrun)
+    # ★2.0：無劇透「近期看點」素材（可直接整理成 3–5 行貼在待選下方，防漏劇情兼輔助決定細演或快轉）
+    def _clean_tag(txt):
+        m_t = re.search(r"【([^】]+)】", txt)
+        s = m_t.group(1) if m_t else txt.split("：", 1)[0].split("｜", 1)[0]
+        s = re.sub(r"[（(][^）)]*(?:L\d+|C\d+|種\d+|#\d+|原\s*C\d+)[^）)]*[）)]", "", s)
+        s = re.sub(r"\s*[｜|].*$", "", s).strip()
+        return gm.clip(s, 40)
+    prev_items = []
+    for c in sorted(near, key=lambda x: x["span"][0])[:6]:
+        tag = _clean_tag(c["text"])
+        if not tag or tag in ("留白", "配角換寫法"):
+            continue
+        w = "（%s）" % gm.wd(c["span"][0]) if re.match(r"^(\d{4}/)?\d{1,2}/\d{1,2}$", c["when"]) else ""
+        prev_items.append("· %s%s：%s（%s）" % (c["when"], w, tag, "硬" if c["kind"] == "硬" else "軟"))
+    if longrun:
+        ltgs = [_clean_tag(c["text"]) for c in longrun if _clean_tag(c["text"]) not in ("留白", "配角換寫法")]
+        if ltgs:
+            prev_items.append("· 進行中：" + "｜".join(ltgs[:4]))
+    if prev_items:
+        sec("近期看點素材（2.0｜去編號去劇透，交稿時挑 3–5 行附在待選下，過渡期可提供快轉出口）")
+        print("\n".join(prev_items))
 
 
     if a.refs:
@@ -779,134 +851,128 @@ def _run_brief(a, summary_lines):
                     seen.add("s" + r)
                     print("種" + gm.clip(sd[r][1], 600))
 
-    # ---------- 節奏 ----------
+    # ---------- 節奏（僅 v1 輸出；2.0 精簡模式略過官僚輪替與抽籤，保留靈感庫按需查） ----------
     lines, rs = gm.rounds(pending=True)
-    # L1121：長線鋪陳（14_threads）＋話題池多久沒用——沒日期的線不在排程裡，不提醒就會漏
-    import threads as _thr
-    _od = _thr.overdue(lines, rs, today=today)
-    _tu, _tg = _thr.topic_gap(gm.read("07_pools.md"), pdelta, last)
-    if _od or _tg is None or _tg >= _thr.TOPIC_GAP:
-        sec("長線該鋪了（14_threads｜到期的讓它在背景出現一下，不必整場；話題池場景對到就用）")
-        if _tg is None or _tg >= _thr.TOPIC_GAP:
-            print("- 話題池（07_pools 二～七）：%s → 這回合場景對得上就用一條，delta 寫 topic:" % ("從沒用過" if _tu is None else "上次 #%d，隔 %d 回" % (_tu, _tg)))
-        for name, every, h, gap, nxt in _od:
-            print("- %s（每 %d 回）：%s｜%s" % (name, every, "還沒出現過" if h is None else "上次 #%d，隔 %d 回" % (h, gap), nxt))
-        summary_lines.append("長線該鋪：%s" % "、".join(([] if (_tg is not None and _tg < _thr.TOPIC_GAP) else ["話題池"]) + [x[0] for x in _od][:6]))
-    sec("節奏提醒（最後回合 #%d）" % last)
-    lastval = dict(re.findall(r"^@上次 (.+?): (.*)$", state, re.M))
-    # 未存回合的 count／accident／ida 蓋上去（存檔時 save.py 會寫進 04）
-    for n in sorted(pdelta):
-        for line in pdelta[n].split("\n"):
-            m = re.match(r"^(count|accident|ida):\s*(.*)$", line)
-            if not m or not m.group(2).strip():
-                continue
-            if m.group(1) == "count":
-                for c in gm.split_top(m.group(2)):
-                    if c.strip():
-                        k2, _, note = c.strip().partition("=")
-                        lastval[k2.strip()] = ("#%d %s（未存）" % (n, note.strip())).strip()
-            elif not (m.group(1) == "ida" and m.group(2).strip().startswith("無")):  # ★agy r2：ida: 無 不蓋上次真的出手
-                lastval["意外" if m.group(1) == "accident" else "Ida出手"] = "#%d %s（未存）" % (n, gm.clip(m.group(2), 40))
-    # ★agy L1187 審：到期〔時效〕過了就沒了，不等「時事」間隔到了才印；寫「回收 C」的一定要用
-    due_hot = [pn for pn in (news_due(sec10, today, n=0) if today else [])]
-    if due_hot:
-        print("時事日期到了（過了就沒了；這幾天找空檔帶一句，寫「回收 C」的一定要用）：")
-        for pn in due_hot:
-            print("  · " + gm.clip(pn, 140 if "回收 C" in pn else 95))
-    for key, val in lastval.items():
-        m = re.search(r"#(\d+)", val)
-        gap = last - int(m.group(1)) if m else None
-        flag = ""
-        if key in DUE and gap is not None and gap + 1 >= DUE[key]:
-            flag = "  ← ★這回合該有了（門檻 %d 回合）" % DUE[key]
-        print("%s：%s（隔 %s 回合）%s" % (key, val, gap, flag))
-        if key == "時事" and gap is not None and gap + 1 >= DUE.get("時事", 4):
-            # L637：時事快到期時自動從 07_pools 抽 2 條未勾選時事＋1 條社交版八卦參考（極簡不撐爆簡報）
-            # ★去寫死：學期中涵蓋整個當前學年（YEAR_START/9 ～ YEAR_START+1/6）的所有小節＋長線，不限於 9 月小節
-            news_cands, term_news, in_term_sec = [], [], False
-            sy_lo, sy_hi = (gm.YEAR_START, 9), (gm.YEAR_START + 1, 6)
-            for l in sec10.split("\n"):
-                if l.startswith("### "):
-                    rg = news_sec_range(l)
-                    in_term_sec = bool(rg) and not ((rg[2], rg[3]) < sy_lo or (rg[0], rg[1]) > sy_hi)
-                elif re.match(r"^\d+\.\s*〔", l.strip()) and "☑" not in l:
-                    news_cands.append(l.strip())
-                    if in_term_sec or "長線" in l:
-                        term_news.append(l.strip())
-            if cur_mode == "學期":
-                news_cands = term_news or news_cands
-            ys = gm.YEAR_START
-            grade = "一二三四五六七"[min(max(gm.CUR_YEAR, 1), 7) - 1] + "年級"
-            soc_keys = tuple("%d/%d" % (ys, mo) for mo in (9, 10, 11, 12)) + ("%d/" % (ys + 1), grade)
-            soc_sec = section_of(pools_t, "十之四、純血名門・社交版")
-            soc_cands = [l.strip() for l in soc_sec.split("\n")
-                         if l.startswith("|") and any(k in l for k in soc_keys) and "☑" not in l]
-            # ★L1187：日期到了的〔時效〕／〔一季〕優先（取代 10_calendar 的時事排班表 C952）；不夠兩條再隨機補
-            picks_n = [pn for pn in (news_due(sec10, today) if today else []) if not pn.startswith("【日期到了】")]
-            rest = [l for l in news_cands if not any(l in p for p in picks_n)]
-            if len(picks_n) < 2 and rest:
-                picks_n += random.sample(rest, min(2 - len(picks_n), len(rest)))
-            picks_s = random.sample(soc_cands, min(1, len(soc_cands))) if soc_cands else []
-            if picks_n or picks_s:
-                print("  【隨機時事／社交參考（不硬塞，亦可現場自由發想）】")
-                for pn in picks_n:
-                    print("    · " + gm.clip(pn, 95))
-                for ps in picks_s:
-                    print("    · 社交：" + gm.clip(ps, 95))
-    recent = rs[-25:]
-    seen = {}
-    for n, head, i, j in recent:
-        text = "\n".join(lines[i + 1:j])
-        cut = text.find("▶待選")
-        prose = text[:cut] if cut > 0 else text
-        for w in WATCH:
-            if re.search(w, prose):
-                seen[w] = n
-    gone = sorted(((last - seen.get(w, last - 25), w) for w in WATCH), reverse=True)
-    print("最久沒出場（最近 25 回合正文）：" + "、".join("%s %s" % (w.split("|")[0], ("#%d" % seen[w]) if w in seen else "25+ 回合沒有") for g, w in gone[:12]))
-    for k, v in re.findall(r"^@暫停 (.+?): (.*)$", state, re.M):
-        print("暫停的梗：%s → %s" % (k, v))
+    if a.v1:
+        # L1121：長線鋪陳（14_threads）＋話題池多久沒用——沒日期的線不在排程裡，不提醒就會漏
+        import threads as _thr
+        _od = _thr.overdue(lines, rs, today=today)
+        _tu, _tg = _thr.topic_gap(gm.read("07_pools.md"), pdelta, last)
+        if _od or _tg is None or _tg >= _thr.TOPIC_GAP:
+            sec("長線該鋪了（14_threads｜到期的讓它在背景出現一下，不必整場；話題池場景對到就用）")
+            if _tg is None or _tg >= _thr.TOPIC_GAP:
+                print("- 話題池（07_pools 二～七）：%s → 這回合場景對得上就用一條，delta 寫 topic:" % ("從沒用過" if _tu is None else "上次 #%d，隔 %d 回" % (_tu, _tg)))
+            for name, every, h, gap, nxt in _od:
+                print("- %s（每 %d 回）：%s｜%s" % (name, every, "還沒出現過" if h is None else "上次 #%d，隔 %d 回" % (h, gap), nxt))
+            summary_lines.append("長線該鋪：%s" % "、".join(([] if (_tg is not None and _tg < _thr.TOPIC_GAP) else ["話題池"]) + [x[0] for x in _od][:6]))
+        sec("節奏提醒（最後回合 #%d）" % last)
+        lastval = dict(re.findall(r"^@上次 (.+?): (.*)$", state, re.M))
+        for n in sorted(pdelta):
+            for line in pdelta[n].split("\n"):
+                m = re.match(r"^(count|accident|ida):\s*(.*)$", line)
+                if not m or not m.group(2).strip():
+                    continue
+                if m.group(1) == "count":
+                    for c in gm.split_top(m.group(2)):
+                        if c.strip():
+                            k2, _, note = c.strip().partition("=")
+                            lastval[k2.strip()] = ("#%d %s（未存）" % (n, note.strip())).strip()
+                elif not (m.group(1) == "ida" and m.group(2).strip().startswith("無")):
+                    lastval["意外" if m.group(1) == "accident" else "Ida出手"] = "#%d %s（未存）" % (n, gm.clip(m.group(2), 40))
+        due_hot = [pn for pn in (news_due(sec10, today, n=0) if today else [])]
+        if due_hot:
+            print("時事日期到了（過了就沒了；這幾天找空檔帶一句，寫「回收 C」的一定要用）：")
+            for pn in due_hot:
+                print("  · " + gm.clip(pn, 140 if "回收 C" in pn else 95))
+        for key, val in lastval.items():
+            m = re.search(r"#(\d+)", val)
+            gap = last - int(m.group(1)) if m else None
+            flag = ""
+            if key in DUE and gap is not None and gap + 1 >= DUE[key]:
+                flag = "  ← ★這回合該有了（門檻 %d 回合）" % DUE[key]
+            print("%s：%s（隔 %s 回合）%s" % (key, val, gap, flag))
+            if key == "時事" and gap is not None and gap + 1 >= DUE.get("時事", 4):
+                news_cands, term_news, in_term_sec = [], [], False
+                sy_lo, sy_hi = (gm.YEAR_START, 9), (gm.YEAR_START + 1, 6)
+                for l in sec10.split("\n"):
+                    if l.startswith("### "):
+                        rg = news_sec_range(l)
+                        in_term_sec = bool(rg) and not ((rg[2], rg[3]) < sy_lo or (rg[0], rg[1]) > sy_hi)
+                    elif re.match(r"^\d+\.\s*〔", l.strip()) and "☑" not in l:
+                        news_cands.append(l.strip())
+                        if in_term_sec or "長線" in l:
+                            term_news.append(l.strip())
+                if cur_mode == "學期":
+                    news_cands = term_news or news_cands
+                ys = gm.YEAR_START
+                grade = "一二三四五六七"[min(max(gm.CUR_YEAR, 1), 7) - 1] + "年級"
+                soc_keys = tuple("%d/%d" % (ys, mo) for mo in (9, 10, 11, 12)) + ("%d/" % (ys + 1), grade)
+                soc_sec = section_of(pools_t, "十之四、純血名門・社交版")
+                soc_cands = [l.strip() for l in soc_sec.split("\n")
+                             if l.startswith("|") and any(k in l for k in soc_keys) and "☑" not in l]
+                picks_n = [pn for pn in (news_due(sec10, today) if today else []) if not pn.startswith("【日期到了】")]
+                rest = [l for l in news_cands if not any(l in p for p in picks_n)]
+                if len(picks_n) < 2 and rest:
+                    picks_n += random.sample(rest, min(2 - len(picks_n), len(rest)))
+                picks_s = random.sample(soc_cands, min(1, len(soc_cands))) if soc_cands else []
+                if picks_n or picks_s:
+                    print("  【隨機時事／社交參考（不硬塞，亦可現場自由發想）】")
+                    for pn in picks_n:
+                        print("    · " + gm.clip(pn, 95))
+                    for ps in picks_s:
+                        print("    · 社交：" + gm.clip(ps, 95))
+        recent = rs[-25:]
+        seen = {}
+        for n, head, i, j in recent:
+            text = "\n".join(lines[i + 1:j])
+            cut = text.find("▶待選")
+            prose = text[:cut] if cut > 0 else text
+            for w in WATCH:
+                if re.search(w, prose):
+                    seen[w] = n
+        gone = sorted(((last - seen.get(w, last - 25), w) for w in WATCH), reverse=True)
+        print("最久沒出場（最近 25 回合正文）：" + "、".join("%s %s" % (w.split("|")[0], ("#%d" % seen[w]) if w in seen else "25+ 回合沒有") for g, w in gone[:12]))
+        for k, v in re.findall(r"^@暫停 (.+?): (.*)$", state, re.M):
+            print("暫停的梗：%s → %s" % (k, v))
 
-    sec("前三回合的骨架（開場、視角、收尾、地點至少兩項不同）")
-    for n, head, i, j in rs[-3:]:
-        print(gm.clip(head, 160))
-    # L1027（00_rules 最優先② 7）：在場的人最近兩次出場用過哪類（含「已查」反應：行）＋近 20 回合偏食＋詞表沒收的反覆短句
-    try:
-        import reaction_lint
-        _txt = [(n, "\n".join(lines[i + 1:j])) for n, head, i, j in rs[-25:]]  # 整回合：正文由 prep 切，「已查」要讀回來
-        sec("反應標記（同一人這回換別類，L1027）")
-        _cast = [x.strip() for x in a.cast.split(",") if x.strip()] or ["Idalie"]  # 原名交給 reaction_lint.canon（雙胞胎不合體）
-        _rc = reaction_lint.recent_by_cast(_txt, _cast)
-        print("最近兩次出場：" + ("｜".join(_rc) if _rc else "（無標記）"))
-        _hot, _new = reaction_lint.health_report(_txt[-20:])
-        if _hot:
-            print("近 20 回合偏食（這人這類用太多，這回避開）：" + "｜".join(_hot))
-        if _new:
-            print("近 20 回合反覆出現、詞表沒收的短句（是套版就加進 reaction_lint.MARKERS）：" + "、".join(_new))
-    except Exception as e:
-        print("[反應標記] 讀取失敗：%s" % e)
-    # ★2026/12/02（玩家定）面向輪替：在場的人哪些面向能用、冷卻中、建議先用哪條（13_facets；save.py 守門 facet:／shape:）
-    if a.cast.strip():
+        sec("前三回合的骨架（開場、視角、收尾、地點至少兩項不同）")
+        for n, head, i, j in rs[-3:]:
+            print(gm.clip(head, 160))
         try:
-            import facets
-            sec("面向輪替（13_facets｜挑「可用」的；delta 寫 facet:、shape:）")
-            _fn = gm.last_saved() + 1 + len(gm.pending_rounds())
-            _fl = facets.brief_lines([x.strip() for x in a.cast.split(",") if x.strip()], _fn, gm.game_date())
-            _side = {gm.canon_name(x.strip()) for x in a.side.split(",") if x.strip()}
-            if _side:  # 路過的人只留：名字、可用、冷卻（各截 140）
-                _keep, _cur_side = [], False
-                for _l in _fl:
-                    if _l.startswith("■"):
-                        _cur_side = gm.canon_name(_l[1:].strip().split("（")[0].strip()) in _side
-                        _keep.append(_l)
-                    elif not _cur_side:
-                        _keep.append(_l)
-                    elif _l.strip().startswith(("可用", "冷卻")):
-                        _keep.append(gm.clip(_l, 140))
-                _fl = _keep
-            print("\n".join(_fl))
+            import reaction_lint
+            _txt = [(n, "\n".join(lines[i + 1:j])) for n, head, i, j in rs[-25:]]
+            sec("反應標記（同一人這回換別類，L1027）")
+            _cast = [x.strip() for x in a.cast.split(",") if x.strip()] or ["Idalie"]
+            _rc = reaction_lint.recent_by_cast(_txt, _cast)
+            print("最近兩次出場：" + ("｜".join(_rc) if _rc else "（無標記）"))
+            _hot, _new = reaction_lint.health_report(_txt[-20:])
+            if _hot:
+                print("近 20 回合偏食（這人這類用太多，這回避開）：" + "｜".join(_hot))
+            if _new:
+                print("近 20 回合反覆出現、詞表沒收的短句（是套版就加進 reaction_lint.MARKERS）：" + "、".join(_new))
         except Exception as e:
-            print("[面向輪替] 讀取失敗：%s" % e)
+            print("[反應標記] 讀取失敗：%s" % e)
+        if a.cast.strip():
+            try:
+                import facets
+                sec("面向輪替（13_facets｜挑「可用」的；delta 寫 facet:、shape:）")
+                _fn = gm.last_saved() + 1 + len(gm.pending_rounds())
+                _fl = facets.brief_lines([x.strip() for x in a.cast.split(",") if x.strip()], _fn, gm.game_date())
+                _side = {gm.canon_name(x.strip()) for x in a.side.split(",") if x.strip()}
+                if _side:
+                    _keep, _cur_side = [], False
+                    for _l in _fl:
+                        if _l.startswith("■"):
+                            _cur_side = gm.canon_name(_l[1:].strip().split("（")[0].strip()) in _side
+                            _keep.append(_l)
+                        elif not _cur_side:
+                            _keep.append(_l)
+                        elif _l.strip().startswith(("可用", "冷卻")):
+                            _keep.append(gm.clip(_l, 140))
+                    _fl = _keep
+                print("\n".join(_fl))
+            except Exception as e:
+                print("[面向輪替] 讀取失敗：%s" % e)
 
     cast = list(dict.fromkeys(gm.canon_name(x) for x in a.cast.split(",") if x.strip()))
     side_set = {gm.canon_name(x.strip()) for x in a.side.split(",") if x.strip()}
@@ -983,8 +1049,8 @@ def _run_brief(a, summary_lines):
                 elif a.lean:
                     line = re.sub(r"｜（更早：.*$", "", line)
                 print(line)  # 11_now〈二〉整行（原截 200＝38 列被切；人物卡寫「這一場怎麼反應看這裡」）
-        sec("在場的人：最近知情（最近 4 回合提到他們的片段）")
-        kn_lines = [l for l in section_of(now, "三、最近知情").split("\n") if l.startswith("- **#")][:4]
+        sec("在場的人：最近知情（最近 %d 回合）" % (2 if not a.v1 else 4))
+        kn_lines = [l for l in section_of(now, "三、最近知情").split("\n") if l.startswith("- **#")][:(2 if not a.v1 else 4)]
         for line in kn_lines:
             tag = line.split("：", 1)[0]
             frs = [f for f in line.split("｜") if any(c in f or (c == "Idalie" and "Ida" in f) for c in cast) or "Ellery" in f]
@@ -1022,11 +1088,11 @@ def _run_brief(a, summary_lines):
             if not no_blind_left and "全校" not in c_know and any(k in line for k in other_keys):
                 cast_rows.append(line)
         def _know_row(row):
-            # 2026/11/30：原本整列截 180 字＝從尾巴切，切掉的正好是「誰不知道」（15/69 列整欄看不到）。
-            # 改成：事實、誰知道可以縮，「誰不知道」整欄照印。
             cs = row.split("|")
             if len(cs) < 4:
                 return row
+            if not a.v1:
+                return "| %s | 知：%s | ★不知：%s |" % (gm.clip(cs[1].strip(), 55), gm.clip(cs[2].strip(), 40), cs[3].strip())
             return "| %s | 知道：%s | ★不知道：%s |" % (gm.clip(cs[1].strip(), 90), gm.clip(cs[2].strip(), 70), cs[3].strip())
 
         def _know_block(rows, cap):
@@ -1038,11 +1104,11 @@ def _run_brief(a, summary_lines):
 
         if pov_blind:
             print("【POV 護欄｜%s 不知道（玩家看過也不能露口風）】" % pov_name)
-            _know_block(pov_blind, 8)
+            _know_block(pov_blind, 6 if not a.v1 else 8)
         if other_blind:
             print("【同場其他人不知道（別讓他們脫口講出或假裝知道）】")
-            _know_block(other_blind, 8)
-        if cast_rows:
+            _know_block(other_blind, 5 if not a.v1 else 8)
+        if cast_rows and a.v1:
             _know_block(cast_rows, 2)
         sec("在場的人：人物卡與稱呼（02_registry｜自動換算 %d–%d 學年年級）" % (gm.YEAR_START, gm.YEAR_START + 1))
         def _grade_hint(line):
@@ -1084,7 +1150,7 @@ def _run_brief(a, summary_lines):
             label = hm.group(1).strip()
             if label in NON_PERSON or label in ("人", "叫 →", "欄"):
                 continue
-            shown = line if line in core_rows else gm.clip(line, 300)
+            shown = (gm.clip(line, 240) if (not a.v1 and not a.lore) else line) if line in core_rows else gm.clip(line, 220 if not a.v1 else 300)
             if label == "大人":
                 if want_adult_row:
                     print(shown)
@@ -1168,46 +1234,46 @@ def _run_brief(a, summary_lines):
             print("\n【出身與場域常識提醒（01_world 七之二｜L619）】")
             for bh in bg_hints:
                 print(bh)
-        if c_all & {"Idalie", "Ida"}:
+        if a.v1 and (c_all & {"Idalie", "Ida"}):
             print("\n【Idalie 交往半年後本性與冷靜實利暗面守門（02 二｜L643｜忌寫成永遠討喜的完美女友，亦忌說教／嘴賤小氣／灑狗血）】")
             print("- 核心：她可以當不灑狗血的壞人——為達目的可不動聲色放棄原則或籌碼（拿軟肋交易、先斬後奏調度身邊人、對摯友面不改色撒完美謊），且不覺得自己錯。日常低調滲出 0–1 條：極淡冷抽離與雙標、平靜潑冷水評分、只露手段結果不炫耀、很少道歉（只為小事、一學期一兩次、講得很短不解釋；大事用做的代替，L1414、L1416）；不急著同回合發糖圓場。")
-        # 2026/11/16：最近兩次出場做了什麼（避免同一個人每次都做同一件事）
-        sec("在場的人：最近出場（同樣的動作／說法／互動類型別再用）")
-        lines_l, rs_l = gm.rounds(pending=True)
-        for c in minor:
-            keys = list(dict.fromkeys(gm.REGISTRY_KEYS.get(c, [c]) + [k for k in re.split(r"[、／]", c) if k]))
+        if a.v1:
+            sec("在場的人：最近出場（同樣的動作／說法／互動類型別再用）")
+            lines_l, rs_l = gm.rounds(pending=True)
+            for c in minor:
+                keys = list(dict.fromkeys(gm.REGISTRY_KEYS.get(c, [c]) + [k for k in re.split(r"[、／]", c) if k]))
+                hits = []
+                for n, head, i, j in reversed(rs_l):
+                    body = lines_l[i + 1:j]
+                    cut = next((x for x, l in enumerate(body) if l.startswith("▶待選")), len(body))
+                    found = [l.strip() for l in body[:cut] if any(k in l for k in keys) and l.strip()]
+                    if found:
+                        hits.append("#%d：%s" % (n, gm.clip(found[0], 55)))
+                    if len(hits) >= 2:
+                        break
+                print("- %s｜%s" % (c, "｜".join(hits) if hits else "（最近沒出場）"))
+            sec("玩家回饋裡提到他們的話（cold/feedback_log，最新在前，最多 3 句）")
+            fb = gm.read("cold/feedback_log.md").split("\n")
             hits = []
-            for n, head, i, j in reversed(rs_l):
-                body = lines_l[i + 1:j]
-                cut = next((x for x, l in enumerate(body) if l.startswith("▶待選")), len(body))
-                found = [l.strip() for l in body[:cut] if any(k in l for k in keys) and l.strip()]
-                if found:
-                    hits.append("#%d：%s" % (n, gm.clip(found[0], 55)))
-                if len(hits) >= 2:
-                    break
-            print("- %s｜%s" % (c, "｜".join(hits) if hits else "（最近沒出場）"))
-        sec("玩家回饋裡提到他們的話（cold/feedback_log，最新在前，最多 3 句）")
-        fb = gm.read("cold/feedback_log.md").split("\n")
-        hits = []
-        for line in reversed(fb):
-            if not line.startswith("- "):
-                continue
-            tag = line[2:].split("：", 1)[0]
-            for f in line.split("｜"):
-                if any(c in f or (c == "Idalie" and "Ida" in f) for c in cast if c != "Ellery"):
-                    hits.append("%s｜%s" % (gm.clip(tag, 20), f.split("：", 1)[-1] if f.startswith("- ") else f))  # 玩家回饋整句印（原截 100）
-        for h in hits[:3]:
-            print("- " + h)
-        topics = suggest_topics(pools_t, pdelta, cur_mode, cast, pov_name)
-        if topics:
-            sec("順手話題參考（07_pools 未演｜氣氛合就融進聊天，不合略過、絕不硬塞；演了在 delta 寫 topic: 唯一關鍵字）")
-            for label, mode_tag, done_cnt, tot_cnt, picks in topics:
-                print("【%s｜%s已演 %d/%d 條】" % (label, mode_tag, done_cnt, tot_cnt))
-                if picks:
-                    for p in picks:
-                        print("  - " + gm.clip(p, 200))
-                else:
-                    print("  （本池未演條目已全部消化，可補新素材）")
+            for line in reversed(fb):
+                if not line.startswith("- "):
+                    continue
+                tag = line[2:].split("：", 1)[0]
+                for f in line.split("｜"):
+                    if any(c in f or (c == "Idalie" and "Ida" in f) for c in cast if c != "Ellery"):
+                        hits.append("%s｜%s" % (gm.clip(tag, 20), f.split("：", 1)[-1] if f.startswith("- ") else f))
+            for h in hits[:3]:
+                print("- " + h)
+            topics = suggest_topics(pools_t, pdelta, cur_mode, cast, pov_name)
+            if topics:
+                sec("順手話題參考（07_pools 未演｜氣氛合就融進聊天，不合略過、絕不硬塞；演了在 delta 寫 topic: 唯一關鍵字）")
+                for label, mode_tag, done_cnt, tot_cnt, picks in topics:
+                    print("【%s｜%s已演 %d/%d 條】" % (label, mode_tag, done_cnt, tot_cnt))
+                    if picks:
+                        for p in picks:
+                            print("  - " + gm.clip(p, 200))
+                    else:
+                        print("  （本池未演條目已全部消化，可補新素材）")
 
     if a.last:
         n, head, i, j = rs[-1]
@@ -1216,10 +1282,11 @@ def _run_brief(a, summary_lines):
     if a.sample != "none" and (a.sample != "auto" or cast):
         print_voice_sample(a.sample, cast, a.pov, cur_mode, has_mail=bool(mails))
     print("\n（查證：python -X utf8 -I doc/q.py 關鍵字 ／ L428 ／ 種433 ／ C045 ／ #498｜Idalie 側簡報加 --pov Idalie）")
-    if a.rules:  # ★2026/12/07 Claude×agy：hook 已注入、重開整檔讀 00_rules／style，每回不再重抄 2.3 KB
+    if a.rules:
         print_core_rules()
-    import secrets
-    print("\n[BRIEF_END: %s]（讀到這行才算整檔讀完；已查必抄此碼）" % secrets.token_hex(2).upper())
+    if a.v1:
+        import secrets
+        print("\n[BRIEF_END: %s]（讀到這行才算整檔讀完；已查必抄此碼）" % secrets.token_hex(2).upper())
 
 
 SAMPLES = {
@@ -1279,32 +1346,18 @@ def print_voice_sample(kind, cast, pov, cur_mode, has_mail=False):
 
 
 def core_rules_text():
-    """2026/11/17 玩家：壓縮／換電腦後漏讀規則 → 每回合 brief 都把最常犯的判斷型規則印出來（不靠自己記得去讀）。
-    來源是 style.md 原文，改規則只改 style.md。rules_inject.py（SessionStart hook）也用這個。"""
+    """2.0 精簡核心規則摘錄（給 rules_inject.py hook 用，單一來源：style.md 與 00_rules.md）。"""
     st = gm.read("style.md")
+    rules = gm.read("00_rules.md")
     parts = []
-    for head in ("一、最優先", "二、文風基準", "三、對白"):
+    for head in ("一、核心文風", "二、對白火花與真實衝突"):
         body = section_of(st, head).strip()
         if body:
             parts.append("## " + head + "\n" + body)
-    # 2026/11/17 玩家：「劇情架構、人物不要死板」也要每次都在 → 加 00_rules〈最優先②〉＋style〈四〉立體、不當鸚鵡、兩人不制式
-    rules = gm.read("00_rules.md")
-    body = section_of(rules, "最優先②").strip()
-    if body:
-        parts.append("## 00_rules〈最優先②〉不死板、會有意外\n" + body)
-    keep = []
-    # 2026/11/17 玩家：「人物不能都一直願意或有時間服務我們」→ 加 場景要換／找人可能撲空、不要什麼都太順
-    for pat in (r"立體", r"NPC 不是話題鸚鵡", r"場景要換、找人可能撲空", r"不要什麼都太順",
-                r"\*\*Ellery × Idalie\*\*", r"記性強弱看四件事", r"巫師場域常識守門", r"動物偏好"):
-        m = re.search(r"^- .*%s.*$" % pat, st, re.M)
-        if m:
-            keep.append(m.group(0))
-    for pat in (r"大場面與魔法細節", r"雙視角"):
-        m = re.search(r"^- .*%s.*$" % pat, st, re.M)
-        if m:
-            keep.append(m.group(0))
-    if keep:
-        parts.append("## style〈四、五〉角色、場域常識與雙視角\n" + "\n".join(keep))
+    for head in ("一、戲劇核心與雙檔節奏", "二、不可妥協的硬紅線"):
+        body = section_of(rules, head).strip()
+        if body:
+            parts.append("## " + head + "\n" + body)
     return "\n\n".join(parts)
 
 

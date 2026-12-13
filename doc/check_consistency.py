@@ -287,7 +287,7 @@ def check_pending():
     todo = [n for n in ns if n > LAST_TURN]
     if todo and todo != list(range(LAST_TURN + 1, LAST_TURN + 1 + len(todo))):
         err(f"_pending 未存回合不連續：{todo}（應該從 #{LAST_TURN + 1} 接起）")
-    if len(todo) >= 2:
+    if len(todo) >= 4:
         warn(f"_pending 已累積 {len(todo)} 回合未存（#{todo[0]}–#{todo[-1]}）→ 玩家說「繼續」就先存檔")
 
 
@@ -603,7 +603,7 @@ def shelter_diff_issues(shelters, added):
     """L1225：本次 git diff 新增的行（added＝[(檔, 行)]）裡，收容處的年份與關鍵字在 100 字內共現＝WARN（寫在收容處以外）。
     排除：收容處本身、log／總結、1998–99 設計檔、02_registry、_pending、帳本。無狀態，不存基準。"""
     out, seen = [], set()
-    skip = re.compile(r"^(05_log|06_archive|08_recap|09_ledger|_pending/|_ids|cold/03_y6_postwar|02_registry|cold/09_ledger_done|cold/calendar_done)")
+    skip = re.compile(r"^(05_log|06_archive|08_recap|09_ledger|_pending/|_ids|cold/03_y6_postwar|cold/00_rules_v1|cold/style_v1|02_registry|cold/09_ledger_done|cold/calendar_done)")
     for sh in shelters:
         if not sh["keys"] or not sh["y0"]:
             continue

@@ -64,17 +64,16 @@ def build_message(src):
     if pend:
         ptxt += (f'★未存回合：#{pend[0]}' + (f'–#{pend[-1]}' if len(pend) > 1 else '') +
                  f'（doc/_pending，04 還停在 #{last}）。劇情、種子、知情以 _pending 的全文和 delta 為準，不以前情摘要為準；'
-                 + ('已累積 2 回合以上：玩家說「繼續」或選選項 → 先存檔（00_rules〈存檔〉）。' if len(pend) >= 2 else '') + '\n')
-    return f'''【霍格華茲 GM｜規則注入（Hook: {src}）】
+                 + ('已累積 4 回合以上：玩家說「繼續」或選選項 → 先存檔（00_rules〈存檔程序〉）。' if len(pend) >= 4 else '') + '\n')
+    return f'''【霍格華茲 GM｜引擎 2.0 規則注入（Hook: {src}）】
 這是 hook 自動注入的，不是玩家訊息。對話剛{'被壓縮' if src == 'compact' else '開始或接續'}，前情摘要不是規則。
 寫下一回合之前，先照 00_rules〈重開程序〉：
-1. 用 Read 整檔讀 doc/00_rules.md、doc/style.md（兩檔都要讀完，不能只讀摘錄）。
-2. 跑 python3 -X utf8 -I doc/brief.py --last 與 check_consistency.py；動筆前跑 brief.py --lean --cast 核心 --side 路過的人（超過 7.5 KB 會自動寫入 doc/_pending/brief.md 防終端截斷，必用 Read 讀完（超過 45 KB 時 brief 會印分段 offset／limit，每段都要讀）；Idalie 側加 --pov Idalie）。
-3. 草稿寫完跑 post.py N（check_draft 要處理清單＋delta 骨架／試存；一回合目標 ≤12 次工具呼叫，查證用迴圈一次查完），逐條核對 [事實斷言]、[世界觀]、[回想清單]、[歷史反查 fact_probe] 與 [判斷型]。
-4. 交稿的「已查」第一行寫：規則已注入（hook）＋已整檔讀 00_rules、style。
+1. 整檔讀 doc/00_rules.md 與 doc/style.md（合計 ~11KB）。
+2. 跑 brief.py --last 與 check_consistency.py；動筆前跑 brief.py --cast 核心 [--side 路過] [--pov Idalie]（預設 2.0 精簡模式直接輸出）。
+3. 草稿寫 doc/_pending/N.md＋極簡 N.delta.md（不寫官僚已查），跑 post.py N 過四條硬紅線守門＋試存。
+4. 對話交稿只貼路徑＋待選＋【近期看點（無劇透）】；把算力放在戲劇張力、對白火花與真實情緒。
 {ptxt}
-以下是 style.md 判斷型規則摘錄：
-
+核心紅線：
 {core}'''
 
 

@@ -35,7 +35,7 @@ def prose_only(text):
 CN_WORDS = ['挺', '瞧', '咱們', '玩意兒', '撂', '蔫', '嘟囔', '巴巴地', '慢悠悠', '方才', '敢情',
             '滲人', '利索', '噌地', '嗤笑', '引見', '禮數周到', '疏淡', '醞釀', '促狹', '判若兩人',
             '沒有回頭', '簡直', '外頭', '裡頭', '這兒', '那兒', '待會兒', '勁兒', '胳膊', '老爺',
-            '老夫人', '身子骨', '晦氣', '痛快', '得很', '倒還好', '倒是', '老糊塗', '哎呀', '麻袋',
+            '老夫人', '身子骨', '晦氣', '痛快', '倒還好', '倒是', '老糊塗', '哎呀', '麻袋',
             '苦巴巴', '硬朗', '嘮叨', '琢磨', '折騰', '摳門', '壓根', '估摸', '磨嘰', '消停', '得瑟',
             '夠嗆', '一五一十', '下午好', '早上好', '晚上好', '裡間', '丫頭', '咯噔', '上頭', '下頭',
             '吃過午飯', '光顧著', '扯著嗓門', '兄妹',
@@ -220,6 +220,8 @@ def guard(text):
         out.append(f'[Yesterday] C235 起他唱給她聽（或任何人面前）第三句完一定換成〈Michelle〉；不准唱完整首給她聽、不准寫成他學不會（L766、種856） … {ctx(k, body)}')
     for w in CN_WORDS:
         for k in re.finditer(w, body):
+            if w == '下頭' and k.start() > 0 and body[k.start() - 1] == '一':
+                continue  # 排除「點了一下頭／低了一下頭」
             out.append(f'[用語] {w} … {ctx(k, body)}')
     for k in re.finditer(r'吃過(?:早餐|午餐|晚餐|早飯|午飯|晚飯|蛋糕|點心|東西|飯)', body):
         out.append(f'[用語] {k.group(0)}（台灣習慣講「吃完…」） … {ctx(k, body)}')
@@ -886,11 +888,58 @@ def quiet_actions(text, report_sections, tic):
         out[1:1] = ['  ' + l for l in tk]
     return out
 
+def v2_check(draft, text):
+    """引擎 2.0 四條硬紅線守門（只攔真錯、不干預創作）：
+    1. 事實／日期／課表（check_facts，排除標題行與待選區誤判）
+    2. 語感與去油（BANNED、正文「直」字、中國用語／網路俚語、言情油膩腔）
+    3. 設定、世界觀與劇透（guard、world_check、option_spoiler_check）
+    """
+    body = prose_only(text)
+    opt_ln = next((i + 1 for i, l in enumerate(text.splitlines()) if l.strip().startswith(('▶待選', '**▶待選', '待選（'))), 10**9)
+    items = []
+    cf = run('check_facts.py', draft)
+    for l in cf.splitlines():
+        s = l.strip()
+        if not s or s.startswith(('===', '==', 'OK', '---', '無 WARN', '無命中')):
+            continue
+        mln = re.search(r'第\s*(\d+)\s*行', s)
+        if mln and (int(mln.group(1)) == 1 or int(mln.group(1)) >= opt_ln):
+            continue
+        if any(k in s for k in ('WARN', 'ERROR', '錯誤', '不符', '吃書', '矛盾', '找不到')):
+            items.append('[事實/課表] ' + s)
+    for w in BANNED:
+        for m in re.finditer(w, body):
+            s = max(0, m.start() - 12); e = min(len(body), m.end() + 12)
+            items.append(f'[禁用詞:{w}] … {body[s:e].replace(chr(10), " ")}')
+    for m in re.finditer(r'直', body):
+        s = max(0, m.start() - 10); e = min(len(body), m.end() + 10)
+        items.append(f'[禁「直」字] … {body[s:e].replace(chr(10), " ")}')
+    for line in guard(text) + world_check(text) + oil_check(text) + option_spoiler_check(text):
+        items.append(line)
+    return items
+
+
 def main():
     if len(sys.argv) < 2:
-        print(__doc__ or '用法：check_draft.py 草稿.md [輸出檔]'); sys.exit(2)
-    draft = sys.argv[1]
+        print(__doc__ or '用法：check_draft.py 草稿.md [輸出檔] [--v1|--full]'); sys.exit(2)
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    flags = set(a for a in sys.argv[1:] if a.startswith('--'))
+    draft = args[0]
+    out_file = args[1] if len(args) > 1 else None
     text = open(draft, encoding='utf-8').read()
+    sys.stdout.reconfigure(encoding='utf-8')
+    if '--v1' not in flags and '--full' not in flags:
+        hits_v2 = v2_check(draft, text)
+        print('=== check_draft 2.0 硬紅線守門（事實／台灣口語去油／世界觀／去劇透；加 --v1 看舊全檢）===')
+        if hits_v2:
+            for h in hits_v2:
+                print('  ' + h)
+            print(f'共 {len(hits_v2)} 條命中（真錯就改，誤判略過；不需寫官僚「已查」）')
+        else:
+            print('（全部通過，0 命中）')
+        if out_file:
+            open(out_file, 'w', encoding='utf-8').write('\n'.join(hits_v2) + '\n')
+        return
     report = []
 
     report.append('==== check_facts ====')

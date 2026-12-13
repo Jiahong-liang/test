@@ -296,10 +296,11 @@ def load_pending(last):
         if "TODO" in gm.read(dl) or "TODO" in text.split("▶待選", 1)[-1]:
             raise SystemExit("#%d 的 delta 或「已查」還有 TODO（delta_stub.py 骨架沒填完）" % n)
         d = parse_delta(gm.read(dl).replace("\r\n", "\n"), dl)
-        au = " ".join(d.get("audit", []))
-        miss = [t for t in ("種子", "手改") if not re.search(r"(^|\s)%s[：:]" % t, " " + au)]
-        if miss:
-            raise SystemExit("#%d 的 delta 缺 audit：%s（每回合都要交代，沒有就寫「無」）" % (n, "、".join(miss)))
+        if "--strict-v1" in sys.argv:
+            au = " ".join(d.get("audit", []))
+            miss = [t for t in ("種子", "手改") if not re.search(r"(^|\s)%s[：:]" % t, " " + au)]
+            if miss:
+                raise SystemExit("#%d 的 delta 缺 audit：%s（每回合都要交代，沒有就寫「無」）" % (n, "、".join(miss)))
         groups.append(("#%d" % n, n, text, d))
     return groups
 
@@ -390,26 +391,26 @@ def main():
         for subj, kw in SUBJECTS.items():
             if n in hd_of and re.search(kw, title) and subj not in les:
                 raise SystemExit("#%d 標題提到「%s」→ delta 要寫 lesson: %s=這堂講到哪（沒上課就寫 %s=無）" % (n, subj, subj, subj))
-    # ★L1027 甲：反應不套公式＝存檔守門（「反應：」行缺／錯、同場同人同類標記 ≥2 沒寫「反應略過：」→ 不准存）
-    import reaction_lint
-    for tag, n, text, d in groups:
-        bad = reaction_lint.save_gate(text)
-        if bad:
-            raise SystemExit("#%d 反應守門不過（00_rules 最優先② 7）：\n" % n + "\n".join(bad))
     fs = Files()
     msgs = []
-    # ★2026/12/02（玩家定）面向輪替守門：核心的人要寫 facet:、用到冷卻中的面向擋、shape: 收尾不連用、意外換寫法、常出場的人要建池（13_facets）
-    import facets
+    # 引擎 2.0：預設解除 reaction_lint 與 facets 強制鎖死（保留 --strict-v1 切回舊嚴格守門；舊 delta 裡的 facet/shape/conflict 仍相容略過不報錯）
+    if "--strict-v1" in sys.argv:
+        import reaction_lint
+        for tag, n, text, d in groups:
+            bad = reaction_lint.save_gate(text)
+            if bad:
+                raise SystemExit("#%d 反應守門不過（00_rules 最優先② 7）：\n" % n + "\n".join(bad))
+        import facets
 
-    def _now_names(d):
-        out = []
-        for v in d.get("now", []):
-            m = re.match(r"^(.+?)[：:]", v)
-            if m and "想做的" not in m.group(1) and not m.group(1).startswith("（"):
-                out.append(gm.canon_name(m.group(1).strip()))
-        return out
-    facets.save_gate(groups, fs, msgs, reaction_lint.core_cast, _now_names,
-                     lambda n: gm.near_date(hd_of[n][1], hd_of[n][2]) if n in hd_of else None)
+        def _now_names(d):
+            out = []
+            for v in d.get("now", []):
+                m = re.match(r"^(.+?)[：:]", v)
+                if m and "想做的" not in m.group(1) and not m.group(1).startswith("（"):
+                    out.append(gm.canon_name(m.group(1).strip()))
+            return out
+        facets.save_gate(groups, fs, msgs, reaction_lint.core_cast, _now_names,
+                         lambda n: gm.near_date(hd_of[n][1], hd_of[n][2]) if n in hd_of else None)
 
     # ---------- log ----------
     log = fs.get(gm.CUR_LOG)
