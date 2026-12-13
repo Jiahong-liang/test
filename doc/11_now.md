@@ -181,7 +181,7 @@
 ### Idalie 那邊（Ellery 不知道的）
 | 事實 | 誰知道 | 誰不知道 |
 |---|---|---|
-| ★**她為 Tracey 撕掉自己最好的那份作業** | Idalie（玩家）｜Daphne（？） | Tracey、Ellery |
+| ★**她為 Tracey 撕掉自己最好的那份作業** | Idalie（玩家）｜Daphne（那晚醒著，L1433 定） | Tracey、Ellery |
 | ★**隱形斗篷那一下是故意的** | Idalie（玩家） | Ellery 不確定 |
 | ★**Millicent 舅舅關在阿茲卡班**（#679，她七歲那年進去，媽媽不講原因） | Millicent｜Idalie（#679 交換：一人一件） | Pansy、史院、Daphne、Tracey、Ellery、全校 |
 | ★**右手經催狂魔／地窖冷會發緊**（9/1 火車回勾石化陰影；當晚地窖又緊、半夜交誼廳烤火暖回） | Idalie｜Daphne（火車上看到藏袖、只聽她說太冷）｜Millicent（#679 壁爐前看見手指跟得慢，交換祕密不講） | Ellery（C220 前不知道）、Tracey｜★#690 Tracey：摸到手很冰、聽她說「一半是這樣」（坐壁爐前），不知道催狂魔那一半 |
