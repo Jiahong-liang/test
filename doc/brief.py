@@ -754,14 +754,12 @@ def _run_brief(a, summary_lines):
                 print("    ★[玩家主權] 這條好像替 Ellery 寫死反應：「%s」→ 演時給玩家選（L1194）" % frag)
         except Exception:
             pass
-    soon = gm.seed_deadlines_soon(gm.read("12_seeds.md"), today, [c["id"] for c in (near if not a.v1 else near + month_wide + longrun)])
+    soon = gm.seed_deadlines_soon(gm.read("12_seeds.md"), today, [c["id"] for c in near + month_wide + longrun])
     if soon:
         if not a.v1:
-            soon_v2 = [(sid, dl, s) for sid, dl, s in soon if not re.match(r"^\d", dl) or (gm.parse_when(dl) and (gm.parse_when(dl)[0] - today).days <= 5)]
-            if soon_v2:
-                print("— ★種子期限快到（5 天內或綁近期排程）—")
-                for sid, dl, s in soon_v2:
-                    print("- 種%s〔%s〕%s" % (sid, dl, gm.clip(s, 80)))
+            print("— ★種子期限快到（10 天內或綁近期排程；防漏提醒）—")
+            for sid, dl, s in soon[:10]:
+                print("- 種%s〔%s〕%s" % (sid, dl, gm.clip(s, 72)))
         else:
             print("— ★種子期限快到（10 天內，或綁的排程已在近期；演那場時一起帶）—")
             for sid, dl, s in soon:
@@ -851,8 +849,32 @@ def _run_brief(a, summary_lines):
                     seen.add("s" + r)
                     print("種" + gm.clip(sd[r][1], 600))
 
-    # ---------- 節奏（僅 v1 輸出；2.0 精簡模式略過官僚輪替與抽籤，保留靈感庫按需查） ----------
+    # ---------- 防漏雷達（2.1 輕量版，~1 KB，不讓女寢／信件／長線空窗） ----------
     lines, rs = gm.rounds(pending=True)
+    if not a.v1:
+        radar = []
+        recent30 = rs[-30:]
+        def _last_hit(pat):
+            for n_, h_, i_, j_ in reversed(recent30):
+                if re.search(pat, h_ + "\n" + "\n".join(lines[i_+1:j_])):
+                    return n_
+            return None
+        for label, pat, th in (
+            ("史院女寢", r"史萊哲林[^。\n]{0,8}女(?:生)?寢室|史院女寢", 10),
+            ("Solène／家書", r"Solène|真澄[^。\n]{0,12}信|家書", 16),
+            ("Astoria", r"Astoria", 10),
+        ):
+            lh = _last_hit(pat)
+            gap = (last - lh) if lh else 30
+            if gap >= th:
+                radar.append("· %s：已隔 %s 回（上次 %s）" % (label, "30+" if not lh else gap, ("#%d" % lh) if lh else "很久以前"))
+        import threads as _thr
+        _od = _thr.overdue(lines, rs, today=today)
+        if _od:
+            radar.append("· 到期長線（選用背景）：" + "、".join(x[0] for x in _od[:6]))
+        if radar:
+            sec("防漏雷達（2.1｜只列久未演的區塊與到期長線，不硬塞但別遺忘）")
+            print("\n".join(radar))
     if a.v1:
         # L1121：長線鋪陳（14_threads）＋話題池多久沒用——沒日期的線不在排程裡，不提醒就會漏
         import threads as _thr
@@ -1281,6 +1303,13 @@ def _run_brief(a, summary_lines):
         print("\n".join(lines[i:j]).rstrip())
     if a.sample != "none" and (a.sample != "auto" or cast):
         print_voice_sample(a.sample, cast, a.pov, cur_mode, has_mail=bool(mails))
+    elif not a.v1 and cast:
+        st_txt = gm.read("style.md")
+        ms = re.findall(r"### 範文[一二三四].*?(?=\n### 範文|\n---|\Z)", st_txt, re.S)
+        if ms:
+            pick = random.choice(ms).strip().splitlines()
+            sec("語感調音叉（動筆前瞄 10 秒：抓這種乾淨台灣白話，別滑回簡中網文腔）")
+            print("\n".join(pick[:14]))
     print("\n（查證：python -X utf8 -I doc/q.py 關鍵字 ／ L428 ／ 種433 ／ C045 ／ #498｜Idalie 側簡報加 --pov Idalie）")
     if a.rules:
         print_core_rules()

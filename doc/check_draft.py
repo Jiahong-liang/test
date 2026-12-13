@@ -225,6 +225,8 @@ def guard(text):
             out.append(f'[用語] {w} … {ctx(k, body)}')
     for k in re.finditer(r'(?<![走跑做寫看笑哭說講吃拿壓圈掛敲叫吹拉照烤緊慢快大小高遠近])得很(?![多快慢大高長好穩清楚用力重響尖緊開白暖亮香])', body):
         out.append(f'[用語] 得很（大陸口語「X得很」，台灣改「很X／非常X」） … {ctx(k, body)}')
+    for k in re.finditer(r'得可[^。，、\n]{1,3}了|(?:^|[「，、])(?:諾|喏)[，,！]|眼底|慢條斯理|面不改色|大步流星|人聲鼎沸|興高采烈|極其|膝行|臉不紅氣不喘', body):
+        out.append(f'[簡中網文腔] 「{k.group(0)}」（改乾淨台灣白話，去晉江／網文套語） … {ctx(k, body)}')
     for k in re.finditer(r'吃過(?:早餐|午餐|晚餐|早飯|午飯|晚飯|蛋糕|點心|東西|飯)', body):
         out.append(f'[用語] {k.group(0)}（台灣習慣講「吃完…」） … {ctx(k, body)}')
     for w in MODERN_SLANG:
