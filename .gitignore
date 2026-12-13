@@ -30,15 +30,4 @@ doc/*
 __pycache__/
 
 # 2026/12/01：Ida 產圖工具與定稿參考圖（.venv 不進；草稿圖只留本機）
-!/visual/
-visual/.venv/
-visual/ida/*
-# 2026/12/02：換母圖 v8b，舊 jpg 整組作廢；定稿改追蹤 v9 PNG（_raw/ 候選與草稿只留本機）
-!visual/ida/master.png
-!visual/ida/v9_*.png
-!visual/ida/v9_總表_*.jpg
-# 2026/12/03：v12 重來——新母圖、產圖清單、定稿資料夾（_raw/ 照舊只留本機）
-!visual/ida/master_v12.png
-!visual/ida/產圖清單.md
-!visual/ida/外拍清單.md
-!visual/ida/v12/
+# 2026/12/13：visual/（Ida 修圖）已切出成獨立 repo（visual/.git，只在本機），遊戲 repo 不再追蹤
