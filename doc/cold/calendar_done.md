@@ -273,3 +273,4 @@
   [守] Idalie 聽得懂是因為 C155 他已親口講過 5/8｜Ellery 不在場、不知道｜跟 C904（10 上旬）、C905（10 中）錯開，不排 10/23 他生日當天
 - [C941] 1993/10/13–10/31 | 軟 | 【Astoria 當 Tracey 的小跟班＋Daphne（L1110）】 | 種893、種897、L1110、L1189 ｜ ☑#736
   [參] 11 月 Astoria 學 Idalie 回嘴 Honoria＝C990（原③）
+- [C953.b3] ☑#737 | 原：**10/16（六）Lavender 的兔子 Binky 死了**：對上 Trelawney 預言，葛院吵翻（原作；Ellery 從 Padma、Parvati 那邊聽到，Hermione 一句不信被罵） | 實：#737 晚餐 Padma 轉述：Lavender 的兔子 Binky 被狐狸咬死、對上 Trelawney 的十月十六號，Hermione 問是不是本來就在擔心被趕，Parvati 要 Padma 一起罵
