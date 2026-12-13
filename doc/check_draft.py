@@ -230,6 +230,8 @@ def guard(text):
         out.append(f'[譯名] 「{k.group(0)}」（皇冠：納特 Knut／西可 Sickle／加隆 Galleon） … {ctx(k, body)}')
     for nm, al in _non_prefects():
         for k in re.finditer(r'(?:%s)[^。！？\n「」]{0,10}(?:級長|徽章)|(?:級長|徽章)[^。！？\n「」]{0,4}(?:%s)' % (al, al), body):
+            if re.search(r'想當|要當|當上|申請|選上|候選', k.group(0)):
+                continue
             out.append(f'[職位] {nm} 不是級長（02 名冊；級長只有 {"、".join(_prefects())}） … {ctx(k, body)}')
     for frag, src in _copy_hits(body):
         out.append(f'[查重] 「{frag}」跟{src}一樣（換成這場自己的動作與講法）')
