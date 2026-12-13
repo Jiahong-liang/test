@@ -250,6 +250,12 @@ def guard(text):
         if len(run) >= 4:
             out.append(f'[乾接龍] 連 {len(run)} 句短句一來一往：{"／".join(run[:4])} → 讓其中一個人不接、接錯、岔開，或補一句長的真心話')
         run = []
+    _dl = re.findall(r'「([^」]*)」', _b)
+    if len(_dl) >= 30:
+        _sh = sum(1 for x in _dl if len(x) <= 6) / len(_dl)
+        _lg = sum(1 for x in _dl if len(x) >= 15) / len(_dl)
+        if _sh > 0.38 and _lg < 0.25:
+            out.append(f'[短句偏多] 對白 {len(_dl)} 句：6 字以下 {_sh:.0%}、15 字以上只有 {_lg:.0%}（基準 #716：34%／26%）→ 挑幾處讓人把話講完整：帶理由、帶具體的事、講到一半繞回來')
     narr = re.sub(r'「[^」]*」', '', _b)
     for k in re.finditer(r'像是把[^。]{0,30}記下來|好像在說|意思是|等於是在|其實是在|代表她|代表他|像是在告訴', narr):
         out.append(f'[潛台詞] 旁白替角色翻譯心思「{k.group(0)}」→ 只寫動作，讓讀者自己看出來 … {ctx(k, narr)}')
