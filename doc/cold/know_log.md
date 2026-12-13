@@ -514,3 +514,5 @@
 - **#721**：Ellery 新知道：懷疑 Michael 喜歡 Morag（他否認）；Pansy 的幻形怪最後一封是 Idalie 回她的口氣（Millicent 說的）；Pansy 回頭看 Idalie、Idalie 沒抬頭｜Ellery 不知道：走廊上 Tracey 說 Pansy 要哭了、Idalie 把話題轉開；她今天經期第一天｜Idalie 新知道：Pansy 的幻形怪有她的口氣、史院笑翻｜Pansy：記到 Idalie 頭上（她沒抬頭）
 - **#724**：Ellery、Idalie 新知道：Flitwick 說縮有弦的樂器，縮之前要把原本的聲音聽進去，最好是彈的人自己念｜Ellery 新知道：Carmichael 太太邀 Roz 明年暑假去住、Roz 打算試球隊夏季徵選｜Idalie 不知道：Roz 那封信是誰寄的、寫什麼｜Flitwick 不知道：琴要放哪裡（他沒問）
 - **#723**：Ellery 新知道：縮小咒碰張緊琴弦易壞、《諧振與結構魔咒》不在學生書架要問 Flitwick 教授；Percy 當男學生主席很囉嗦巡邏表｜Idalie、Daphne、Tracey 新知道：七歲在 Greengrass 家弄丟的銀梳是四歲 Astoria 拿走藏在緞帶盒裡七年（Ellery 不知道）
+- **#726**：Ellery 新知道：早餐 Pansy 當眾叫 Ida 問 Roz 的事、Ida 的回法、Daphne「退婚要先有婚」（Ida 親口講）；縮多弦樂器前要從低音彈到高音彈一陣子（書上）｜Ida 新知道：傳言源頭是 Marietta 昨晚在雷院塔門口聽半句；Roz 不准他替她出頭；甜菜根主意；早餐 Marietta 又講被 Cho 叫住
+- **#725**：Ellery 新知道：傳言版本（Roz 退了 Carmichael 家）、源頭是 Marietta 昨晚在塔門口聽到半句（Roz 推的、他記得 Marietta 經過）；Draco 沒人看時右手很靈活（他看到了）｜Idalie 新知道：傳言版本，猜源頭是他幫 Roz 想的那封回信（沒問他）｜Ellery 不知道：Idalie 被 Pansy 當眾問、Daphne 那句｜Draco：知道 Marlowe 看到他用右手拆信｜【謠言】Roz Marlowe 回絕／退了 Carmichael 家（Eddie 的媽媽親筆寫信來被她回絕），葛院雙胞胎版加「致哀」，史院 Pansy 版加「她在挑什麼」
