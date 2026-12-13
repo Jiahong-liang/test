@@ -6,7 +6,7 @@
   python -X utf8 -I doc/roll_round.py --ida      # Ida 在場：順便抽一招 07〈九〉
   python -X utf8 -I doc/roll_round.py --seed 5   # 固定亂數（重現用）
 
-抽到不合就再跑一次。結果只是建議，不是作業：意外不用大，骨架只要跟前三回合至少兩項不同。
+抽到不合就再跑一次。結果只是建議，不是作業：意外抽到就演出後果（L1430），骨架只要跟前三回合至少兩項不同。
 """
 import os
 import random
@@ -357,7 +357,7 @@ def main():
             for part in ex.split("｜"):
                 if part.startswith(str(pick)):
                     print(f"參考例子：{part}")
-        print("不合就再跑一次；不用大。每三件至少一件有籽（存檔時寫進 delta 的 seeds）。")
+        print("不合就再跑一次；抽到就演出後果（L1430）。每三件至少一件有籽（存檔時寫進 delta 的 seeds）。")
         print()
 
     op = OPENINGS_SUMMER if cur_mode == "暑假" else OPENINGS
