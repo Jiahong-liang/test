@@ -277,6 +277,8 @@ def suggest_topics(pools_text, pdelta, cur_mode, cast, pov_name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cast", default="")
+    ap.add_argument("--side", default="", help="★2026/12/13 省 token：只講一兩句、路過的人（近況／人物卡各一行截短、不印語氣列、面向只印可用與冷卻）")
+    ap.add_argument("--lean", action="store_true", help="★2026/12/13 省 token：近況拿掉「（更早：…）」、排程只看 6 天（--days 另給則照給）")
     ap.add_argument("--pov", default="Ellery", help="本場主視角（預設 Ellery；Idalie 側可傳 --pov Idalie）")
     ap.add_argument("--days", type=int, default=10)
     ap.add_argument("--date", default="")
@@ -293,6 +295,12 @@ def main():
     ap.add_argument("--sample", default="auto", choices=["auto", "letter", "family", "greengrass", "london_home", "school", "none"],
                     help="印一段舊 log 原文對齊語感（預設 auto 依在場人選，none 關閉）")
     a = ap.parse_args()
+    if a.lean and "--days" not in sys.argv:
+        a.days = 6
+    if a.lean and "--sample" not in sys.argv:
+        a.sample = "none"  # 連續同模式的回合，上一回全文就是語感對照；換場景（寫信、回家）再加 --sample auto
+    if a.side.strip():
+        a.cast = ",".join(x for x in (a.cast.split(",") + a.side.split(",")) if x.strip())
 
     real_stdout = sys.stdout
     buf = io.StringIO()
@@ -883,11 +891,25 @@ def _run_brief(a, summary_lines):
             import facets
             sec("面向輪替（13_facets｜挑「可用」的；delta 寫 facet:、shape:）")
             _fn = gm.last_saved() + 1 + len(gm.pending_rounds())
-            print("\n".join(facets.brief_lines([x.strip() for x in a.cast.split(",") if x.strip()], _fn, gm.game_date())))
+            _fl = facets.brief_lines([x.strip() for x in a.cast.split(",") if x.strip()], _fn, gm.game_date())
+            _side = {gm.canon_name(x.strip()) for x in a.side.split(",") if x.strip()}
+            if _side:  # 路過的人只留：名字、可用、冷卻（各截 140）
+                _keep, _cur_side = [], False
+                for _l in _fl:
+                    if _l.startswith("■"):
+                        _cur_side = gm.canon_name(_l[1:].strip().split("（")[0].strip()) in _side
+                        _keep.append(_l)
+                    elif not _cur_side:
+                        _keep.append(_l)
+                    elif _l.strip().startswith(("可用", "冷卻")):
+                        _keep.append(gm.clip(_l, 140))
+                _fl = _keep
+            print("\n".join(_fl))
         except Exception as e:
             print("[面向輪替] 讀取失敗：%s" % e)
 
     cast = list(dict.fromkeys(gm.canon_name(x) for x in a.cast.split(",") if x.strip()))
+    side_set = {gm.canon_name(x.strip()) for x in a.side.split(",") if x.strip()}
     if near or overdue:
         summary_lines.append("近期排程：%s" % "、".join("[%s]%s" % (c["id"], c["when"]) for c in (overdue + near)[:6]))
     if not a.no_roll:
@@ -956,6 +978,10 @@ def _run_brief(a, summary_lines):
             rname = hm.group(1).strip()
             rcanon = gm.canon_name(rname)
             if rcanon in cast_set or any(c == rname or (len(c) >= 2 and c in rname) for c in cast) or "想做的" in rname:
+                if rcanon in side_set:
+                    line = gm.clip(re.sub(r"｜（更早：.*$", "", line), 150)
+                elif a.lean:
+                    line = re.sub(r"｜（更早：.*$", "", line)
                 print(line)  # 11_now〈二〉整行（原截 200＝38 列被切；人物卡寫「這一場怎麼反應看這裡」）
         sec("在場的人：最近知情（最近 4 回合提到他們的片段）")
         kn_lines = [l for l in section_of(now, "三、最近知情").split("\n") if l.startswith("- **#")][:4]
@@ -1027,6 +1053,12 @@ def _run_brief(a, summary_lines):
         for c in base_cast:
             card_keys.extend(gm.REGISTRY_KEYS.get(c, [c]))
         card_keys = list(dict.fromkeys(card_keys))
+        core_keys = []
+        for c in base_cast:
+            if c not in side_set:
+                core_keys.extend(gm.REGISTRY_KEYS.get(c, [c]))
+        def _is_side_label(label):
+            return bool(side_set) and not any((len(k) >= 2 and (k == label or k in label or label in k)) for k in core_keys)
         NON_PERSON = {"外型", "杖", "頭髮", "香味", "經痛", "隨身", "身高", "房子", "人情", "立場",
                       "家裡", "鉤子", "寒假", "睡覺會打呼", "喃喃自語＝法文", "代理行的人（用法）", "群眾", "其他"}
         voice_sec = section_of(reg, "〇之四、人設語氣與對象切換表")
@@ -1059,7 +1091,7 @@ def _run_brief(a, summary_lines):
                     printed_labels.add("大人")
                 continue
             if any((len(k) >= 2 and (k == label or k in label or label in k)) for k in card_keys):
-                print(shown + _grade_hint(line))
+                print((gm.clip(shown, 200) if _is_side_label(label) else shown) + _grade_hint(line))
                 printed_labels.add(label)
         # 若有主要配角在 〇、人物卡 沒有列（如家族／歐陸／代理行角色：Astoria, Hélène, Edmund, Sam, Graham, Linda, Solène, 真澄, Aurélien, Odile, Hollis, Garnier, Pipeau 等），補印其在 一～七 的核心列（限長 300 字）
         missing_cards = [c for c in cast if c not in ("Ellery", "Idalie") and not any(
@@ -1080,7 +1112,7 @@ def _run_brief(a, summary_lines):
                     if len(k) >= 2 and (k == label or k in label):
                         if got_m.get(k, 0) < 1:
                             # 不在〈〇、人物卡〉的人（Julian、Cordelia、真澄、Aurélien…）這列就是他的人物卡 → 整列印（原截 300，真澄 1989 字只剩 15%）
-                            print(line + _grade_hint(line))
+                            print((gm.clip(line, 200) if _is_side_label(label) else line) + _grade_hint(line))
                             got_m[k] = 1
                         break
         # 配角條列格式（- ★**Lisa Turpin**：… 或 〇之三／九 名冊裡的 Agnes／Lupin 等）
@@ -1097,7 +1129,7 @@ def _run_brief(a, summary_lines):
                 ):
                     if got.get(c, 0) < 2:
                         got[c] = got.get(c, 0) + 1
-                        print(line + _grade_hint(line))  # 配角條列＝只有條列卡的配角（Lisa 等）的人物卡 → 整列印（原截 340）
+                        print((gm.clip(line, 200) if c in side_set else line) + _grade_hint(line))  # 配角條列＝只有條列卡的配角（Lisa 等）的人物卡 → 整列印（原截 340）
                     break
         # L617：依在場人自動載入〈〇之四、人設語氣與對象切換表〉，寫前直接對照身分×年紀×說話對象
         if voice_sec:
@@ -1109,8 +1141,8 @@ def _run_brief(a, summary_lines):
                 if not hm:
                     continue
                 label = hm.group(1).strip()
-                hit = any((len(k) >= 2 and (k == label or k in label or label in k)) for k in card_keys)
-                if not hit and label == "師長與級長" and (set(card_keys) & staff_keys):
+                hit = any((len(k) >= 2 and (k == label or k in label or label in k)) for k in (core_keys if side_set else card_keys))
+                if not hit and label == "師長與級長" and (set(core_keys if side_set else card_keys) & staff_keys):
                     hit = True
                 if hit:
                     v_rows.append(line)

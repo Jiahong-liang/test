@@ -3,6 +3,9 @@
 # - 一律 UTF-8，避免 Windows cp950 主控台當掉重跑。
 # - tic_scan 只掃「正文」：拿掉 ### 標題、〔時間地點〕行、▶ 行、待選區之後，免得日期、回合號、選項編號洗版。
 # - 有給輸出檔就寫進檔案，主控台只印摘要；沒給就全部印出。
+# - 2026/12/13（省 token）：有給輸出檔時，終端預設印「要處理清單」（quiet_actions）＋CHECK_END 碼，
+#   不必再 Read 全文：拿掉標題行／▶待選與已查區的課表誤判、tic_scan 只留 直／招牌句／短句連發／日期以外的阿拉伯數字、
+#   對白逐句自審（整場對白清單）只在全文。加 --full 回舊儀表板（要讀全文）。
 import os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -839,6 +842,50 @@ def dialogue_audit(text):
     return out
 
 
+def quiet_actions(text, report_sections, tic):
+    """終端要處理清單：只留真的要逐條判斷的列，已知誤判先濾掉。"""
+    lines = text.split('\n')
+    cut = next((i + 1 for i, l in enumerate(lines) if l.strip().startswith(('▶待選', '**▶待選', '待選（', '已查'))), len(lines) + 1)
+    def keep_line_ref(l):
+        m = re.search(r'第 (\d+) 行', l)
+        return not (m and (int(m.group(1)) == 1 or int(m.group(1)) >= cut))
+    out = []
+    for title, body in report_sections:
+        rows = [l for l in body.split('\n') if l.strip() and l.strip() not in ('無命中', '無 WARN', '對得上')
+                and not l.startswith('==') and not l.strip().startswith(('WARN（逐一確認', '對得上'))]
+        if title == 'check_facts':
+            rows = [l for l in rows if 'WARN' in l and keep_line_ref(l)]
+        # 同一標籤＋同一關鍵詞連發（例 [用語] 得很 ×13）收成一行
+        seen, merged = {}, []
+        for l in rows:
+            m = re.match(r'\s*(\[[^\]]+\] \S+) …', l)
+            k = m.group(1) if m else None
+            if k and k in seen:
+                seen[k][0] += 1
+                continue
+            item = [1, l]
+            if k:
+                seen[k] = item
+            merged.append(item)
+        rows = [l if c == 1 else '%s（同類共 %d 處，全文看）' % (l[:120], c) for c, l in merged]
+        if rows:
+            out.append('【%s】' % title)
+            out.extend('  ' + l[:220] for l in rows)
+    tk = []
+    for l in tic.split('\n'):
+        m = re.match(r'\[([^\]]+)\]', l)
+        if not m:
+            continue
+        k = m.group(1)
+        if k in ('直', '招牌句(提示)', '短句連發') or k.startswith('招牌'):
+            tk.append(l[:160])
+        elif k == '阿拉伯數字' and not re.search(r'\d+/\d+|#\d+|──', l):
+            tk.append(l[:160])
+    if tk:
+        out.insert(0, '【tic_scan 精選（數量詞類只在全文）】')
+        out[1:1] = ['  ' + l for l in tk]
+    return out
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__ or '用法：check_draft.py 草稿.md [輸出檔]'); sys.exit(2)
@@ -916,6 +963,16 @@ def main():
 
     full = '\n'.join(report) + '\n'
     sys.stdout.reconfigure(encoding='utf-8')
+    if len(sys.argv) > 2 and '--full' not in sys.argv:
+        open(sys.argv[2], 'w', encoding='utf-8').write(full)
+        secs = [('check_facts', report[1]), ('禁用詞', report[5]), ('提示', report[7]), ('節奏輪替', rhy_raw),
+                ('設定守門', '\n'.join(gg)), ('判斷型', '\n'.join(x for x in jj if not x.startswith('[人物清單]'))),
+                ('面向輪替', '\n'.join(fc)), ('歷史反查', '\n'.join(fp))]
+        qa = quiet_actions(text, secs, tic)
+        print('=== check_draft 要處理清單（已濾已知誤判；全文 %s，--full 看舊儀表板）===' % sys.argv[2])
+        print('\n'.join(qa) if qa else '（全部無命中）')
+        print(report[-1])
+        return
     if len(sys.argv) > 2:
         open(sys.argv[2], 'w', encoding='utf-8').write(full)
         counts = {}
