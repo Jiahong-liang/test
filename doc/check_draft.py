@@ -329,6 +329,30 @@ def oil_check(text):
         if re.search(r'報紙|社交版|週刊|頭銜', k.group(0)):
             continue
         out.append(f'[油膩/言情貴族腔] 對白直呼「公爵」（1993 現代世家辦公／熟客改叫 de Valombre 先生或姓氏） … {k.group(0)[:46]}')
+    # 2026/12/13（玩家校正：成語偶爾用沒關係、只攔單回堆太多油掉；重點攔陸劇／中國網文對話語構與油膩微表情）
+    idiom_pat = (
+        r'眉飛色舞|探頭探腦|砰砰作響|哈哈大笑|大吼大叫|大名鼎鼎|密密麻麻|性情溫和|不知不覺|一溜煙|'
+        r'黑白分明|毫無遲疑|半點遲疑|清清楚楚|不大不小|煞有介事|咬牙切齒|怒不可遏|喜出望外|目瞪口呆|'
+        r'面面相覷|啞口無言|若無其事|不動聲色|不疾不徐|侃侃而談|滔滔不絕|手忙腳亂|七手八腳|神采飛揚|'
+        r'洋洋得意|興致勃勃|屏息凝神|一言不發|啼笑皆非|不約而同|肆無忌憚|冷嘲熱諷|陰陽怪氣|大驚小怪|'
+        r'小題大做|不由自主|情不自禁|心照不宣|默契十足|不可開交'
+    )
+    idioms = list(re.finditer(idiom_pat, body))
+    if len(idioms) >= 4:
+        found = '、'.join(dict.fromkeys(m.group(0) for m in idioms))
+        out.append(f'[油膩/成語過多] 本回累積 {len(idioms)} 處四字成語／套語：{found}（偶爾用可以，單回 ≥4 處會顯油，刪減幾處換白話動作）')
+    tag_pat = (
+        r'笑嘻嘻地|氣鼓鼓地|硬邦邦(?:地|補|說)|客氣問道|(?:冷冷|淡淡)(?:反問|問道|說道|回道)|'
+        r'喉結動了|眼神(?:明顯)?沉了|鼻尖[^。，\n]{0,4}哼|嘴唇抿成一條線|一陣白一陣紅|眼睛亮了一下'
+    )
+    for k in re.finditer(tag_pat, body):
+        out.append(f'[油膩/微表情與語氣標籤] 「{k.group(0)}」（直接寫「說／問」＋實拍動作，去網文特寫） … {ctx(k, body)}')
+    cdrama_pat = (
+        r'你(?:那麼|這麼)閒[，,、]?不如|開個玩笑而已(?:嘛)?|幹嘛這麼認真|教教我們|教一下嘛|'
+        r'一個[^，。\n「」]{1,12}[，,、]加一個|你打算因為一個|這樣也好[，,、][^。\n「」]{1,6}。|別傻傻(?:站在|等|呆)'
+    )
+    for k in re.finditer(cdrama_pat, body):
+        out.append(f'[陸劇/網文語構] 「{k.group(0)}」（換成台灣人平常會講的短碎口語，不套劇本句型） … {ctx(k, body)}')
     return gm.capped(out, 20)
 
 
@@ -918,6 +942,8 @@ def v2_check(draft, text):
     for m in re.finditer(r'直', body):
         s = max(0, m.start() - 10); e = min(len(body), m.end() + 10)
         items.append(f'[禁「直」字] … {body[s:e].replace(chr(10), " ")}')
+    for m in re.finditer(BANNED_DLG, body):
+        items.append(f'[那就X接話｜L1125] {m.group(0)}（換成直接接眼前話頭，不用冷面定案句型）')
     for line in guard(text) + world_check(text) + oil_check(text) + option_spoiler_check(text):
         items.append(line)
     return items

@@ -1308,8 +1308,11 @@ def _run_brief(a, summary_lines):
         ms = re.findall(r"### 範文[一二三四].*?(?=\n### 範文|\n---|\Z)", st_txt, re.S)
         if ms:
             pick = random.choice(ms).strip().splitlines()
-            sec("語感調音叉（動筆前瞄 10 秒：抓這種乾淨台灣白話，別滑回簡中網文腔）")
+            sec("語感調音叉（動筆前瞄 10 秒：抓這種乾淨台灣白話，別滑回簡中網文／陸劇說話語構）")
             print("\n".join(pick[:14]))
+            m_syn = re.search(r"-\s+\*\*去陸劇／中國網文「說話語構」.*?(?=\n   -\s+人名|\Z)", st_txt, re.S)
+            if m_syn:
+                print("\n" + m_syn.group(0).strip())
     print("\n（查證：python -X utf8 -I doc/q.py 關鍵字 ／ L428 ／ 種433 ／ C045 ／ #498｜Idalie 側簡報加 --pov Idalie）")
     if a.rules:
         print_core_rules()
