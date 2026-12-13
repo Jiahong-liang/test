@@ -1204,7 +1204,8 @@ def _sched_quote_hits(body, draft_path):
         for q in re.findall(r'「([^」]{6,})」', m.group(0)):
             q = re.sub(r'\s', '', q)
             for i in range(len(q) - 5):
-                if q[i:i + 6] in flat:
+                g = q[i:i + 6]
+                if len(re.findall(r'[\u4e00-\u9fff]', g)) >= 4 and g in flat:
                     hits.append((q[:20], cid))
                     break
     return hits[:6]
