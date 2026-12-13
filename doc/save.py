@@ -595,6 +595,25 @@ def main():
         k = next(i for i in range(i1 + 1, i2) if now[i].startswith("- "))
         NOW_DROPPED.append(("〈一〉被換掉的舊「現在」", now[k][2:]))  # 整行換掉前先留底（2026/11/30）
         now[k] = "- ★**現在（%s 後）**：%s" % (span, " ".join(v for t, _, v in rel if t == last_tag))
+        # ★L1412 習慣帳：rel 裡「這次多了什麼：X」接進〈一〉習慣帳行（留最近 8 條，舊的進 now_log）
+        for t, _, v in rel:
+            mh = re.search(r"這次多了什麼[：:]\s*([^｜]+)", v)
+            item = mh.group(1).strip() if mh else ""
+            if not item or item in ("無", "—", "-") or item.startswith("無"):
+                continue
+            hk = next((i for i in range(i1 + 1, i2) if now[i].startswith("- ★**習慣帳")), None)
+            if hk is None:
+                now.insert(k + 1, "- ★**習慣帳（最近 8 條｜L1412）**：")
+                hk = k + 1
+                i2 += 1
+                i3 += 1
+                i4 += 1
+            head, _, body = now[hk].partition("：")
+            items = [x for x in body.split("｜") if x.strip()] + ["%s %s" % (t, item)]
+            for old in items[:-8]:
+                NOW_DROPPED.append(("習慣帳", old))
+            now[hk] = head + "：" + "｜".join(items[-8:])
+            msgs.append("習慣帳 +%s %s" % (t, gm.clip(item, 40) if hasattr(gm, "clip") else item[:40]))
     overflow = []
     for tag, n, _, d in groups:
         if d.get("know"):

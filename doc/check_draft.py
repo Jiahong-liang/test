@@ -287,9 +287,7 @@ def stiff_check(text):
     chk = re.search(r'\n已查[：:](.*)$', text, re.S)
     if chk and '劇情：' not in chk.group(1):
         out.append('[劇情自審〔提示〕] 「已查」缺「劇情：合理…｜豐富…｜有趣…｜可讀…」一行（00_rules〈每回合〉2之二，L1118）')
-    n = len(re.sub(r'\s', '', body))
-    if n < LENGTH_FLOOR:
-        out.append(f'[篇幅〔提示〕] 正文約 {n} 字，低於 {LENGTH_FLOOR}（場面有沒有被摘要句跳過？短是有理由的就在「已查」寫，L1118）')
+    # ★L1412：篇幅提示改成場數（rhythm_check〔場數〕〔長場〕）
     return out
 
 

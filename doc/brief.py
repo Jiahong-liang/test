@@ -19,9 +19,10 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gm  # noqa: E402
 
-# 節奏門檻：隔幾回合算到期（00_rules｜依 @模式 切換；含「不談兩人」L475）
-DUE_TERM = {"時事": 4, "同時別處": 2, "配角整場": 3, "Idalie段": 3, "不談兩人": 3}
-DUE_SUMMER = {"時事": 3, "同時別處": 3, "配角整場": 3, "Idalie段": 2, "不談兩人": 3}
+# 節奏門檻：隔幾回合算到期（00_rules｜依 @模式 切換）
+# ★L1412：同時別處不計數（原作有日期才帶）、不談兩人併入配角整場；學期加「兩人單獨」（暑假多半分開，不催）
+DUE_TERM = {"時事": 4, "配角整場": 3, "Idalie段": 3, "兩人單獨": 3}
+DUE_SUMMER = {"時事": 3, "配角整場": 3, "Idalie段": 2}
 WATCH_TERM = ["Lisa", "Roz", "Fred", "Anthony", "Michael", "Terry", "Ernie", "Harry", "Ron", "Hermione", "Luna",
               "Padma", "Penelope", "Hilliard", "Pansy", "Millicent", "Astoria", "Warrington", "Draco", "Neville",
               "Hagrid|海格", "Flitwick", "麥教授", "Snape", "Lupin", "Sprout", "Brioche", "Justin", "Cedric", "Ginny",
@@ -982,7 +983,8 @@ def _run_brief(a, summary_lines):
             c_know, c_unk = cells[2].strip(), cells[3].strip()
             no_blind_left = c_unk in ("—", "-", "無", "")
             is_pov_blind = any(k in c_unk for k in pov_keys)
-            touches_cast = any(k in line for k in all_cast_keys)
+            # ★L1412：只印跟在場「其他人」有關的 POV 盲區（只提到 POV 自己的列＝在場沒人能說溜，不印）
+            touches_cast = any(k in line for k in all_cast_keys if k not in pov_keys)
             if is_pov_blind and touches_cast:
                 pov_blind.append(line)
                 continue

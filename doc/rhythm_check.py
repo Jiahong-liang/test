@@ -80,6 +80,12 @@ def features(n, head, text, real_date=None):
     f['french_last'] = bool(last_q and re.search(FRENCH, last_q[0] + ' '))
     f['jesais'] = len(re.findall(r'Je sais', prose))
     f['elsewhere'] = any(s[2] for s in sc)
+    # ★L1412 場數＝標題「→」分段（〔同時・別處〕不算）；長場＝用「---」切開後最長一段占正文一半以上
+    _t = re.split(r'（GM|▶', head)[0]
+    f['nscenes'] = sum(1 for x in _t.split('→') if x.strip() and '同時・別處' not in x)
+    _segs = [x for x in re.split(r'\n-{3,}\n', prose) if x.strip() and '〔同時・別處〕' not in x[:20]]
+    _tot = sum(len(x) for x in _segs) or 1
+    f['longone'] = bool(_segs) and max(len(x) for x in _segs) / _tot >= 0.5
     f['no_couple'] = bool(re.search(r'配角整場|不談兩人', head)) or any(
         len(s[3]) >= 350 and not re.search(r'Idalie|Ida|de Valombre|Marlowe|Ellery|那個房間', s[3])
         if s[2] else (len(s[3]) >= 500 and not re.search(r'Idalie|Ida|de Valombre|那個房間', s[3]) and not s[1])
@@ -140,12 +146,15 @@ def check(cur, hist):
             w.append('[法文] 最後一句台詞是法文（不當最後一句）')
     if cur['jesais'] and any(h['jesais'] for h in hist[-8:]):
         w.append('[法文] 「Je sais」最近 8 回合用過')
-    # 4 同時別處（原作同步：最晚每 2–3 回一次）
-    if not cur['elsewhere'] and not any(h['elsewhere'] for h in hist[-2:]):
-        w.append('[同時別處] 連續 3 回合沒有〔同時・別處〕')
-    # 5 不談兩人（L475）
+    # 4 同時別處：★L1412 不計數（原作有日期的大事才帶）
+    # 5 配角整場（不談兩人，L475；L1412 併入）
     if not cur['no_couple'] and not any(h['no_couple'] for h in hist[-2:]):
-        w.append('[不談兩人] 連續 3 回合沒有一場完全不談 Ellery×Ida 的戲（偵測：沒提 Idalie／房間、夠長的一場）')
+        w.append('[配角整場] 連續 3 回合沒有一場完全不談 Ellery×Ida 的戲（偵測：沒提 Idalie／房間、夠長的一場）')
+    # 5之二 場數與長場（L1412）
+    if cur.get('nscenes', 0) > 3:
+        w.append('[場數] 這回合 %d 場（一回最多 3 場，〔同時・別處〕不算，L1412）' % cur['nscenes'])
+    if len(hist) >= 2 and not cur.get('longone') and not any(h.get('longone') for h in hist[-2:]):
+        w.append('[長場] 連續 3 回合沒有單一長場（一場占正文一半以上，L1412）')
     # 6 熄燈收尾（五回合內不重複）
     if cur['lights']:
         near = [h['n'] for h in hist[-4:] if h['lights']]
@@ -171,8 +180,7 @@ def check(cur, hist):
     # 8 欸、臉紅、物理、選項
     if cur['eh'] > 2:
         w.append('[欸] 同一場用了 %d 次「欸」（每場最多一兩次）' % cur['eh'])
-    if cur['blush'] and '臉紅耳朵紅' not in stop and any(h['blush'] for h in hist[-3:]):
-        w.append('[臉紅] 臉紅／耳朵紅最近 3 回合用過（一陣子一次）')
+    # 臉紅：★L1412 私下解禁、人前照停＝由 04 @梗 臉紅耳朵紅｜每 2 回 管頻率，人前由 GM 判斷
     if cur['physics']:
         last = next((h for h in reversed(hist) if re.search(r'爸|Julian', h['prose'])), None)
         if last and last['physics']:
