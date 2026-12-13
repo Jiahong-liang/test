@@ -274,3 +274,5 @@
 - [C941] 1993/10/13–10/31 | 軟 | 【Astoria 當 Tracey 的小跟班＋Daphne（L1110）】 | 種893、種897、L1110、L1189 ｜ ☑#736
   [參] 11 月 Astoria 學 Idalie 回嘴 Honoria＝C990（原③）
 - [C953.b3] ☑#737 | 原：**10/16（六）Lavender 的兔子 Binky 死了**：對上 Trelawney 預言，葛院吵翻（原作；Ellery 從 Padma、Parvati 那邊聽到，Hermione 一句不信被罵） | 實：#737 晚餐 Padma 轉述：Lavender 的兔子 Binky 被狐狸咬死、對上 Trelawney 的十月十六號，Hermione 問是不是本來就在擔心被趕，Parvati 要 Padma 一起罵
+- [C953.b1] ☑#740 | 原：**Black 傳聞**：今天又有人說在哪看到他、大門口催狂魔＝頭號話題（時時可帶） | 實：10/18 早餐 Marietta 跟 Cho 說她媽講部裡在看全英國的壁爐（連霍格華茲的），怕 Black 從呼嚕網出來
+- [C953] 1993/10/1–10/31 | 軟 | 【原作校園大事＝全校真正在講的（L1119）｜一則一兩句或一場，不連用、不擠 C 排程】 | 原作 PoA ch.8、07 十之二 139、L1119 ｜ ☑#740
