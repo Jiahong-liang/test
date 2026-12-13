@@ -241,8 +241,13 @@ def test_4_brief_contract():
                 "--cast", "Idalie,Daphne,Tracey,Astoria,Sam,Hélène", "--pov", "Idalie", "--no-roll"]
     r_auto = subprocess.run(cmd_auto, capture_output=True, text=True, encoding="utf-8")
     check(r_auto.returncode == 0, "brief.py 預設自動防截斷模式執行成功", r_auto.stderr)
-    check(len(r_auto.stdout.encode("utf-8")) < 4500, f"預設終端摘要僅 {len(r_auto.stdout.encode('utf-8'))} bytes < 4.5 KB")
-    m_p = re.search(r"已存至：(\S+)", r_auto.stdout)
+    # ★2026/12/13：終端改印瘦身簡報（完整版仍寫檔給 agy）＝終端要比完整檔小、且印出完整檔路徑
+    m_p = re.search(r"完整 [\d.]+ KB 在 (\S+?)，", r_auto.stdout)
+    if m_p:
+        _fp = m_p.group(1)
+        _abs = _fp if os.path.isabs(_fp) else os.path.join(os.path.dirname(HERE), _fp)
+        check(os.path.isfile(_abs) and len(r_auto.stdout.encode("utf-8")) < os.path.getsize(_abs),
+              f"終端瘦身簡報 {len(r_auto.stdout.encode('utf-8'))} bytes 小於完整檔")
     check(bool(m_p), "終端明確印出完整簡報檔路徑", r_auto.stdout[:300])
     if m_p:
         fp = m_p.group(1)
@@ -951,8 +956,8 @@ def test_11_card_full_and_read_cap():
         rb = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(root, "brief.py"),
                              "--cast", "Idalie,Daphne,Tracey,Astoria,Sam,Hélène", "--pov", "Idalie", "--no-roll"],
                             capture_output=True, text=True, encoding="utf-8")
-        check("超過 Read 單次上限" in rb.stdout and "offset=" in rb.stdout,
-              "簡報 >45 KB → brief.py 終端警告並給分段讀行號", rb.stdout[-400:])
+        check("瘦身簡報" in rb.stdout and len(rb.stdout.encode("utf-8")) < 46000,
+              "簡報 >45 KB → 終端改印瘦身簡報、不超過 Read 上限", rb.stdout[-400:])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -1818,8 +1823,8 @@ def test_26_red_card():
     ft = ("======== 節奏提醒 ========\n同時別處：#727（隔 1 回合）  ← ★這回合該有了（門檻 2 回合）\n"
           "======== 抽（roll_round.py） ========\n== 意外（07 八）==\n抽到：0 沒意外\n\n== 骨架建議（學期）==\n收尾：可用 動作｜冷卻中 景\n"
           "======== 別段 ========\n" + "x" * 5000)
-    ca = B.red_card(_ap.Namespace(cast="Idalie,Daphne", pov="Ellery"), ft, ["狀態：測試"])
-    cm = B.red_card(_ap.Namespace(cast="Michael", pov="Ellery"), ft, ["狀態：測試"])
+    ca = B.red_card(_ap.Namespace(cast="Idalie,Daphne", pov="Ellery", v1=False), ft, ["狀態：測試"])
+    cm = B.red_card(_ap.Namespace(cast="Michael", pov="Ellery", v1=False), ft, ["狀態：測試"])
     check(len(ca.encode("utf-8")) <= B.RED_CARD_MAX, "紅線卡 ≤1.5 KB", str(len(ca.encode("utf-8"))))
     check("這回合該有了" in ca and "意外：0 沒意外" in ca and "收尾 可用 動作" in ca, "紅線卡：到期節奏、抽籤、收尾都有", ca)
     check("Ida 這學年" in ca and "Ida 這學年" not in cm, "紅線卡：Idalie 在場才印她的 [變]", cm)
@@ -1838,10 +1843,10 @@ def test_27_health():
     try:
         os.makedirs(os.path.dirname(hp), exist_ok=True)
         open(hp, "w", encoding="utf-8").write("1 項紅燈（跑 doc/health.py 看）：測試紅燈\n")
-        card = B.red_card(_ap.Namespace(cast="", pov="Ellery"), "", ["狀態：測試"])
+        card = B.red_card(_ap.Namespace(cast="", pov="Ellery", v1=False), "", ["狀態：測試"])
         check("系統維護到期" in card and "測試紅燈" in card, "有 .health → 紅線卡亮一行", card)
         os.remove(hp)
-        card = B.red_card(_ap.Namespace(cast="", pov="Ellery"), "", ["狀態：測試"])
+        card = B.red_card(_ap.Namespace(cast="", pov="Ellery", v1=False), "", ["狀態：測試"])
         check("系統維護到期" not in card, "清掉 .health → 紅線卡不亮")
     finally:
         if had is not None:
@@ -1948,7 +1953,7 @@ def test_30_recall():
     fake = real_read("04_state.md").split("## 等玩家決定")[0] + "## 等玩家決定\n@停 1993/10/20：測試停點\n@喚回 1993/10/15 cold/far_agenda.md〈四年級開學前定〉：測試喚回\n"
     gm.read = lambda n: fake if n == "04_state.md" else real_read(n)
     try:
-        card = B.red_card(_ap.Namespace(cast="Idalie", pov="Ellery"), "x" * 3000 + "\n這回合該有了 " * 60, ["狀態：測試"])
+        card = B.red_card(_ap.Namespace(cast="Idalie", pov="Ellery", v1=False), "x" * 3000 + "\n這回合該有了 " * 60, ["狀態：測試"])
     finally:
         gm.read = real_read
     check("★停 10/20" in card and "★喚回 1993/10/15" in card and len(card.encode("utf-8")) <= B.RED_CARD_MAX,

@@ -79,6 +79,12 @@ def build_message(src):
 
 def main():
     agy_mode = '--agy' in sys.argv
+    # ★2026/12/13：新對話／compact 時清掉 brief 的「本對話已印過人物卡」紀錄，讓下一次 brief 整份重印
+    if not agy_mode:
+        try:
+            os.remove(os.path.join(os.path.dirname(os.path.abspath(__file__)), '_pending', 'brief_seen.txt'))
+        except OSError:
+            pass
     try:
         data = json.load(sys.stdin)
     except Exception:

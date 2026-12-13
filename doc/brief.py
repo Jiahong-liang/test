@@ -291,6 +291,7 @@ def main():
     ap.add_argument("--refs", action="store_true")
     ap.add_argument("--lore", action="store_true", help="展開 02_registry 一～七長線背景表（預設僅印人物卡／稱呼／語氣）")
     ap.add_argument("--out", default="", help="將完整簡報寫入指定檔，終端只印精要儀表板")
+    ap.add_argument("--full", action="store_true", help="★2026/12/13：忽略「本對話已印過人物卡」紀錄，瘦身簡報照樣整份印人物卡／語氣")
     ap.add_argument("--stdout", action="store_true", help="強制全部印出到終端（關閉自動防截斷寫檔）")
     ap.add_argument("--v1", action="store_true", help="切回 1.0 完整舊版簡報（含 roll_round／反應標記／面向輪替／話題池／節奏提醒）")
     ap.add_argument("--sample", default="auto", choices=["auto", "letter", "family", "greengrass", "london_home", "school", "none"],
@@ -352,22 +353,97 @@ def main():
                 rel_p = out_path.replace("\\", "/")
         except ValueError:
             rel_p = out_path.replace("\\", "/")
-        print("=== brief.py 精要儀表板（完整簡報 %.1f KB 已寫入 %s，防終端截斷）===" % (kb, rel_p))
-        print(card.rstrip())
-        for sl in summary_lines:
-            print(sl)
-        print("★ 完整人物卡／知情盲區／語氣切換／語感範本／規則摘錄已存至：%s" % rel_p)
-        parts = read_parts(full_text)
-        if len(parts) == 1:
-            print("★ 動筆前請用 Read 一次讀完 %s（%.1f KB，零截斷；加 --stdout 可強制印終端）。" % (rel_p, kb))
-        else:
-            # 2026/11/30：該讀的內容整段印、不截（人物卡、近況、知情表「誰不知道」）→ 大場簡報會超過 Read 單次上限；
-            # 不刪資料，改成在段落交界處分段，終端直接給每段的 offset／limit。每一段都要讀完才能動筆。
-            print("★★★ 簡報 %.1f KB 超過 Read 單次上限 %d KB → 分 %d 段讀，每段都要讀完才能動筆：" % (kb, READ_MAX_BYTES // 1024, len(parts)))
-            for k, (off, lim) in enumerate(parts, 1):
-                print("     第 %d 段：Read %s offset=%d limit=%d" % (k, rel_p, off, lim))
+        seen_p = os.path.join(os.path.dirname(out_path), SEEN_FILE)
+        seen = set()
+        if not a.full and os.path.exists(seen_p):
+            seen = set(x.strip() for x in open(seen_p, encoding="utf-8") if x.strip())
+        slim = slim_text(full_text, seen)
+        try:
+            with open(seen_p, "w", encoding="utf-8") as fh:
+                fh.write("\n".join(sorted(seen | _printed_cards)))
+        except OSError:
+            pass
+        slim_p = os.path.join(os.path.dirname(out_path), "brief_slim.md")
+        try:
+            with open(slim_p, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(slim)
+        except OSError:
+            pass
+        print("=== brief.py 瘦身簡報（%.1f KB；完整 %.1f KB 在 %s，給 agy 與查證用，Claude 不必再 Read）===" % (len(slim.encode("utf-8")) / 1024.0, kb, rel_p))
+        print(slim)
     else:
         real_stdout.write(full_text)
+
+
+# ★2026/12/13（玩家＋Claude×agy 共識）：終端直接印「瘦身簡報」(~10KB)，Claude 不再 Read 整份 brief.md；
+# 完整版照舊寫 _pending/brief.md 給 agy 背景審稿與需要時查。只截長行、丟註腳，不丟段落。
+SLIM_DROP_SECS = ("語感調音叉",)
+SLIM_ROW = {"現在（04_state）": 170, "排程": 150, "在場的人：近況": 160, "最近知情": 220,
+            "長期知情表": 110, "人物卡與稱呼": 260, "語氣與對象切換": 220}
+
+
+def _prefect_line():
+    import re as _re
+    try:
+        reg = open(gm.path("02_registry.md"), encoding="utf-8").read()
+    except OSError:
+        return ""
+    names = []
+    for line in reg.splitlines():
+        if not _re.match(r"\s*- \*\*[葛雷赫史]\*\*：", line):
+            continue
+        for m in _re.finditer(r"(?:★)?\**([A-Z][A-Za-z\.\-]+(?: [A-Z][A-Za-z\.\-]+)?)\**（([^）]*)）", line):
+            if "級長" in m.group(2) or "主席" in m.group(2):
+                names.append(m.group(1))
+    return ("· 級長／主席名單（02 名冊）：%s｜★不在名單的學生（例：Roz）不准寫成級長、不戴徽章、不能扣分或巡場" % "、".join(dict.fromkeys(names))) if names else ""
+
+
+_printed_cards = set()
+SEEN_FILE = "brief_seen.txt"
+
+
+def slim_text(full_text, seen=frozenset()):
+    import re as _re
+    global _printed_cards
+    printed = _printed_cards = set()
+    secs = _re.split(r"\n(?=======)", full_text)
+    out = []
+    for sec in secs:
+        head = sec.split("\n", 1)[0]
+        if any(k in head for k in SLIM_DROP_SECS):
+            continue
+        lim = next((v for k, v in SLIM_ROW.items() if k in head), 0)
+        card_sec = ("人物卡與稱呼" in head) or ("語氣與對象切換" in head)  # 長期知情表、常駐限制也同樣「本對話印過就略」
+        keep = []
+        skipped = []
+        for ln in sec.split("\n"):
+            st = ln.strip()
+            nm = ""
+            if card_sec and st.startswith("|"):
+                m = _re.search(r"\*\*([^*（]+)", st)
+                nm = m.group(1).strip() if m else ""
+            elif "長期知情表" in head and st.startswith("|"):
+                nm = "知:" + _re.sub(r"[★*| ]", "", st)[:16]
+            elif "現在（04_state）" in head and st.startswith("- 【"):
+                nm = "限:" + st[2:14]
+            if nm:
+                if nm in seen:
+                    skipped.append(nm.split(":")[-1][:8])
+                    continue
+                printed.add(nm)
+            if "排程" in head and (st.startswith("[註") or st.startswith("[參]")):
+                continue
+            if lim and len(ln) > lim and not st.startswith("- 他不知道"):
+                ln = ln[:lim] + "…"
+            keep.append(ln)
+        if skipped:
+            keep.append("（本對話已印過、略：%s｜對話被壓縮後 hook 會清紀錄重印；要強制整份加 --full）" % "、".join(dict.fromkeys(skipped)))
+        out.append("\n".join(keep))
+        if "本回紅線卡" in head:
+            pl = _prefect_line()
+            if pl:
+                out.append(pl)
+    return "\n".join(out)
 
 
 
@@ -408,7 +484,7 @@ def red_card(a, full_text, summary_lines):
                     stale = "　★過期，存檔時用 edit 更新"
             out.append("· " + gm.clip(l[2:], 55) + stale)
     for l in full_text.split("\n"):
-        if ("已累積" in l and "未存" in l) or (a.v1 and "這回合該有了" in l):
+        if ("已累積" in l and "未存" in l) or (getattr(a, "v1", False) and "這回合該有了" in l):
             out.append("· ★" + gm.clip(l.strip(), 60))
     if a.v1:
         due = [l for l in full_text.split("\n") if "【日期到了】" in l]

@@ -2,8 +2,9 @@
 """agy.py ｜ Claude × agy 合作（2026/12/13 玩家定：Claude 寫，agy 只當第二讀者挑錯）
 
 用法：
-  python3 -X utf8 -I doc/agy.py review N      草稿 N.md 過 post.py 後、交稿前跑：agy 挑【漏】【錯】【假】【加】
-  python3 -X utf8 -I doc/agy.py plan C###     大節點（硬節點／每 4–5 回的大爆點）動筆前跑：agy 給三個演法
+  python3 -X utf8 -I doc/agy.py review N      post.py 過了就交稿，同時「背景」跑這支：agy 只回【錯】【假】各 ≤3 條（≤600 字）
+  python3 -X utf8 -I doc/agy.py plan C###     只有硬節點動筆前跑（軟節點會被擋，--force 強制）：agy 給三個演法
+  ★分級補釘（2026/12/13 Claude×agy 共識）：【錯】〔影響選擇〕→ 下一回回覆第一行告訴玩家並改；〔文字〕與【假】→ 存檔前行級修，不重寫、不打擾玩家
   加 --dry 只印要送的 prompt，不呼叫 agy
   加 --by claude：反過來，agy 當主筆時請 Claude 當第二讀者（claude -p 唯讀；Claude 沒額度就跳過）
 
@@ -12,7 +13,7 @@
   - agy 只挑錯與給點子，不准改檔、不准寫正文；採不採由 Claude 判斷，劇情方向最後玩家拍板。
   - 輸出存 doc/_pending/agy_review_N.md／agy_plan_C###.md（不進 git），終端只印報告本身。
 """
-import os, subprocess, sys
+import os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PEND = os.path.join(ROOT, "doc", "_pending")
@@ -26,12 +27,11 @@ COMMON = (
 )
 
 REVIEW = COMMON + (
-    "讀：doc/_pending/{n}.md（這回草稿）、doc/_pending/{n}.delta.md、doc/_pending/brief.md（排程、種子期限、人物卡、知情表）。\n"
-    "只回下面四段，每段最多 5 條、每條一行、附原句或出處；全部 1200 字內：\n"
-    "【漏】這回日期範圍內該演卻沒演、被跳過或只帶一句就打發的排程拍子／到期種子（看 brief 的〈排程〉〈種子期限〉）。\n"
-    "【錯】跟 log／帳本／人物卡／知情表矛盾：POV 寫到他不該知道的事、日期課表年齡、稱呼、物件去向。附證據出處。\n"
-    "【假】人物行為或對白不像真人：輪流報資訊、陸劇或網文腔、事情太順、NPC 沒脾氣、角色不像自己（對照 brief 人物卡與語氣表）。給原句＋一句改法。\n"
-    "【加】最多兩個讓這場更豐富的點子（配角自己的盤算、真的代價、校園小意外），不擠掉排程、不碰硬節點結果、不捏造家世。\n"
+    "讀：doc/_pending/{n}.md（這回草稿）、doc/_pending/{n}.delta.md、doc/_pending/brief.md（排程、人物卡、知情表）。"
+    "有疑點時**按疑點搜** doc/02_registry.md、doc/05_log_y3.md、doc/10_calendar.md（搜關鍵字，不要整檔通讀）。\n"
+    "事實類硬錯（日期課表、譯名、級長、用語）程式已經擋過，你專心抓程式抓不到的。只回兩段，每段最多 3 條、每條一行、附原句或出處；全部 600 字內：\n"
+    "【錯】臨場吃書：跟 log／帳本／人物卡／知情表矛盾、POV 寫到他不該知道的事、人物做了他身分或處境做不到的事。每條標〔影響選擇〕或〔文字〕：會改變玩家判斷（誰知道什麼、事件結果、人物立場）的標〔影響選擇〕。\n"
+    "【假】人物行為或對白不像真人：輪流報資訊、陸劇或網文腔、事情太順、NPC 沒脾氣或太快消氣、角色不像自己、套用前幾回同樣的橋段。給原句＋一句改法。\n"
     "沒有就寫「無」。"
 )
 
@@ -66,7 +66,7 @@ def run(prompt, out, dry):
 
 
 def main():
-    a = [x for x in sys.argv[1:] if x not in ("--dry", "--by", "claude", "agy")]
+    a = [x for x in sys.argv[1:] if x not in ("--dry", "--force", "--by", "claude", "agy")]
     dry = "--dry" in sys.argv
     if len(a) != 2 or a[0] not in ("review", "plan"):
         print(__doc__)
@@ -77,6 +77,10 @@ def main():
             sys.exit(f"找不到 doc/_pending/{key}.md")
         run(REVIEW.format(n=key), os.path.join(PEND, f"{BY}_review_{key}.md"), dry)
     else:
+        cal = open(os.path.join(ROOT, "doc", "10_calendar.md"), encoding="utf-8").read()
+        m = re.search(r"^- \[%s\][^\n]*?\| (硬|軟) \|" % re.escape(key), cal, re.M)
+        if not (m and m.group(1) == "硬") and "--force" not in sys.argv:
+            sys.exit(f"{key} 不是硬節點（或不在 10_calendar）→ 照共識不跑 plan；真的要跑加 --force")
         pack = os.path.join(PEND, f"pack_{key}.md")
         if not dry:
             r = subprocess.run(PY.split() + ["doc/cal.py", "pack", key], cwd=ROOT,

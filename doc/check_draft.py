@@ -225,6 +225,14 @@ def guard(text):
             out.append(f'[用語] {w} … {ctx(k, body)}')
     for k in re.finditer(r'(?<![走跑做寫看笑哭說講吃拿壓圈掛敲叫吹拉照烤緊慢快大小高遠近])得很(?![多快慢大高長好穩清楚用力重響尖緊開白暖亮香])', body):
         out.append(f'[用語] 得很（大陸口語「X得很」，台灣改「很X／非常X」） … {ctx(k, body)}')
+    # ★2026/12/13（Claude×agy 共識：事實錯交給程式）①皇冠錢幣譯名 ②非級長寫成級長 ③照抄範文句型／近 5 回原句
+    for k in re.finditer(r'銅納|銀西可|金加隆|銅幣納特|西克(?!斯)', body):
+        out.append(f'[譯名] 「{k.group(0)}」（皇冠：納特 Knut／西可 Sickle／加隆 Galleon） … {ctx(k, body)}')
+    for nm, al in _non_prefects():
+        for k in re.finditer(r'(?:%s)[^。！？\n「」]{0,10}(?:級長|徽章)|(?:級長|徽章)[^。！？\n「」]{0,4}(?:%s)' % (al, al), body):
+            out.append(f'[職位] {nm} 不是級長（02 名冊；級長只有 {"、".join(_prefects())}） … {ctx(k, body)}')
+    for frag, src in _copy_hits(body):
+        out.append(f'[查重] 「{frag}」跟{src}一樣（換成這場自己的動作與講法）')
     for k in re.finditer(r'得可[^。，、\n]{1,3}了|(?:^|[「，、])(?:諾|喏)[，,！]|眼底|慢條斯理|面不改色|大步流星|人聲鼎沸|興高采烈|極其|膝行|臉不紅氣不喘', body):
         out.append(f'[簡中網文腔] 「{k.group(0)}」（改乾淨台灣白話，去晉江／網文套語） … {ctx(k, body)}')
     for k in re.finditer(r'吃過(?:早餐|午餐|晚餐|早飯|午飯|晚飯|蛋糕|點心|東西|飯)', body):
@@ -1070,6 +1078,82 @@ def main():
         print(f'全文：{sys.argv[2]}')
     else:
         print(full)
+
+# ---- ★2026/12/13 職位／查重 helper ----
+_DOC = os.path.dirname(os.path.abspath(__file__))
+_ROSTER = None
+
+
+def _roster():
+    global _ROSTER
+    if _ROSTER is None:
+        _ROSTER = []
+        try:
+            reg = open(os.path.join(_DOC, '02_registry.md'), encoding='utf-8').read()
+        except OSError:
+            reg = ''
+        for line in reg.splitlines():
+            if re.match(r'\s*- \*\*[葛雷赫史]\*\*：', line):
+                for m in re.finditer(r'\**([A-Z][A-Za-z\.\-]+(?: [A-Z][A-Za-z\.\-]+)?)\**（([^）]*)）', line):
+                    _ROSTER.append((m.group(1), '級長' in m.group(2) or '主席' in m.group(2)))
+    return _ROSTER
+
+
+def _prefects():
+    return [n for n, p in _roster() if p]
+
+
+ALIAS = {'Rosalind Marlowe': 'Roz|Rosalind'}
+
+
+def _non_prefects():
+    out = []
+    for n, p in _roster():
+        if p:
+            continue
+        al = ALIAS.get(n) or re.escape(n.split()[0])
+        out.append((n, al))
+    return out
+
+
+def _shingles(t, n):
+    t = re.sub(r'[\sA-Za-z0-9]', '', t)
+    return {t[i:i + n] for i in range(len(t) - n + 1)}
+
+
+def _copy_hits(body):
+    hits = []
+    narr_d = re.sub(r'[\s]', '', body)
+    try:
+        st = open(os.path.join(_DOC, 'style.md'), encoding='utf-8').read()
+        st = st[st.index('## 三、黃金範文'):st.index('## 四、')]
+    except (OSError, ValueError):
+        st = ''
+    for sent in re.split(r'[。！？\n]', st):
+        sent = re.sub(r'[「」\s]', '', sent)
+        if len(sent) >= 7 and sent[:12] in narr_d and len(sent[:12]) >= 7:
+            hits.append((sent[:12], 'style 範文'))
+    try:
+        import glob
+        logs = sorted(glob.glob(os.path.join(_DOC, '05_log_y*.md')))
+        lg = open(logs[-1], encoding='utf-8').read()
+        heads = [m.start() for m in re.finditer(r'^### #\d+', lg, re.M)]
+        recent = lg[heads[-5]:] if len(heads) >= 5 else lg
+    except (OSError, IndexError):
+        recent = ''
+    if recent:
+        rs = _shingles(re.sub(r'「[^」]*」', '', recent), 14)
+        nb = re.sub(r'[\sA-Za-z0-9]', '', re.sub(r'「[^」]*」', '', body))
+        spans, cur = [], None
+        for i in range(len(nb) - 13):
+            if nb[i:i + 14] in rs:
+                cur = [cur[0], i + 14] if cur and i <= cur[1] else [i, i + 14]
+                if spans and spans[-1][0] == cur[0]:
+                    spans[-1] = cur
+                else:
+                    spans.append(cur)
+        hits += [(nb[a:b][:30], '近 5 回 log 旁白') for a, b in spans[:4]]
+    return hits[:8]
 
 if __name__ == '__main__':
     main()
