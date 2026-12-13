@@ -540,3 +540,5 @@
 - **#749**：Ellery 新知道：媽今年織襪子比去年熟練沒跳針；Roz 從 Angelina 聽說他書包被 Draco 他們弄髒｜Roz 新知道：弟弟已經自己找 Draco 算過帳了｜Ellery 不知道：黑門裡 Idalie 準備的生日禮物是什麼
 - **#748**：Ellery 新知道：Hermione 早就察覺 Idalie 禮拜三在小屋答得太快、猜到她覺得紀錄沒用，決定同時查上訴與執行期限；Garrett 開始在圖書館用推得掉的方式找碴陷害他｜Hermione 新知道：de Valombre 其實不讓 Marlowe 講破、是 Marlowe 自己提醒她光靠紀錄不夠｜Garrett 新知道：Marlowe 沒告狀也不好惹，當眾敢回嘴酸他色盲｜Ellery 不知道：Hermione 其實知道他跟 Idalie 在一起（且與 Idalie 互握秘密）；室友明天準備了什麼蛋糕
 - **#747**：Ellery 新知道：Idalie 其實不是不在乎海格，那天一個人走回城堡手凍得很慘也很委屈；她同意他提醒 Hermione「光靠紀錄不夠」｜Idalie 新知道：他去小屋補簽了 10/20 她留的那一格，也知道他不是要拆她的台｜Ellery 不知道：她右手發冷背後有催狂魔與石化陰影；她正在畫明天給他的密道路線圖禮物
+- **#752**：Idalie 新知道：Fred 與 George 手裡確實有能即時看到人在城堡哪裡的東西（非巧合也非線人）；Tracey 媽媽 Linda 勸她別理小報並寄來暖暖包手套｜Daphne、Tracey 新知道：雙胞胎不知怎麼竟能準確堵在冷清的舊儲藏走廊盡頭｜Fred、George 新知道：Idalie 故意換冷門路線試探他們（雙胞胎故意露出破綻逗她）｜Ellery 不知道：10/24 晚史院三人組夜溜廚房及雙胞胎堵路整場
+- **#751**：Ellery 新知道：Idalie 的父親上禮拜有回信，多半是秘書打的、講工作查驗的事叫她別管；Solène 開學後還沒回信｜Idalie 新知道：Solène 開學近況與催 Daphne 還信債；母親真澄法文日常與日文叮嚀保暖；Astoria 撞見 Draco 偷用右手切烤雞｜Daphne、Tracey 新知道：Ida 昨晚跟 Marlowe 過生日已經和好、沒把紙撕掉｜Ellery 不知道：10/24 史院女寢拆 Solène 與真澄家書及三人約今晚去廚房
