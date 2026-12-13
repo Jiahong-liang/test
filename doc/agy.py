@@ -5,6 +5,7 @@
   python3 -X utf8 -I doc/agy.py review N      草稿 N.md 過 post.py 後、交稿前跑：agy 挑【漏】【錯】【假】【加】
   python3 -X utf8 -I doc/agy.py plan C###     大節點（硬節點／每 4–5 回的大爆點）動筆前跑：agy 給三個演法
   加 --dry 只印要送的 prompt，不呼叫 agy
+  加 --by claude：反過來，agy 當主筆時請 Claude 當第二讀者（claude -p 唯讀；Claude 沒額度就跳過）
 
 設計（省 Claude token）：
   - agy 自己讀檔（唯讀 plan 模式），Claude 只付「讀報告」的錢；報告限 1200 字。
@@ -41,15 +42,22 @@ PLAN = COMMON + (
 )
 
 
+BY = sys.argv[sys.argv.index("--by") + 1] if "--by" in sys.argv[:-1] else "agy"
+
+
 def run(prompt, out, dry):
     if dry:
         print(prompt)
         return
-    r = subprocess.run(["agy", "-p", prompt, "--mode", "plan", "--print-timeout", "600s"],
-                       cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if BY == "claude":
+        cmd = ["claude", "-p", prompt, "--permission-mode", "plan",
+               "--allowedTools", "Read", "Grep", "Glob", "Bash(python3:*)"]
+    else:
+        cmd = ["agy", "-p", prompt, "--mode", "plan", "--print-timeout", "600s"]
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     text = (r.stdout or "").strip()
     if r.returncode != 0 or not text:
-        print("agy 失敗（額度或網路？）：", (r.stderr or "").strip()[-400:])
+        print(BY, "失敗（額度或網路？）→ 跳過這步照常交稿：", (r.stderr or "").strip()[-400:])
         sys.exit(1)
     with open(out, "w", encoding="utf-8") as f:
         f.write(text + "\n")
@@ -58,7 +66,7 @@ def run(prompt, out, dry):
 
 
 def main():
-    a = [x for x in sys.argv[1:] if x != "--dry"]
+    a = [x for x in sys.argv[1:] if x not in ("--dry", "--by", "claude", "agy")]
     dry = "--dry" in sys.argv
     if len(a) != 2 or a[0] not in ("review", "plan"):
         print(__doc__)
@@ -67,7 +75,7 @@ def main():
     if mode == "review":
         if not os.path.exists(os.path.join(PEND, f"{key}.md")):
             sys.exit(f"找不到 doc/_pending/{key}.md")
-        run(REVIEW.format(n=key), os.path.join(PEND, f"agy_review_{key}.md"), dry)
+        run(REVIEW.format(n=key), os.path.join(PEND, f"{BY}_review_{key}.md"), dry)
     else:
         pack = os.path.join(PEND, f"pack_{key}.md")
         if not dry:
@@ -76,7 +84,7 @@ def main():
             if not os.path.exists(pack):  # cal.py pack 沒自己寫檔就存它的輸出
                 with open(pack, "w", encoding="utf-8") as f:
                     f.write(r.stdout)
-        run(PLAN.format(c=key), os.path.join(PEND, f"agy_plan_{key}.md"), dry)
+        run(PLAN.format(c=key), os.path.join(PEND, f"{BY}_plan_{key}.md"), dry)
 
 
 if __name__ == "__main__":
