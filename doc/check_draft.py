@@ -257,8 +257,7 @@ def guard(text):
         if _sh > 0.38 and _lg < 0.25:
             out.append(f'[短句偏多] 對白 {len(_dl)} 句：6 字以下 {_sh:.0%}、15 字以上只有 {_lg:.0%}（基準 #716：34%／26%）→ 挑幾處讓人把話講完整：帶理由、帶具體的事、講到一半繞回來')
     narr = re.sub(r'「[^」]*」', '', _b)
-    for k in re.finditer(r'像是把[^。]{0,30}記下來|好像在說|意思是|等於是在|其實是在|代表她|代表他|像是在告訴', narr):
-        out.append(f'[潛台詞] 旁白替角色翻譯心思「{k.group(0)}」→ 只寫動作，讓讀者自己看出來 … {ctx(k, narr)}')
+    # ★2026/12/14 玩家定減法：〔潛台詞〕〔原因不講〕拿掉（逼出每場沉默收尾，是悶的主因之一）
     for nm, why in _no_show():
         al = re.escape(nm.split()[0]) + '|' + re.escape(nm.split()[-1])
         for k in re.finditer(al, body):
@@ -595,11 +594,6 @@ def judgment_check(text):
     narr = re.sub(r'「[^」]*」', '', body)
     for k in re.finditer(r'不是[^。！？\n]{1,25}[，。]\s*(?:是|而是)[^。」\n]{0,15}', narr):
         out.append(f'[不是X是Y] 旁白禁對比句（style〈一〉8）… {k.group(0)}')
-    # L1325（玩家 2026/12/11）：情緒直白、原因不講＝旁白解釋動機的句子列出來自己判斷，不擋稿（對白不查）
-    why = [s.strip()[:60] for s in re.split(r'(?<=[。？！\n])', narr) if MOTIVE_RE.search(s)]
-    if why:
-        out.append(f'[原因不講] 旁白有 {len(why)} 句像在解釋為什麼（style〈二〉L1325：寫情緒、不寫原因；事件因果、Ellery 照玩家給的原因可留）：')
-        out += ['   · ' + w for w in why[:5]]
     # L1001（玩家 2026/11/30 硬規則）：「看穿不講」限量＝同一週最多兩個人用、每處要寫拿什麼代替（00_rules 最優先② 7）
     import reaction_lint  # 詞表單一來源（L1027）
     kc = [k.group(0) for k in reaction_lint.KANCHUAN_RE.finditer(narr)]

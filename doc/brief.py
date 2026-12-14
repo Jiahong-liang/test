@@ -377,7 +377,11 @@ def main():
 
 # ★2026/12/13（玩家＋Claude×agy 共識）：終端直接印「瘦身簡報」(~10KB)，Claude 不再 Read 整份 brief.md；
 # 完整版照舊寫 _pending/brief.md 給 agy 背景審稿與需要時查。只截長行、丟註腳，不丟段落。
-SLIM_DROP_SECS = ("語感調音叉",)
+# ★2026/12/14 玩家定「做減法」：動筆前不印配額與寫法指導（完整版 brief.md 照留給 agy／查證）
+SLIM_DROP_SECS = ("語感調音叉", "防漏雷達", "近期看點素材")
+SLIM_DROP_LINES = ("· ★討論草稿", "- 【他眼裡的她", "- 【她眼裡的他")
+CARD_NEG = re.compile(r"不是|不要|不准|不冒失|別[寫讓用當]")
+SCENE_Q = "· ★動筆前只答三件事（00_rules 一-1）：①這場的拉扯／火花點 ②誰帶著脾氣、嘴硬或誤會講話 ③演完什麼真的變了或付出代價"
 SLIM_ROW = {"現在（04_state）": 170, "排程": 150, "在場的人：近況": 160, "最近知情": 220,
             "長期知情表": 110, "人物卡與稱呼": 260, "語氣與對象切換": 220}
 
@@ -418,6 +422,13 @@ def slim_text(full_text, seen=frozenset()):
         skipped = []
         for ln in sec.split("\n"):
             st = ln.strip()
+            if st.startswith(SLIM_DROP_LINES):
+                continue
+            if card_sec and st.startswith("| **") and st.count(" | ") >= 2 and "（" not in st.split(" | ")[1][:3]:
+                cells = ln.split(" | ")
+                segs = [re.sub(r"（[^）]*(?:不是|不要)[^）]*）", "", x) for x in cells[2].split("｜")]
+                cells[2] = "｜".join(x for x in segs if x.strip() and not CARD_NEG.match(x.strip("★ "))) or "—"
+                ln = " | ".join(cells)
             nm = ""
             if card_sec and st.startswith("|"):
                 m = _re.search(r"\*\*([^*（]+)", st)
@@ -440,6 +451,7 @@ def slim_text(full_text, seen=frozenset()):
             keep.append("（本對話已印過、略：%s｜對話被壓縮後 hook 會清紀錄重印；要強制整份加 --full）" % "、".join(dict.fromkeys(skipped)))
         out.append("\n".join(keep))
         if "本回紅線卡" in head:
+            out.insert(len(out) - 1, SCENE_Q)
             od = _re.search(r"— ★過了日期還沒演[^\n]*\n((?:- \[C[^\n]*\n?)+)", full_text)
             if od:
                 out.append("· ★過期沒演（軟超過 7 天、硬過期都會擋存檔；演、move，drop 先問玩家）：" + "；".join(x[2:60] for x in od.group(1).strip().split("\n")))
