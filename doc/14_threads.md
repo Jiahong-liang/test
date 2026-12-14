@@ -6,7 +6,7 @@
 > 格式：`@線 名稱｜每 N 回｜正規式｜下一拍：…[｜起：YYYY/M/D]`
 
 ## 感情與曖昧
-@線 Tracey 迷 Cedric｜每 10 回｜Tracey[^\n]{0,80}(Cedric|Diggory)|(Cedric|Diggory)[^\n]{0,80}Tracey｜下一拍：★#721 入口大廳 Diggory 經過，Tracey 話停住、課表拿反（Daphne 轉正）；10/31 活米村 Tracey 遠遠看到 Cedric 硬裝沒看到；11/6 暴雨賽 Cedric 抓到金探子後要求重賽（C943）她更迷；定位＝追星、不是真戀愛（L1156）；四年級 Cedric×Cho＝偶像交女朋友（哀號一下照樣看熱鬧，不是失戀）；1995/6/24 偶像死＝她第一次真的失去（種470）｜起：1993/11/1
+@線 Tracey 迷 Cedric｜每 10 回｜Tracey[^\n]{0,80}(Cedric|Diggory)|(Cedric|Diggory)[^\n]{0,80}Tracey｜下一拍：★#721 入口大廳 Diggory 經過，Tracey 話停住、課表拿反（Daphne 轉正）；10/31 活米村 Tracey 遠遠看到 Cedric 硬裝沒看到；★#766 暴雨賽 Cedric 抓到金探子後要求重比，Tracey 在看台上哭了；定位＝追星、不是真戀愛（L1156）；四年級 Cedric×Cho＝偶像交女朋友（哀號一下照樣看熱鬧，不是失戀）；1995/6/24 偶像死＝她第一次真的失去（種470）｜起：1993/11/1
 @線 Terry 喜歡 Daphne｜每 12 回｜Terry[^\n]{0,60}(Greengrass|Daphne)|(Greengrass|Daphne)[^\n]{0,60}Terry｜下一拍：Tracey 先看出來、Daphne 裝沒看到；Terry 練拼字；Ellery 知道、不傳話（種126）｜★收尾（L1156）：四年級耶誕舞會前 Terry 試探、被 Daphne 體面回絕，線收（02「對 Terry 一點意思都沒有」照舊）｜起：1993/11/1
 @線 Michael 在意 Morag｜每 12 回｜Michael[^\n]{0,60}Morag|Morag[^\n]{0,60}Michael｜下一拍：★#720 Stephen 當眾看出來（Michael 偷倒白鮮、Morag 整把倒回）；Michael 在天文塔問 Ellery 沒問完；10/13 重鋪白鮮去不去幫；Terry 遲早記進筆記本｜★#721 下塔 Michael 問 Ellery 平常怎麼對 de Valombre，被 Ellery 問是不是喜歡 Morag，否認、拿「比較好的朋友」堵回來＝Ellery 也看出來了｜★L1154 收尾方向：三年級沒在一起、四年級自己淡掉；1994 耶誕舞會照原作認識 Ginny（五年級交往、5 月底決賽後被甩）｜★#729 他沒去幫重鋪（照 Ellery 說的「她不講就做自己的事」），Morag 架子卡鐵鉤自己開口叫他抬，他回來小聲「她叫我耶」、Stephen「這次你沒從我們罐子裡抓」；下一拍：Terry 記進筆記本或球場上兩人｜起：1993/11/1
 @線 Megan×Anthony 互嗆｜每 15 回｜Megan[^\n]{0,60}Anthony|Anthony[^\n]{0,60}Megan｜下一拍：六月押注舊帳互嗆，被旁人當成曖昧，兩人都否認｜起：1993/11/1
@@ -15,11 +15,11 @@
 
 ## 欺負與記仇
 @線 Garrett 找碴｜每 6 回｜Garrett|Holloway｜下一拍：見 C954（赫四、去年情人節卡片沒回、輸給麻瓜的兒子）｜起：1993/10/11
-@線 Draco 記恨｜每 10 回｜Draco|Malfoy｜下一拍：見 C955（巴嘴、他常去海格那裡；有觀眾才酸；這條 Ellery 自己回擊）｜起：1993/11/1
+@線 Draco 記恨｜每 10 回｜Draco|Malfoy｜下一拍：★#774 Draco 當眾學「算完了就不幫了嗎」、被 Idalie 點破第一卷是 Crabbe 寫的＝丟臉記帳；接下來拿那句繼續酸（有觀眾才酸；Ellery 自己回擊）；墨水那筆（種972 收）一併記著｜起：1993/11/1
 
 ## 主角群與配角群
 @線 她的權勢上門｜每 15 回｜通融|說一聲|走後門|方便之門|de Valombre 家的女婿|表妹｜下一拍：見 03 L1203〈權勢上門池〉（a 名門平輩晚餐、b Aubry 託 Solène、c Roz 隊友、h Tracey 同事、e 斯萊哲林家長、2004 接班後變多）｜起：2000/1/1
 @線 他成了她的門｜每 20 回｜跟你太太說|跟妳先生說|幫我問問她|透過你太太｜下一拍：見 03 L1203 g（客人、同學要他轉達；轉＝破不靠她、拒＝得罪人）、Terry 那條｜起：2000/1/1
 @線 Ida 替他決定→三年級爆一次｜每 8 回｜又是妳想|我來想|替我決定|背著我|妳先做了｜下一拍：10/1 假地點已演（#716）→ Garrett 那件她背著處理（C993）→ C234 大吵（11/25–12/10；L1189、L1192）｜★#725 背景一拍：她心裡定了活米村那架琴錢她付、不跟他講
 @線 哈利三人組｜每 7 回｜Harry|Hermione|Granger｜下一拍：Roz 的球隊練習碰到 Harry；算命學 Hermione；Ron 下棋；10/31 Harry 沒許可單留在城堡
-@線 Astoria 六人團｜每 4 回｜Astoria|Nora|Toby|Callum|Felix｜下一拍：一年級的第一次（C956）、C940、C941；Astoria 會主動跑來找 Ellery 問問題
+@線 Astoria 六人團｜每 4 回｜Astoria|Nora|Toby|Callum|Felix｜下一拍：★#770–#771 Astoria 幫兩人收東西、看到鼻子印（「撿到一隻老鼠」）；接 C972 Nora 生日 11/24、C372 院內生存課；Astoria 會主動跑來找 Ellery 問問題
