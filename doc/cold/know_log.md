@@ -569,3 +569,5 @@
 - **#778**：Ellery 新知道：這個禮拜不能坐圖書館靠窗那排；她右手縮在袖子裡、改左手遞東西（他 #768 就知道冷會發緊，她只說走廊本來就冷）｜Idalie 新知道：他趕過樓梯、撞到膝蓋（哪一層、去哪她不知道）、七點零四分才到
 - **#777**：Ellery 新知道：Flitwick 不准換禁閉；Snape 只跟 Flitwick 講四樓與二十分、Flitwick 不問；Smith 禮拜四晚上被罰溫室、認定他告狀｜Smith 新知道：Marlowe 跑去 Flitwick 那裡要替 Corner 關禁閉
 - **#776**：Ellery 新知道：Michael 為他推 Smith、明晚找 Filch；Michael 氣的是什麼都不能問｜Idalie 新知道：Michael 推了 Smith、他從頭到尾沒站起來；今晚不能坐壁爐高背椅（Ellery 不知道）
+- **#781**：Michael、Anthony（Terry 半睡）新知道：Ellery 每個禮拜二跟 Lupin 學護法咒、理由是他會冷（答應不講）｜Padma 新知道（假）：Ellery 每個禮拜二學跳舞
+- **#780**：Ellery 新知道：Filch 也被 Snape 叫去晚上多繞四樓；Lupin 11/16 起每個禮拜二教他護法咒；三加隆護身符沒用；Lupin 知道 Roz 為什麼怕那一句、不講（要問媽媽）；Ernie 幫他講話｜Lupin 新知道：Ellery 的圍巾借人了；他答應某人去看腳印｜赫院早餐的人新知道：Smith 說 Marlowe 告狀、Ernie 說 Sprout 不會因告狀罰人
