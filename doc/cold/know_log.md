@@ -550,3 +550,7 @@
 - **#759**：Ellery 新知道：舊樂器行角落那架深胡桃木舊鋼琴低音沒鬆、音色不錯，Idalie 打算十二月再來；Idalie 買了三張巫師空白錄音唱片｜Idalie 新知道：上午桑科門口 Garrett Holloway 當眾遞便宜糖袋酸 Ellery，被 Ellery 拿圖書館分不清書架反嗆回去｜Pansy、Millicent 新知道：10/31 下午 Ellery 與 Idalie 一起出現在活米村樂器行，由 Idalie 付錢、Ellery 幫提袋子
 - **#758**：Ellery 新知道：Hector 跟 Bryony 已和好在活米村約會；Garrett 開始在公開場合拿小報羞辱他且被他公開嗆僵記仇；Pansy 與 Millicent 正往樂器行小巷走｜Idalie、Daphne、Tracey 新知道：Mirabel Burke 當眾拿風雅牌十二加隆仿東雲款羞辱 Tracey，被 Idalie 正面反刺當眾下不來台
 - **#757**：Ellery 新知道：Idalie 10/27 傍晚確實自己去三樓練琴；她對買琴後的想法是放假不用搬、畢業再縮或留著，買琴錢先推說「到時候再講」｜Idalie 新知道：Ellery 打算以後買琴自己也要出一點錢（他不想被 Smith 講中）；Ellery 星圖本角落留著墨水退掉後的淡灰印子
+- **#764**：Ellery 新知道：1637《狼人行為準則》沒有狼人簽名（簽就要承認）；Idalie 下午會狼人那題，不舉手是因為「五分不會回來，只會多一件事讓 Malfoy 講」｜Idalie 新知道：他第三卷最後一句在講 Snape 跟 Lupin｜Hermione 新知道：Idalie 會坐到他對面
+- **#763**：Ellery 新知道：Snape 認為 Lupin 速度太慢、沒留進度紀錄；狼人瞳孔口鼻比尾巴好認、圖書館有《狼人行為準則》（Anthony）｜Terry 新知道：Lupin 的病他排除狼人、吸血鬼
+- **#762**：Ellery 新知道：《女巫週刊》豪擲與派律師報導（11/3 Mandy 唸的）；Snape 11/4 代 Lupin 上課、黑板跳到狼人｜Tracey、Daphne、Idalie 新知道：《女巫週刊》登豪擲與派律師報導；Honoria 當眾拿 Nora 爸爸是麻瓜酸她｜Nora、六人團新知道：Idalie 會為她們坐到後面｜Gemma 新知道：Honoria 在交誼廳當眾拿 Nora 的麻瓜爸爸酸人、被 Idalie 逼改口
+- **#761**：Ellery 新知道：Roz 天亮寫信回家報平安、沒寫他往地窖走；胖女士躲在別層樓的地圖裡，要換一個找人決鬥的騎士畫像守葛院門；Idalie 睡袋夜坐到四點、在數雷文克勞那一區；Astoria 枕在她腿上流口水；Tracey 哼歌被 Daphne 摀嘴｜Roz 新知道：Smith 當眾笑 Ellery「怕他姊」（答應不去找）｜Idalie 新知道：他往地窖走是去看她們

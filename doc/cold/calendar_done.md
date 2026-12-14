@@ -351,3 +351,6 @@
 - [C990] 1993/11/11–11/30 | 軟 | 【Astoria 學 Idalie 回嘴 Honoria（原 C941③，接 C940②｜L1110）】 | C941、C940、種893、L1110 ｜ ☑#768
   [b1] 11 月：Honoria 不敢碰 Idalie 改酸 Tracey 的媽是麻瓜護士 → Astoria 學 Idalie 的冷臉跟問句回嘴，問完不知道下一步愣住（一半好笑一半有效），被扣分（第二次）→ Tracey 又感動又丟臉，Daphne 收尾，跟 Tracey 說大意「下次她要闖禍，妳先叫我」＝沒講開反而更近
   [參] 接種893：學 Idalie 那套傷過 Nora，這次幫到 Tracey
+- [C956.b5] ☑#770 | 原：Toby 的情報換餅乾生意被 Filch 抓到，全團罰擦獎盃 | 實：Toby 的密道換餅乾生意害全團被 Filch 罰擦獎盃，提水桶上四樓
+- [C956] 1993/10/1–11/30 | 軟 | 【Astoria 六人團｜一年級的第一次（L1121；Idalie 段為主，偶爾跟 Ellery 交集）】 | 02 六人團、07 A、種853、L1121、14_threads ｜ ☑#770
+  [參] Toby×Nora 拌嘴（種853 前置）、Felix×Bea 吵球賽、Callum 慢半拍那句照 07 A 池
