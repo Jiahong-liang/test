@@ -546,3 +546,7 @@
 - **#755**：Ellery 新知道：Idalie 知道里拉琴七到十二根弦且提醒別亂報數字；Lupin 快到月底又臉色發白喝 Snape 熬的藥，且聽到禁林邊瘦長大狗腳印時倒茶明顯頓半拍、鄭重要他天黑別靠近禁林；Pansy 放話禮拜天活米村盯人；雷院布告欄貼出 10/31 活米村出發通知｜Idalie 新知道：Ellery 昨天傍晚在禁林邊泥地看到比牙牙更大更瘦長的大狗腳印且海格也皺眉｜Lupin 新知道：10/25 傍晚禁林邊球場外泥地出現比牙牙更大、形狀瘦長的大狗腳印且海格也看過
 - **#754**：Ellery 新知道：禁林邊泥地有異常瘦長的大狗腳印且海格看到也皺眉叮嚀天黑別靠近；海格精神略好一點、巴嘴皮帶好好的｜海格新知道：禁林邊出現異常大狗腳印｜Idalie、Daphne、Tracey 新知道：Nora 想家（媽媽魔法部文書、爸爸布里斯托麻瓜銀行）｜Ellery 不知道：10/25 晚史院交誼廳三個姊姊陪想家的 Nora 與 Astoria
 - **#753**：Ellery 新知道：Terry 變形學補考過關；Draco 吊帶被 Astoria 當眾拆穿完全接不下去；Michael 弄丟了 Roger 的訓練快浮球在禁林邊樹叢且聽到林裡有踩樹枝動靜｜全大廳新知道：Draco 禮拜五偷用右手切烤雞拿鹽罐，被一年級拆穿到說不出話
+- **#760**：Ellery 新知道：10/31 下午 Harry 在 Lupin 辦公室見 Snape 端冒煙苦藥、站門口看 Lupin 喝完才走；Harry 懷疑 Snape 下毒；胖女士畫布被割成一條條（Roz：畫框裡只剩布條）、她躲進別幅畫；Roz 從七樓跑下來一路在想雷文克勞塔有沒有人去敲門｜Harry 新知道：Ellery 禮拜二補課也在 Lupin 桌上見過一樣的冒煙杯子、Lupin 說是 Snape 熬的｜Tracey、Daphne 新知道：Idalie 買了三張空白唱片，對外說是錄練琴抓錯音（公開掩護，L1072），給了 Tracey 一張；Daphne 聽出說法不對、沒問｜Idalie 新知道：Pansy 在史院寢室講樂器行提袋子；他在入口大廳被 Roz 當眾揪回
+- **#759**：Ellery 新知道：舊樂器行角落那架深胡桃木舊鋼琴低音沒鬆、音色不錯，Idalie 打算十二月再來；Idalie 買了三張巫師空白錄音唱片｜Idalie 新知道：上午桑科門口 Garrett Holloway 當眾遞便宜糖袋酸 Ellery，被 Ellery 拿圖書館分不清書架反嗆回去｜Pansy、Millicent 新知道：10/31 下午 Ellery 與 Idalie 一起出現在活米村樂器行，由 Idalie 付錢、Ellery 幫提袋子
+- **#758**：Ellery 新知道：Hector 跟 Bryony 已和好在活米村約會；Garrett 開始在公開場合拿小報羞辱他且被他公開嗆僵記仇；Pansy 與 Millicent 正往樂器行小巷走｜Idalie、Daphne、Tracey 新知道：Mirabel Burke 當眾拿風雅牌十二加隆仿東雲款羞辱 Tracey，被 Idalie 正面反刺當眾下不來台
+- **#757**：Ellery 新知道：Idalie 10/27 傍晚確實自己去三樓練琴；她對買琴後的想法是放假不用搬、畢業再縮或留著，買琴錢先推說「到時候再講」｜Idalie 新知道：Ellery 打算以後買琴自己也要出一點錢（他不想被 Smith 講中）；Ellery 星圖本角落留著墨水退掉後的淡灰印子
