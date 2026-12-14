@@ -6,7 +6,7 @@
   2. 還沒有 N.delta.md → 跑 delta_stub 產極簡 delta 骨架
      已有 N.delta.md 且沒有 TODO → 直接跑 save.py --pending --dry 試存驗收
 """
-import os
+import os, re
 import subprocess
 import sys
 
@@ -48,6 +48,15 @@ def main():
     res = run([os.path.join(HERE, "save.py"), "--pending", "--dry"])
     lines = res.splitlines()
     print("\n".join(lines[-30:]) if len(lines) > 30 else res)
+    # ★2026/12/14 玩家定減法：防漏雷達不在動筆前印，寫完設計待選時才看（不硬塞）
+    try:
+        full = open(os.path.join(HERE, "_pending", "brief.md"), encoding="utf-8").read()
+        m = re.search(r"======== 防漏雷達[^\n]*\n(.*?)(?=\n========|\Z)", full, re.S)
+        if m and m.group(1).strip():
+            print("\n=== 選項靈感（防漏雷達｜久沒演的區塊，合適才放進待選，不硬塞）===")
+            print(m.group(1).strip())
+    except OSError:
+        pass
 
 
 if __name__ == "__main__":
