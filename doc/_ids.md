@@ -491,3 +491,4 @@
 - C464｜2026-12-15 22:50｜【套房裝書架】他、Ida、Daphne、Tracey：不用魔法裝麻瓜書架、煮白醬
 - C465｜2026-12-15 22:50｜【Aubry 倉庫】Solène、Ida、他：搶救她二哥訂錯的一批乾苔蘚
 - C466｜2026-12-15 22:50｜〔Idalie 段〕Solène 生日，巴黎：Ida、Daphne、Tracey
+- C467｜2026-12-15 22:50｜〔Idalie 段〕復活節假，Daphne 帶 Astoria 來：跟 Ida、
