@@ -492,3 +492,4 @@
 - C465｜2026-12-15 22:50｜【Aubry 倉庫】Solène、Ida、他：搶救她二哥訂錯的一批乾苔蘚
 - C466｜2026-12-15 22:50｜〔Idalie 段〕Solène 生日，巴黎：Ida、Daphne、Tracey
 - C467｜2026-12-15 22:50｜〔Idalie 段〕復活節假，Daphne 帶 Astoria 來：跟 Ida、
+- C468｜2026-12-15 22:50｜〔Idalie 段一筆〕Astoria 18 歲（5/2）：Ida 的禮物算好提
