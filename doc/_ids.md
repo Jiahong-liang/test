@@ -493,3 +493,4 @@
 - C466｜2026-12-15 22:50｜〔Idalie 段〕Solène 生日，巴黎：Ida、Daphne、Tracey
 - C467｜2026-12-15 22:50｜〔Idalie 段〕復活節假，Daphne 帶 Astoria 來：跟 Ida、
 - C468｜2026-12-15 22:50｜〔Idalie 段一筆〕Astoria 18 歲（5/2）：Ida 的禮物算好提
+- C469｜2026-12-15 22:50｜【卡拉 OK】Tracey 20 歲前一晚（晚上），倫敦一家日本餐廳樓下的包廂：
