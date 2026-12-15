@@ -579,3 +579,7 @@
 - **#788**：Idalie 新知道：雙胞胎有能看到人在城堡哪裡的東西（他們這邊看不到四樓那間）、Snape 巡四樓的時間（Filch 還沒）｜Fred、George 新知道：她要四樓巡邏時間｜Neville 新知道（不知從哪）：Ellery 幫 Harry 看什麼腳印｜Ellery 新知道：Neville 不知從哪聽到他幫 Harry 看腳印
 - **#787**：Harry 新知道：禁林邊有新的大狗腳印、海格垃圾桶被翻；海格猜到是他託的｜Tracey、Daphne 新知道：Ida 寫字條給 Fred 和 George「問一件事」｜Ellery 新知道：Harry 想去找 Lupin 學對付催狂魔；催狂魔靠近時 Harry「聽到」東西
 - **#786**：Michael 新知道：禁林邊有比牙牙大很多的新腳印；看出 Ellery 的朋友在怕它不是狗（不知道是誰）｜海格猜：託他來看的是 Harry｜古代魔文全班、Idalie 新知道：拓印是四樓樓梯口石柱拓的、下禮拜五全班去四樓｜Ellery 新知道：腳印是新的、海格垃圾桶被翻
+- **#793**：Ellery 新知道：她自己白天去過四樓（懷疑是禮拜六下午，不確定）；她自己決定吃糖、跟雙胞胎換了東西（不知道是什麼）；今晚七點半 Snape 辦公室｜Idalie 新知道：Ellery 有一件跟 Michael 蜘蛛網有關的事還沒想好怎麼講；Filch 巡四樓的時間（鏡子背面）｜全校新知道：她替雙胞胎說話、頭髮變紅是自己吃的
+- **#792**：Ellery 新知道：Michael 大概猜到是掃帚間（最後一格小問號）、答應不找不講；水桶被 Michael 忘在外面；Idalie 昨天有事、還沒想好怎麼講｜Michael 新知道：「應該沒有吧」是假的、那件事是「不能講」｜Tracey、Daphne 新知道：Idalie 半夜在想別人的一件事、還沒想好要不要講｜Idalie 新知道：Ellery 禮拜六在圖書館等了兩個多小時
+- **#791**：Ellery 新知道：Michael 下午開了十一扇門找房間、跟水桶講話；黏住咒唸太重學生解不開、要找老師或等一到三小時｜Michael、Terry、Anthony 新知道：Garrett 11/10 在石階用絆腳咒、手插口袋偷唸；Cedric 是自己看出來的、不是 Ellery 告狀｜Ellery 不知道：Idalie 下午看到 Michael 在找
+- **#790**：Ellery 新知道：Idalie 九月就看出 Hermione 一件事、沒講（不知道是什麼）；Michael 去四樓掃帚間找過、沒找到；Garrett 被 Cedric 唸了、以為是他告狀｜Ellery 不知道：Idalie 下午在四樓、看到 Michael｜Idalie 新知道：Michael 一個人在找房間、找過掃帚間沒看到門｜Hermione 新知道：Idalie 沒有把她的事告訴 Ellery｜Michael 新知道：Ellery 看出他去過哪裡
