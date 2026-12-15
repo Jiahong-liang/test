@@ -571,3 +571,7 @@
 - **#776**：Ellery 新知道：Michael 為他推 Smith、明晚找 Filch；Michael 氣的是什麼都不能問｜Idalie 新知道：Michael 推了 Smith、他從頭到尾沒站起來；今晚不能坐壁爐高背椅（Ellery 不知道）
 - **#781**：Michael、Anthony（Terry 半睡）新知道：Ellery 每個禮拜二跟 Lupin 學護法咒、理由是他會冷（答應不講）｜Padma 新知道（假）：Ellery 每個禮拜二學跳舞
 - **#780**：Ellery 新知道：Filch 也被 Snape 叫去晚上多繞四樓；Lupin 11/16 起每個禮拜二教他護法咒；三加隆護身符沒用；Lupin 知道 Roz 為什麼怕那一句、不講（要問媽媽）；Ernie 幫他講話｜Lupin 新知道：Ellery 的圍巾借人了；他答應某人去看腳印｜赫院早餐的人新知道：Smith 說 Marlowe 告狀、Ernie 說 Sprout 不會因告狀罰人
+- **#785**：Idalie、Daphne、Tracey、Astoria 新知道：McGonagall 只罰了 Astoria｜Tracey 新知道：Ida 說 Cedric 的事是「下禮拜四」｜Michael 新知道：Ellery 坐著是怕站起來 Smith 會把她講得更大聲（加隆）｜Ellery 新知道：Michael 在意 Morag 怎麼看他
+- **#784**：全校新知道：《竊竊私語》懸賞十加隆徵求兩人「躲在哪一層樓」的線報｜Ellery 新知道：她聽說學跳舞了（Parvati 在走廊跳）｜Idalie 新知道：他說禮拜二是 Lupin 補課、還沒學會
+- **#783**：Idalie、Daphne 新知道：Garrett 在石階用絆腳咒害 Marlowe 摔下去、他不告狀、叫 Tracey 不要跟 Idalie 講｜Idalie 新知道：禮拜四傍晚赫院球隊練球，Cedric 跟 Holloway 都會在｜Tracey 新知道（假）：Idalie 要安排她跟 Cedric 講話（不知道用途）｜Ellery 不知道：Tracey 講了
+- **#782**：Ellery 新知道：她有一本深綠小冊子（不知道記什麼）；「學跳舞」已傳到 Parvati、Tracey｜Idalie 新知道：Filch 也被 Snape 叫去繞四樓（時間不知道）；他不肯再問 Michael｜Tracey 新知道：Garrett 用絆腳咒害 Marlowe 摔下石階、Marlowe 不告狀還叫她不要跟 Idalie 講
