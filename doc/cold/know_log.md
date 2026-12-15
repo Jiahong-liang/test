@@ -575,3 +575,7 @@
 - **#784**：全校新知道：《竊竊私語》懸賞十加隆徵求兩人「躲在哪一層樓」的線報｜Ellery 新知道：她聽說學跳舞了（Parvati 在走廊跳）｜Idalie 新知道：他說禮拜二是 Lupin 補課、還沒學會
 - **#783**：Idalie、Daphne 新知道：Garrett 在石階用絆腳咒害 Marlowe 摔下去、他不告狀、叫 Tracey 不要跟 Idalie 講｜Idalie 新知道：禮拜四傍晚赫院球隊練球，Cedric 跟 Holloway 都會在｜Tracey 新知道（假）：Idalie 要安排她跟 Cedric 講話（不知道用途）｜Ellery 不知道：Tracey 講了
 - **#782**：Ellery 新知道：她有一本深綠小冊子（不知道記什麼）；「學跳舞」已傳到 Parvati、Tracey｜Idalie 新知道：Filch 也被 Snape 叫去繞四樓（時間不知道）；他不肯再問 Michael｜Tracey 新知道：Garrett 用絆腳咒害 Marlowe 摔下石階、Marlowe 不告狀還叫她不要跟 Idalie 講
+- **#789**：Ellery 新知道：Garrett 在赫院隊上把他摔下石階講成「自己滑倒」笑很久（Cedric 聽到但當成苔蘚）｜Cedric 新知道：Marlowe 的膝蓋傷、不肯講在哪跌的
+- **#788**：Idalie 新知道：雙胞胎有能看到人在城堡哪裡的東西（他們這邊看不到四樓那間）、Snape 巡四樓的時間（Filch 還沒）｜Fred、George 新知道：她要四樓巡邏時間｜Neville 新知道（不知從哪）：Ellery 幫 Harry 看什麼腳印｜Ellery 新知道：Neville 不知從哪聽到他幫 Harry 看腳印
+- **#787**：Harry 新知道：禁林邊有新的大狗腳印、海格垃圾桶被翻；海格猜到是他託的｜Tracey、Daphne 新知道：Ida 寫字條給 Fred 和 George「問一件事」｜Ellery 新知道：Harry 想去找 Lupin 學對付催狂魔；催狂魔靠近時 Harry「聽到」東西
+- **#786**：Michael 新知道：禁林邊有比牙牙大很多的新腳印；看出 Ellery 的朋友在怕它不是狗（不知道是誰）｜海格猜：託他來看的是 Harry｜古代魔文全班、Idalie 新知道：拓印是四樓樓梯口石柱拓的、下禮拜五全班去四樓｜Ellery 新知道：腳印是新的、海格垃圾桶被翻
