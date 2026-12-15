@@ -583,3 +583,7 @@
 - **#792**：Ellery 新知道：Michael 大概猜到是掃帚間（最後一格小問號）、答應不找不講；水桶被 Michael 忘在外面；Idalie 昨天有事、還沒想好怎麼講｜Michael 新知道：「應該沒有吧」是假的、那件事是「不能講」｜Tracey、Daphne 新知道：Idalie 半夜在想別人的一件事、還沒想好要不要講｜Idalie 新知道：Ellery 禮拜六在圖書館等了兩個多小時
 - **#791**：Ellery 新知道：Michael 下午開了十一扇門找房間、跟水桶講話；黏住咒唸太重學生解不開、要找老師或等一到三小時｜Michael、Terry、Anthony 新知道：Garrett 11/10 在石階用絆腳咒、手插口袋偷唸；Cedric 是自己看出來的、不是 Ellery 告狀｜Ellery 不知道：Idalie 下午看到 Michael 在找
 - **#790**：Ellery 新知道：Idalie 九月就看出 Hermione 一件事、沒講（不知道是什麼）；Michael 去四樓掃帚間找過、沒找到；Garrett 被 Cedric 唸了、以為是他告狀｜Ellery 不知道：Idalie 下午在四樓、看到 Michael｜Idalie 新知道：Michael 一個人在找房間、找過掃帚間沒看到門｜Hermione 新知道：Idalie 沒有把她的事告訴 Ellery｜Michael 新知道：Ellery 看出他去過哪裡
+- **#797**：Penelope、Percy 知道 Ellery 其實八點五十二分才到、三個人都不講｜Idalie 新知道：三樓有人丟糞彈、Filch 從四樓衝下去、沒抓到人（推出 Ellery 出來了，不知道是雙胞胎）｜Tracey、Daphne 新知道：Idalie 開學以後沒彈過爵士、譜收在文件夾
+- **#796**：Ellery 新知道：Filch 不會魔法（爆竹）、照信上教的念過一百遍；雙胞胎知道 Filch 在四樓坐了多久（怎麼知道的他不懂）；Penelope 跟 Percy 晚上在塔門口見面｜Penelope、Percy 新知道：Ellery 今天八點五十二分才到塔門口｜Ellery 不知道：Filch 為什麼今晚提早上四樓
+- **#795**：Ellery 新知道：她禮拜六在掛毯後面看到 Michael、水桶是她放回去的、Michael 對水桶說「跟我講一下是會死喔」｜Idalie 新知道：Michael 開了十一扇門、Ellery 說「應該沒有吧」被看出來、Michael 大概猜到掃帚間並答應不講；紅頭髮會讓全校知道她在哪；Filch 七點二十就上四樓｜Filch 新知道：掃帚間有人動過（不知道是誰）
+- **#794**：Ellery 新知道：她用吃糖換 Snape、Filch 巡四樓的時間；紅頭髮撐到禮拜五；她想拿二十加隆叫雙胞胎不投懸賞被拒；有人問了她一題很難的（不知道是誰）｜Idalie 新知道：紅頭髮要五天；Ellery 去問過 George（她本來就猜到）｜史院新知道：她說「我欠他們的」
