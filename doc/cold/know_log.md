@@ -608,3 +608,7 @@
 - **#817**：Ellery 新知道：Harry 聽到一個女的在叫、男的高聲笑；Lupin 一月才教 Harry｜Harry 新知道：Ellery 已經在跟 Lupin 學｜Idalie 新知道：無
 - **#816**：Ellery 新知道：Snape 明天起不巡四樓｜Idalie 新知道：同上｜Snape 新知道：他們兩個今天下午在四樓樓梯口
 - **#815**：Ellery 新知道：媽不追問了，爸要他們下次也一起寫｜Idalie 新知道：他 11/13 在圖書館是坐 Granger 對面等她；他算命學拿 P｜Hermione 新知道：無
+- **#822**：Ellery 新知道：Snape 問過她、她說了什麼｜Idalie 新知道：Flitwick 叫他去（全大廳看到 Flitwick 走到雷院桌）｜Snape 新知道：de Valombre 說是 Marlowe 在三樓盔甲後面撿到的
+- **#821**：Ellery 新知道：Filch 把箱子給 Snape、Flitwick 看過；大家以為四樓是糞彈倉庫｜Idalie 新知道：同上（四樓的說法）｜全校新知道：糞彈是 Marlowe、de Valombre、Corner 三個人在四樓樓梯炸的｜Flitwick 新知道：箱子＋「撿到的」說法（他懷疑雙胞胎）
+- **#820**：Ellery 新知道：無｜Idalie 新知道：無｜Tracey 新知道：糞彈爆了、Ida 全身綠；Ida 圍了他的圍巾
+- **#819**：Ellery 新知道：無｜Idalie 新知道：無｜Michael 新知道：禮拜五不用去（Ellery 替他）
