@@ -623,3 +623,7 @@
 - **#832**：Idalie 新知道：Daphne 從來沒畫過她的臉（沒問）｜Pansy 起疑：11/26 晚上 Ida 晚歸、頭髮塌｜Draco 對 Ellery 記恨加一筆
 - **#831**：媽、爸新知道：糞彈那件｜Roz 新知道：他 11/26 九點三十六才回塔｜全校新知道：Draco 的手好了
 - **#830**：Ellery 新知道：Penelope 的紅繩是 Percy 編的（她沒講名字，他猜得到）｜Tracey 新知道：12/4 補船跟烏賊道歉
+- **#837**：雷×史三年級全班新知道：Smith 的大拇指是被課本咬的、他替 Lucius 寫過假證詞｜★Draco 知道石板、信寄兩份（Lucius 收信後知道）｜Idalie 新知道：今天早上全部的事、Pansy 朗誦〈兩支拖把〉排在前面、Ellery 昨天就知道｜Ellery 新知道：媽以前也被赫院木桶淋過
+- **#836**：Ellery、Idalie 新知道：Smith 簽過假證詞給 Lucius、醫療廂房有他的單子｜★Draco 新知道：海格那邊可以要求看傷勢證明正本、Smith 的單子對他不利｜Michael、Terry、Stephen、Anthony 知道 Smith 九月就說是鷹馬咬的
+- **#835**：Ellery、Michael、Terry、Stephen 新知道：9/3 Stephen、Smith 都被課本咬去過醫療廂房；Flitwick 簽了、申請人只有 M；Pansy 要朗誦〈兩支拖把〉、五拍｜Anthony 知道前面那些、不知道五拍（先走了）｜Flitwick 猜到不寫學生名字是 Idalie 的主意，沒有說破
+- **#834**：Idalie 新知道：他六月就從吐司猜到一半；Hermione 有 1722 判例、海格排練的答案｜Ellery 新知道：她 9/8 有聽到 Malfoy 罵那句；六月半夜的細節｜★Nott 知道兩人在幫巴嘴找證據（不會講）
