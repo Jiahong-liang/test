@@ -612,3 +612,7 @@
 - **#821**：Ellery 新知道：Filch 把箱子給 Snape、Flitwick 看過；大家以為四樓是糞彈倉庫｜Idalie 新知道：同上（四樓的說法）｜全校新知道：糞彈是 Marlowe、de Valombre、Corner 三個人在四樓樓梯炸的｜Flitwick 新知道：箱子＋「撿到的」說法（他懷疑雙胞胎）
 - **#820**：Ellery 新知道：無｜Idalie 新知道：無｜Tracey 新知道：糞彈爆了、Ida 全身綠；Ida 圍了他的圍巾
 - **#819**：Ellery 新知道：無｜Idalie 新知道：無｜Michael 新知道：禮拜五不用去（Ellery 替他）
+- **#826**：Ellery 新知道：她的兩個結真的會互相拉鬆｜Idalie 新知道：他抱東西走樓梯真的會甩
+- **#825**：Filch 新知道：他們放糞彈是想讓他不用每天上四樓（聽成被可憐）
+- **#824**：Ellery 新知道：她明早七點會來；Lupin 這幾天身體不太好｜Idalie 新知道：Flitwick 信了
+- **#823**：Ellery 新知道：Flitwick 說媽以前上課很安靜、叫到都答得出來、一句都不多｜Flitwick 新知道：他們想給 Filch 一個犯人（拓印牌子的歉意）；Marlowe 猜得到誰放的箱子
