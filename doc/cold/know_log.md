@@ -596,3 +596,7 @@
 - **#801**：Ellery 新知道：Snape 請 Filch 提早上四樓，她禮拜一 7:36 就知道、來不及講；她八歲聽她父親說一個人沒有用｜Idalie 新知道：Filch 發現水桶凹、掃把塞反、守在掃帚間一個多小時；Filch 不會魔法（答應不用）；Ellery 沒有講 Garrett
 - **#806**：全年級新知道：Marlowe 只會五個音、音樂會要跟 Corner 上台、de Valombre 是指導老師｜Michael 新知道：過幾天要搬一箱糞彈去四樓給 Filch 找到，Idalie 也去（不知道為什麼，接受「不能講」）
 - **#805**：全年級知道他早上去三樓練習室跟 Idalie 學琴、學費是早餐（傳成「早餐約會」、傳成他很會彈）
+- **#810**：Ellery 新知道：她早上在數他的心跳、她自己一百一十二下｜Idalie 新知道：糞彈日子與地點、有箭頭這件事｜Daphne 新知道：紙條內容｜Fred、George 新知道：筆記本禮拜四那行不是 Ellery 塗的（看塗法猜的）、主意是 Idalie 想的（猜的）
+- **#809**：全校新知道：學琴要剪指甲、Pansy 沒有剪；Corner 跟 Marlowe 音樂會一起上台；Pansy 也要上台（表演待定）｜Idalie 猜到：Michael 這幾天不能來合奏
+- **#808**：Michael 新知道：有一個地方只有 Ellery 跟 Idalie 進得去（在哪裡不能講；裡面有爐子，會在那裡寫功課、下棋）；Idalie 知道他問水桶那句｜Ellery 新知道：她小時候學琴錯一個就要從頭，彈到不會錯才可以吃晚餐｜Agnes 新知道：Marlowe 跟 Corner 音樂會要彈五拍的〈快樂頌〉
+- **#807**：Ellery 新知道：她氣的是 Pansy 講得好像她不會教；她以前上台都先練到不會錯；Tracey 跟 Cedric 承認畫的是他｜Ellery 不知道：紙鋼琴背面那行字是她什麼時候寫的｜Idalie 新知道：「我要吃雞腿」是數五拍用的
