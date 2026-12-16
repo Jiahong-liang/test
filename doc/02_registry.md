@@ -568,7 +568,7 @@
 **1991 屆**
 - **葛**：Harry／Ron／Hermione／Neville／Seamus Finnigan／Dean Thomas／Lavender Brown／Parvati Patil／Fay Dunbar／Sally-Anne Perks
 - **雷**：**Ellery Marlowe**／Terry Boot／Michael Corner／Anthony Goldstein／Stephen Cornfoot／Kevin Entwhistle／Lisa Turpin／Mandy Brocklehurst／Padma Patil／Morag MacDougal／Sue Li
-- **赫**：Ernie Macmillan／Hannah Abbott／Susan Bones／Justin Finch-Fletchley／Wayne Hopkins／Megan Jones／★Zacharias Smith（原作人物｜#629 初登場：頭髮梳很整齊、袍子新、臭屁；押會；C184 收買）
+- **赫**：Ernie Macmillan／Hannah Abbott／Susan Bones／Justin Finch-Fletchley／Wayne Hopkins／Megan Jones／★Zacharias Smith（原作人物｜#629 初登場：頭髮梳很整齊、袍子新、臭屁；押會；C184 收買｜★#836–#837：怕丟臉、很在意頭髮與別人記不記得他；九月為了被 Draco 看得起寫假證詞；Ellery 替他扛過一次敲錯木桶、也當眾揭過他＝兩邊都欠著）
 - **史**：**Idalie de Valombre**／Daphne Greengrass／Tracey Davis／Pansy Parkinson／Millicent Bulstrode／Draco Malfoy／Crabbe／Goyle／Blaise Zabini／Theodore Nott
 
 **高年級（★改記「入學年」，`brief.py --cast` 依 `gm.YEAR_START` 自動換算今年幾年級或已畢業）**
