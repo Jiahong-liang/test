@@ -22,4 +22,4 @@
 @線 他成了她的門｜每 20 回｜跟你太太說|跟妳先生說|幫我問問她|透過你太太｜下一拍：見 03 L1203 g（客人、同學要他轉達；轉＝破不靠她、拒＝得罪人）、Terry 那條｜起：2000/1/1
 @線 Ida 替他決定→三年級爆一次｜每 8 回｜又是妳想|我來想|替我決定|背著我|妳先做了｜下一拍：10/1 假地點已演（#716）→ ★（L1464）Garrett 那件背著處理、互翻帳的大吵都取消；這條三年級不再推，四年級以後照 03 六-33｜★#725 背景一拍：她心裡定了活米村那架琴錢她付、不跟他講
 @線 哈利三人組｜每 7 回｜Harry|Hermione|Granger｜下一拍：Roz 的球隊練習碰到 Harry；算命學 Hermione；Ron 下棋；10/31 Harry 沒許可單留在城堡
-@線 Astoria 六人團｜每 4 回｜Astoria|Nora|Toby|Callum|Felix｜下一拍：★#770–#771 Astoria 幫兩人收東西、看到鼻子印（「撿到一隻老鼠」）；★#786 Astoria 學她回嘴 Honoria 被扣分；★#814 Nora 被 Honoria 當眾酸、Ida 教「第三間的鎖是好的、讓她自己講出來」；接 C972 Nora 生日 11/24、之後 C222 Nora 用上這一課；Astoria 會主動跑來找 Ellery 問問題
+@線 Astoria 六人團｜每 4 回｜Astoria|Nora|Toby|Callum|Felix｜下一拍：★#770–#771 Astoria 幫兩人收東西、看到鼻子印（「撿到一隻老鼠」）；★#786 Astoria 學她回嘴 Honoria 被扣分；★#814 Nora 被 Honoria 當眾酸、Ida 教「第三間的鎖是好的、讓她自己講出來」；★#821 Astoria 補唱 Nora 生日、Ida 託 Daphne 傳紙包；之後 C222 Nora 用上這一課；Astoria 會主動跑來找 Ellery 問問題
