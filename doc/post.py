@@ -37,7 +37,7 @@ def main():
     print(run(chk_cmd))
     print()
     import brief
-    print(brief.chat_gap() + "\n（交稿時把上面這行照抄給玩家；這回有瞎聊卻沒標〔瞎聊〕就補進標題）\n")
+    print(brief.chat_gap() + "\n（交稿時把上面幾行照抄給玩家；有★就先改；有瞎聊沒標就補進標題；聊天長出的約定開種子、開頭寫 [瞎聊後續]）\n")
     if not os.path.exists(delta):
         print("=== delta_stub（2.0 極簡骨架）===")
         print(run([os.path.join(HERE, "delta_stub.py"), str(n)]))

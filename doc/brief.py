@@ -388,12 +388,60 @@ def chat_gap():
     """玩家 2026/12/17：照標題標記數瞎聊回數。回傳給 GM 看的一行（brief 紅線卡、post 共用）。"""
     _, rs = gm.rounds(pending=True)
     last = rs[-1][0] if rs else 0
-    full = max([n for n, h, _, _ in rs if "〔整場瞎聊〕" in h] + [802])  # 802＝流星雨，標記開始前最後一場
-    part = max([n for n, h, _, _ in rs if "瞎聊〕" in h] + [802])
+    marks = [(n, m.group(1), [x.strip() for x in re.split("[、,]", m.group(2) or "") if x.strip()])
+             for n, h, _, _ in rs for m in [CHAT_RE.search(h)] if m]
+    full = max([n for n, w, _ in marks if w] + [802])  # 802＝流星雨，標記開始前最後一場
+    part = max([n for n, _, _ in marks] + [802])
     gap = last - full
-    return "· %s瞎聊：整場純聊天上次 #%d（隔 %d 回，目標 3 回一場）｜有瞎聊的回合上次 #%d（隔 %d 回）%s" % (
+    out = ["· %s瞎聊：整場純聊天上次 #%d（隔 %d 回，目標 3 回一場）｜有瞎聊的回合上次 #%d（隔 %d 回）%s" % (
         "★" if gap >= 3 else "", full, gap, part, last - part,
-        "→ 這一回或下一回就排一場整場瞎聊" if gap >= 3 else "")
+        "→ 這一回或下一回就排一場整場瞎聊" if gap >= 3 else "")]
+    # 話題輪替：最近 CHAT_COOL 回用過的先不用；剩不到 5 種提醒補新的
+    kinds = chat_kinds()
+    recent = {}
+    for n, _, ks in marks:
+        if last - n < CHAT_COOL:
+            for k in ks:
+                recent.setdefault(k, []).append(n)
+    free = [k for k in kinds if k not in recent]
+    if recent:
+        out.append("· 瞎聊話題先別用：" + "、".join(recent) + ("｜★沒用過的只剩 %d 種，補新的進 07_pools〈瞎聊〉" % len(free) if len(free) < 5 else "｜還有 %d 種沒用" % len(free)))
+    dup = sorted({k for k, ns in recent.items() if len(set(ns)) > 1})
+    if dup:
+        out.append("· 瞎聊★話題重複：%s（%d 回內用過，換一種）" % ("、".join(dup), CHAT_COOL))
+    if marks and marks[-1][0] == last:
+        bad = [k for k in marks[-1][2] if kinds and k not in kinds and not k.startswith("新：")]
+        if bad or not marks[-1][2]:
+            out.append("· 瞎聊★標題沒寫話題或名稱跟 07_pools 不同：%s（格式〔瞎聊｜夢、翻舊帳〕，新話題寫「新：名稱」）" % ("、".join(bad) or "空白"))
+    fu = chat_followups()
+    if fu:
+        out.append("· 瞎聊後續還沒收（合適就接，隔 5–10 回自然回來一次）：" + "；".join(gm.clip(x, 46) for x in fu[:4]) + ("；另 %d 件見 12_seeds" % (len(fu) - 4) if len(fu) > 4 else ""))
+    return "\n".join(out)
+
+
+CHAT_RE = re.compile(r"〔(整場)?瞎聊(?:｜([^〕]*))?〕")
+CHAT_COOL = 10
+
+
+def chat_kinds():
+    """07_pools〈瞎聊〉底下的話題名稱（縮排行冒號前面那段）。"""
+    m = re.search(r"^- ★\*\*瞎聊（[^\n]*\n((?:  - [^\n]*\n)+)", gm.read("07_pools.md"), re.M)
+    return [re.split("[：:]", l[4:], maxsplit=1)[0].strip() for l in m.group(1).splitlines()] if m else []
+
+
+def chat_followups():
+    """12_seeds＋未存 delta 裡標 [瞎聊後續] 的種子（收掉的種子會搬走，不會再印）。"""
+    texts = [gm.read("12_seeds.md")]
+    pend = gm.path(gm.PENDING)
+    if os.path.isdir(pend):
+        texts += [open(os.path.join(pend, f), encoding="utf-8").read() for f in sorted(os.listdir(pend)) if f.endswith(".delta.md")]
+    out = []
+    for l in "\n".join(texts).split("\n"):
+        if "[瞎聊後續]" in l:
+            s = re.sub(r"\[GM衍生\]|〔期限[^〕]*〕", "", l.split("[瞎聊後續]", 1)[1]).split("｜收：")[0].strip()
+            if s and s not in out:
+                out.append(s)
+    return out
 
 
 SLIM_ROW = {"現在（04_state）": 170, "排程": 150, "在場的人：近況": 160, "最近知情": 220,
