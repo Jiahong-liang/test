@@ -627,3 +627,7 @@
 - **#836**：Ellery、Idalie 新知道：Smith 簽過假證詞給 Lucius、醫療廂房有他的單子｜★Draco 新知道：海格那邊可以要求看傷勢證明正本、Smith 的單子對他不利｜Michael、Terry、Stephen、Anthony 知道 Smith 九月就說是鷹馬咬的
 - **#835**：Ellery、Michael、Terry、Stephen 新知道：9/3 Stephen、Smith 都被課本咬去過醫療廂房；Flitwick 簽了、申請人只有 M；Pansy 要朗誦〈兩支拖把〉、五拍｜Anthony 知道前面那些、不知道五拍（先走了）｜Flitwick 猜到不寫學生名字是 Idalie 的主意，沒有說破
 - **#834**：Idalie 新知道：他六月就從吐司猜到一半；Hermione 有 1722 判例、海格排練的答案｜Ellery 新知道：她 9/8 有聽到 Malfoy 罵那句；六月半夜的細節｜★Nott 知道兩人在幫巴嘴找證據（不會講）
+- **#841**：全校知道：Pansy 11/27 被皮皮鬼倒墨水洗頭、〈兩支拖把〉作者是皮皮鬼、Idalie 報了獨奏｜Pansy 新知道：Ellery 12/2 晚上在四樓（不知道房間、不知道 Idalie 也在，會猜）｜只有 Ellery 知道：她的嘴型說了 ma belle、她彈琴前手是冰的｜Tracey 看到兩人袖子的粉筆灰對得起來
+- **#840**：全校在傳 Idalie 早餐帶五個雷文克勞男生進小房間（版本：欠錢、考法文、選人提書包），真正原因沒人知道｜Tracey 知道申請人是 Ellery 跟 Michael｜全校知道：〈Marlowe 還是講不贏〉｜Ellery、Michael 知道：海格在月曆上偷畫了生日蛋糕（沒跟海格講）；Idalie 還不知道那個蛋糕｜Ellery 新知道：她早就在等他唱 ma belle｜Lucius 寫信給 Sprout（她是 Smith 的院長，為了 Smith 那張假的）；還不知道兩位院長簽了另一張紙、也不知道申請人是誰｜全校看到 Idalie 走到雷院長桌、把四個室友帶出去（大家以為他們挨罵）｜Draco 看到 Ellery 收起一張紙，會跟他爸講 Idalie 跟誰在一起（Ellery 不知道他會講）｜Hagrid 新知道：Smith 的單子、兩位院長簽名、申請人兩個
+- **#839**：Ellery 新知道：Smith 怕 Lucius 知道他說謊、Garrett 一年級也敲錯過木桶、申請人可以不只一個｜Smith、Garrett 新知道：Ellery 承認中午有笑｜Garrett 新知道：早上敲錯木桶的是 Smith｜Idalie 新知道：Sprout 簽了、要換掉那一段；★還不知道：室友也想寫申請人
+- **#838**：Ellery、Idalie 新知道：Pansy 的歌有一段講還水桶四十分鐘，禮拜五還會唱｜全校知道：〈兩支拖把〉、兩人還水桶還了四十分鐘（大家信的版本＝在吵三樓跟四樓）、Smith 吃單子舌頭變黃、12/3 試演開門｜赫院知道：Ellery 當眾講 Smith 說謊｜★只有 Ellery、Idalie 知道：那四十分鐘其實在房間裡
