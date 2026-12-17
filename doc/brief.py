@@ -958,8 +958,12 @@ def _run_brief(a, summary_lines):
     if soon:
         if not a.v1:
             print("— ★種子期限快到（10 天內或綁近期排程；防漏提醒）—")
-            for sid, dl, s in soon[:10]:
+            # L1497：原本只印前 10 條、照檔案順序 → 新種子會被切掉。改成有日期的照日期先印，切掉幾條要講
+            soon = sorted(soon, key=lambda x: (0, tuple(int(n) for n in re.findall(r"\d+", x[1])[-2:])) if re.match(r"^[\d/]+$", x[1]) else (1, ()))
+            for sid, dl, s in soon[:16]:
                 print("- 種%s〔%s〕%s" % (sid, dl, gm.clip(s, 72)))
+            if len(soon) > 16:
+                print("（還有 %d 條沒印：種%s）" % (len(soon) - 16, "、".join(x[0] for x in soon[16:])))
         else:
             print("— ★種子期限快到（10 天內，或綁的排程已在近期；演那場時一起帶）—")
             for sid, dl, s in soon:
