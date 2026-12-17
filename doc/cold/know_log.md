@@ -645,3 +645,6 @@
 - **#855**：★Ellery 知道 Idalie 自己寫曲子、有一首完成了（別人都不知道）｜Daphne 以為 Ida 今天在三樓練琴
 - **#854**：只有兩個人知道琴在四樓房間｜兩個人知道 Filch 的鎖拆得下來，Filch 不知道
 - **#853**：Filch 知道 Ellery 沒有從大門出去，不知道從哪裡出去｜Idalie 跟 Ellery 知道密道裡有一個看不見、有穿球鞋的人在哭，不知道是誰｜Michael、Terry 知道琴凳是 Ellery 自己要的、原因不能講｜★Harry 沒有發現 Idalie 在密道裡（他在斗篷下）
+- **#858**：Agnes、Pince 知道椅子跟譜是 Ellery、Idalie 弄的
+- **#857**：★Daphne 知道 Idalie 跟 Ellery 有一個地方、Tracey 知道一點，她自己說不要知道在哪裡｜Tracey 沒講出去
+- **#856**：Flitwick、McGonagall 知道 Ellery 買了一張兩人坐的琴凳，以為是為了音樂會；不知道鋼琴
