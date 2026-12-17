@@ -594,3 +594,4 @@
 - C520｜2026-12-17 22:41｜〔Idalie 段〕【Ridley 案⑥】部長室：Roussel 要她當招牌，她
 - C521｜2026-12-17 22:41｜【Ridley 案⑦】搬病人；Owen 跟著病人住進 van Elst 家，老先
 - C522｜2026-12-17 22:41｜【Ridley 案⑧｜玩家最重的選擇】開庭前，Owen 問 Ellery：法國的
+- C523｜2026-12-17 22:41｜【Ridley 案⑨｜開庭】Constance 說 Carys 那格家人是空的；
