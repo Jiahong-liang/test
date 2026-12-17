@@ -382,6 +382,20 @@ SLIM_DROP_SECS = ("語感調音叉", "防漏雷達", "近期看點素材")
 SLIM_DROP_LINES = ("· ★討論草稿", "- 【他眼裡的她", "- 【她眼裡的他")
 CARD_NEG = re.compile(r"不是|不要|不准|不冒失|別[寫讓用當]")
 SCENE_Q = "· ★動筆前只答三件事（00_rules 一-1）：①這場的拉扯／火花點 ②誰帶著脾氣、嘴硬或誤會講話 ③演完什麼真的變了或付出代價"
+
+
+def chat_gap():
+    """玩家 2026/12/17：照標題標記數瞎聊回數。回傳給 GM 看的一行（brief 紅線卡、post 共用）。"""
+    _, rs = gm.rounds(pending=True)
+    last = rs[-1][0] if rs else 0
+    full = max([n for n, h, _, _ in rs if "〔整場瞎聊〕" in h] + [802])  # 802＝流星雨，標記開始前最後一場
+    part = max([n for n, h, _, _ in rs if "瞎聊〕" in h] + [802])
+    gap = last - full
+    return "· %s瞎聊：整場純聊天上次 #%d（隔 %d 回，目標 3 回一場）｜有瞎聊的回合上次 #%d（隔 %d 回）%s" % (
+        "★" if gap >= 3 else "", full, gap, part, last - part,
+        "→ 這一回或下一回就排一場整場瞎聊" if gap >= 3 else "")
+
+
 SLIM_ROW = {"現在（04_state）": 170, "排程": 150, "在場的人：近況": 160, "最近知情": 220,
             "長期知情表": 110, "人物卡與稱呼": 260, "語氣與對象切換": 220}
 
@@ -472,6 +486,7 @@ def red_card(a, full_text, summary_lines):
     out = ["======== 本回紅線卡（這回一定要顧；全文在下面）========"]
     if summary_lines:
         out.append("· " + summary_lines[0])
+    out.append(chat_gap())
     # ★2026/12/07：@停 ≤14 天、@喚回 到期或 ≤14 天＝放最上面，紅線卡滿了也不砍
     for d, why in gm.stops(state):
         if today and (d - today).days <= 14:
@@ -555,7 +570,7 @@ def red_card(a, full_text, summary_lines):
             break
         out = [l for l in out if not l.startswith(pre)]
         text = "\n".join(out) + "\n（紅線卡滿了，部分見全文）\n"
-    keep = ("· ★停", "· ★喚回", "· ★討論草稿", "· 狀態", "========")
+    keep = ("· ★瞎聊", "· 瞎聊", "· ★停", "· ★喚回", "· ★討論草稿", "· 狀態", "========")
     while len(text.encode("utf-8")) > RED_CARD_MAX and any(not l.startswith(keep) for l in out):
         k = max(i for i, l in enumerate(out) if not l.startswith(keep))  # 停／喚回永遠不砍
         out.pop(k)
