@@ -419,6 +419,50 @@ def chat_gap():
     return "\n".join(out)
 
 
+ACT_RE = re.compile(r"〔活動：([^〕]+)〕")
+ACT_COOL = 30
+
+
+def activity_pool():
+    """07_pools〈校園活動〉→ [(月份集合, 名稱)]。"""
+    m = re.search(r"^- ★\*\*校園活動（[^\n]*\n((?:  - [^\n]*\n)+)", gm.read("07_pools.md"), re.M)
+    out = []
+    for l in (m.group(1).splitlines() if m else []):
+        mm = re.match(r"  - \[(全年|\d+)(?:-(\d+))?\] ([^：]+)：", l)
+        if not mm:
+            continue
+        if mm.group(1) == "全年":
+            months = set(range(1, 13))
+        else:
+            a, b = int(mm.group(1)), int(mm.group(2) or mm.group(1))
+            months = set(range(a, b + 1)) if a <= b else set(range(a, 13)) | set(range(1, b + 1))
+        out.append((months, mm.group(3).strip()))
+    return out
+
+
+def activity_line(today=None):
+    """玩家 2026/12/17：別繞圈。照季節列還沒用過的活動；太久沒辦、快用完就亮★。"""
+    today = today or gm.game_date(gm.read("04_state.md"))
+    _, rs = gm.rounds(pending=True)
+    last = rs[-1][0] if rs else 0
+    used = [(n, x.strip()) for n, h, _, _ in rs for x in ACT_RE.findall(h)]
+    prev = max([n for n, _ in used] + [842])  # 842＝補船、大烏賊，標記開始前最後一場
+    recent = {x for n, x in used if last - n < ACT_COOL}
+    if not today or today.month in (7, 8):
+        return ""
+    pool = activity_pool()
+    nxt = today.month % 12 + 1
+    free = [k for ms, k in pool if today.month in ms and k not in recent]
+    seasonal = [k for ms, k in pool if today.month in ms and len(ms) < 12 and k not in recent]
+    later = [k for ms, k in pool if nxt in ms and len(ms) < 12 and k not in recent]
+    gap = last - prev
+    s = "· %s活動：上次 #%d（隔 %d 回，目標 3 回一次）｜當季 %s｜全年 %s" % (
+        "★" if gap >= 3 else "", prev, gap, "、".join(seasonal) or "無", "、".join(k for k in free if k not in seasonal) or "無")
+    if len(seasonal) < 2 or (nxt not in (7, 8) and len(later) < 2):
+        s += "｜★當季或下個月快用完，這回補 3 個新的進 07_pools〈校園活動〉"
+    return s
+
+
 CHAT_RE = re.compile(r"〔(整場)?瞎聊(?:｜([^〕]*))?〕")
 CHAT_COOL = 10
 
@@ -524,7 +568,7 @@ def slim_text(full_text, seen=frozenset()):
 
 
 
-RED_CARD_MAX = 1536
+RED_CARD_MAX = 3072  # L1495：加瞎聊、活動提醒後放寬
 
 
 def red_card(a, full_text, summary_lines):
@@ -535,6 +579,8 @@ def red_card(a, full_text, summary_lines):
     if summary_lines:
         out.append("· " + summary_lines[0])
     out.append(chat_gap())
+    if activity_line():
+        out.append(activity_line())
     # ★2026/12/07：@停 ≤14 天、@喚回 到期或 ≤14 天＝放最上面，紅線卡滿了也不砍
     for d, why in gm.stops(state):
         if today and (d - today).days <= 14:
@@ -618,7 +664,7 @@ def red_card(a, full_text, summary_lines):
             break
         out = [l for l in out if not l.startswith(pre)]
         text = "\n".join(out) + "\n（紅線卡滿了，部分見全文）\n"
-    keep = ("· ★瞎聊", "· 瞎聊", "· ★停", "· ★喚回", "· ★討論草稿", "· 狀態", "========")
+    keep = ("· ★瞎聊", "· 瞎聊", "· ★活動", "· 活動", "· ★停", "· ★喚回", "· ★討論草稿", "· 狀態", "========")
     while len(text.encode("utf-8")) > RED_CARD_MAX and any(not l.startswith(keep) for l in out):
         k = max(i for i, l in enumerate(out) if not l.startswith(keep))  # 停／喚回永遠不砍
         out.pop(k)
