@@ -639,3 +639,6 @@
 - **#848**：Hermione 知道：12/11 那頓飯、Ellery 等 Malfoy 講完才踢｜Ellery 知道去年「那個」是「你閉嘴」那句（#371–#372）｜湖上很多人看到 Idalie 第一個跑過去、把大衣給他｜Tracey、Michael、Terry 知道 Malfoy 看到裂縫不講（不知道昨天 Ellery 先這樣對他，Idalie 知道，她昨天在後面都看到了）
 - **#847**：Daphne、Tracey 知道大烏賊生日在二月、十四號 Idalie 不要；Ellery 不知道她們在寢室投票｜Ellery 新知道：火車上她講完名字，在等他的臉變｜Idalie 知道 Michael 沒來、說是肚子痛，沒有再問
 - **#846**：Ellery、Idalie、Michael 知道：Lucius 12/11 在家請委員會主席吃飯（Draco 講的）｜Draco 知道 Ellery 早就看到 Pogrebin、等他講完｜Lupin 知道 Ellery 等了才踢｜Daphne、Tracey 在樓梯上聽到 Draco 跟 Idalie 講話｜Ellery 不知道 Draco 找過 Idalie
+- **#852**：Bramwell 知道兩個人一起來買琴｜麥教授、Flitwick、海格知道 Ellery 下午在活米村，不知道 Idalie 也在｜Michael、Terry 看到琴凳，不知道鋼琴
+- **#851**：Fred、George 知道兩個人一起去買鋼琴，不知道放哪裡｜Ellery、Idalie 知道獨眼女巫密道通蜂蜜公爵｜海格看到 Ellery 在活米村
+- **#850**：Ellery 知道她為什麼叫他去講那句（數到九）｜Ellery 知道去年 Snape 叫她洗鍋子先把手包起來（#370）｜Snape 知道 Idalie 早上在地窖幫他擦，有沒有看到她親他不確定｜Filch 看到兩個人差不多同時到大門
