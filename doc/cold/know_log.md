@@ -635,3 +635,7 @@
 - **#844**：Hermione 從 Ellery 口中聽到（說溜）：他們現在在一起、二年級一月還沒有｜全校知道：Percy 跟 Penelope 在一起、（誤會）每天晚上在四樓掃帚間的是他們｜Penelope 猜到是 Ellery（不知道房間、沒有問）｜Ellery、Idalie 知道那不是 Percy 他們｜Hermione 認定 Idalie 是故意提 Smith；Ellery 不知道她是不是｜海格、Hermione、Ellery 知道卡片收在月曆後面｜Ellery 知道史院的人把氣出在他身上（不知道 Bea 的事）
 - **#843**：Harry、Ron、Hermione、Ginny、Neville、Percy、Ellery 知道：Lucius 在 Smith 寫證詞後七天送巧克力、附親筆卡片｜Tracey 看到卡片跟 Smith 在場，不知道細節｜Idalie 知道卡片是 Lucius 親筆（Ellery 猜得到；Hermione 猜但她沒承認）｜Ellery 不知道：史院說都是他害的、Draco 問 Bea、Bea 沒跟 Astoria 坐（Idalie 沒講，Tracey 知道）｜Filch、史院交誼廳的人知道：Pansy 說 Ellery 12/2 晚上在四樓（Filch 沒有信）｜Pansy 知道掃帚間那條路有兩種鞋子、Filch 只有一雙腳（描在紙上；Millicent 借過鞋子給她比）；Ellery 12/6 聽 Idalie 說了｜Draco 以為卡片丟掉了｜在海格小屋的人知道：Draco 12/6 早上要 Smith 把卡片還回去｜海格知道 Smith 的假證詞（早就知道）｜Hermione 不知道蛋糕是廚房的小精靈烤的（原作四年級才知道學校有小精靈）
 - **#842**：Harry、Ron、Hermione、Roz、Angelina、Katie、Tracey、Idalie 知道：海格禮拜一生日、他自己在月曆上畫了小蛋糕（海格不知道）｜葛院球隊跟三人組知道：上個月那艘船是 Ellery 跟 Idalie 撞壞的｜Pansy、Millicent 知道：掃帚間有人常走到最裡面（不知道門）｜Ellery、Idalie 知道 Pansy 看到了、12/4 晚上還要去
+- **#849**：全校看到 Ellery 跟 Snape 說他看起來很溫暖；Snape 猜到是 Idalie 叫的；Tracey、Daphne、Michael、雙胞胎知道是打賭
+- **#848**：Hermione 知道：12/11 那頓飯、Ellery 等 Malfoy 講完才踢｜Ellery 知道去年「那個」是「你閉嘴」那句（#371–#372）｜湖上很多人看到 Idalie 第一個跑過去、把大衣給他｜Tracey、Michael、Terry 知道 Malfoy 看到裂縫不講（不知道昨天 Ellery 先這樣對他，Idalie 知道，她昨天在後面都看到了）
+- **#847**：Daphne、Tracey 知道大烏賊生日在二月、十四號 Idalie 不要；Ellery 不知道她們在寢室投票｜Ellery 新知道：火車上她講完名字，在等他的臉變｜Idalie 知道 Michael 沒來、說是肚子痛，沒有再問
+- **#846**：Ellery、Idalie、Michael 知道：Lucius 12/11 在家請委員會主席吃飯（Draco 講的）｜Draco 知道 Ellery 早就看到 Pogrebin、等他講完｜Lupin 知道 Ellery 等了才踢｜Daphne、Tracey 在樓梯上聽到 Draco 跟 Idalie 講話｜Ellery 不知道 Draco 找過 Idalie
