@@ -642,3 +642,6 @@
 - **#852**：Bramwell 知道兩個人一起來買琴｜麥教授、Flitwick、海格知道 Ellery 下午在活米村，不知道 Idalie 也在｜Michael、Terry 看到琴凳，不知道鋼琴
 - **#851**：Fred、George 知道兩個人一起去買鋼琴，不知道放哪裡｜Ellery、Idalie 知道獨眼女巫密道通蜂蜜公爵｜海格看到 Ellery 在活米村
 - **#850**：Ellery 知道她為什麼叫他去講那句（數到九）｜Ellery 知道去年 Snape 叫她洗鍋子先把手包起來（#370）｜Snape 知道 Idalie 早上在地窖幫他擦，有沒有看到她親他不確定｜Filch 看到兩個人差不多同時到大門
+- **#855**：★Ellery 知道 Idalie 自己寫曲子、有一首完成了（別人都不知道）｜Daphne 以為 Ida 今天在三樓練琴
+- **#854**：只有兩個人知道琴在四樓房間｜兩個人知道 Filch 的鎖拆得下來，Filch 不知道
+- **#853**：Filch 知道 Ellery 沒有從大門出去，不知道從哪裡出去｜Idalie 跟 Ellery 知道密道裡有一個看不見、有穿球鞋的人在哭，不知道是誰｜Michael、Terry 知道琴凳是 Ellery 自己要的、原因不能講｜★Harry 沒有發現 Idalie 在密道裡（他在斗篷下）
