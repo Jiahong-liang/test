@@ -38,6 +38,7 @@
 ## 大戰夜與戰後開演前
 > 錨點：04 `@停 1998/5/2`
 - ★（L1496）1999/12 前讀 cold/pipeau.md 第三拍（C486）
+- ★（玩家 2026/12/17「陪他熬吧 有心理準備了」）**1998/5–1999/6 那一年不砍場次**：照 cold/ida_postwar_year.md 排好的演，不用快轉把她最難熬的部分帶過；Idalie 跟布列塔尼的 Ellery 兩邊輪著演，讓讀者換氣；玩家中途說太重，隨時可以改快轉
 - 停下提醒玩家（L926）
 - ★（玩家 2026/12/14）**枕頭上那面鏡子要演得夠痛**（Idalie 段，03 L672、L886）：堤道口他只說「我留在妳枕頭上了」→ 她回屋要做港口鑰才看到是他那面鏡子＝他出門前就想好自己可能回不來、沒當面跟她說 → 她把自己那面放到旁邊才走｜只寫看到和放下的動作，不寫她氣、旁白不解釋＝後面那一年她氣他的根，讀者自己記得
 - 開演前整檔讀：cold/03_y6_postwar.md（七年級與戰後部分）、cold/postwar_agenda.md（頂端〈開演規則〉＋議程）、cold/postwar_threads.md、cold/postwar_letters.md、cold/postwar_a6_newyear.md、cold/music_postwar.md（婚後音樂線，L1286）、cold/adult_cast.md；cold/ida_y5_psych.md〈第五部〉、cold/ida_postwar_year.md（那一年的夜晚與婚前那晚，L1232）
