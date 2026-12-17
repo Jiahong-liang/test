@@ -648,3 +648,6 @@
 - **#858**：Agnes、Pince 知道椅子跟譜是 Ellery、Idalie 弄的
 - **#857**：★Daphne 知道 Idalie 跟 Ellery 有一個地方、Tracey 知道一點，她自己說不要知道在哪裡｜Tracey 沒講出去
 - **#856**：Flitwick、McGonagall 知道 Ellery 買了一張兩人坐的琴凳，以為是為了音樂會；不知道鋼琴
+- **#862**：★Ellery 知道 Daphne 從來沒有畫過 Idalie 的臉（「她知道有人在看，就會換一張」），答應不跟 Idalie 講；Idalie 11/27 翻過素描本，早就自己發現了，Daphne 跟 Ellery 都不知道
+- **#861**：室友、Idalie 都知道他在做禮物；Idalie 沒看到是什麼
+- **#859**：★Ellery 知道 Agnes 收到電台回信、要再寄三首，答應過不講｜全校看到 Ellery、Idalie 從樹裡面掉出來
