@@ -655,3 +655,7 @@
 - **#866**：★Idalie 獨奏留一手：Agnes 看得出來；Daphne、Flitwick 隱約聽得出；Ellery 聽出慢了，以為只是保手
 - **#864**：★Mirabel 趕 Nora 的事：Idalie、Nora、Millicent、Gemma 知道；Mirabel 知道是 Millicent 說的；Astoria 還不知道
 - **#863**：★Idalie 知道 Mirabel Burke 不准 Nora 坐壁爐邊（十月到現在）；Ellery 知道有這件事，知道一年級的叫 Nora，不知道七年級的是誰；Astoria、Daphne、Gemma 還不知道｜★Idalie 把蠟燭拿去窗邊引大烏賊，只有 Daphne 看出來；第二隻烏賊她是真的不知道
+- **#871**：真澄看得出 Idalie 跟 Ellery 不只是同學（沒有問，在等 Idalie 自己講）；Ellery、Idalie 知道她看出來了｜Aurélien 不知道｜Roz 看到弟弟回車上找 Idalie、毛衣皺掉，不會講｜爸看到 Ellery 敲玻璃，知道他認識黑車裡那對母女（以為是姊妹），不知道是誰｜Ellery 知道真澄快四十歲（他以為二十幾），不知道為什麼看起來那麼年輕
+- **#870**：Idalie 知道考卷在猜她今天做什麼、前三題是火車上的事（還沒打開）｜Tracey、Daphne 知道有這張考卷、看到 Idalie 睡在 Ellery 肩膀上｜Astoria 不知道 Ellery 在包廂裡
+- **#869**：Hilliard 知道 Ellery 昨晚快十點不在塔裡、四樓的聲音是他弄的；問過是什麼東西，Ellery 說不能講，他不再問｜Harry 知道青蛙巧克力是 Ellery 放的（不知道是 Idalie 給的）｜Anthony 知道 Hilliard 早就看穿他的謊
+- **#868**：Terry 喜歡 Greengrass：Ellery、Stephen 知道，Michael 今晚也看到書籤了｜★不要傳到 Daphne 那裡｜Michael 喜歡 Morag：全寢室都知道了；Morag 看過那封信｜Ellery 今晚不在寢室：Anthony 知道，沒有問
