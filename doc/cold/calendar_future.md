@@ -912,6 +912,10 @@
   [b1] 部長 Roussel 保住位子＝欠她一次；Ida 是為了自己的生意
   [守] 她不當成恩情講出來
   [參] cold/ridley_case.md
+- [C581] 2005/4 | 軟 | 【Teddy 七歲生日｜Draco 來了】Narcissa 跟姊姊 Andromeda 重新聯絡，Tonks 邀他們來；Ellery 跟 Draco 在同一個客廳待一下午；Idalie 短段：袖子 | L1536
+  [守] 不和解、不吵；不提 Harry
+  [守] 袖子那一下兩個人都不講，旁白不解釋
+  [參] cold/adult_cast.md〈三〉Draco
 - [C512] 2005/7 | 軟 | 【沒有回來的小孩⑥】小孩十一歲，這時候才真的問他；入學信上的名字 | L1514
   [守] 建議結局，演到可推翻
   [參] cold/missing_children.md
