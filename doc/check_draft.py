@@ -225,6 +225,9 @@ def guard(text):
             if w == '下頭' and k.start() > 0 and body[k.start() - 1] in ('一', '低'):
                 continue  # 排除「點了一下頭／低下頭」
             out.append(f'[用語] {w} … {ctx(k, body)}')
+    # 2026/12/18 玩家：代理行職員不叫「書記」（中國詞）→ 文書、老文書、職員；「書記官」是台灣職稱，放行
+    for k in re.finditer(r'書記(?!官)', body):
+        out.append(f'[用語] 書記（改「文書」「職員」；書記官可用） … {ctx(k, body)}')
     # 2026/12/16 玩家：不喜歡「用」這個字（用手、用力、不用、用卡片…）→ 改說動作本身：伸手、拿、大力、不必、拿出來
     for k in re.finditer(r'用', body):
         out.append(f'[用語] 「用」（玩家不喜歡這個字；改寫動作本身：伸手摸、兩隻手捧、很大力、不必、拿出來） … {ctx(k, body)}')

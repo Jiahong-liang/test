@@ -17,7 +17,7 @@
 - **Constance Ridley**：先生是在逃食死人。戰前替人找祖先，幫不少麻瓜出身的人找到真的巫師親戚，常不收錢。戰後開收容所，不改名、不躲。
 - **Carys Pritchard**（1997 約 28 歲）、弟弟 **Owen Pritchard**（約 25 歲；1990 以前畢業，跟 Ellery 沒有同校過）：都是麻瓜出身。1997 Owen 已躲到國外，Carys 在「家人」那格留白，不讓他們去找弟弟 → Constance 看到空白，以為沒有人會來問。
 - **Gordon Mabbott**：上門抓人的外勤，討人厭，沒人替他喊冤。
-- **Leonard Ames**：謄卷宗、蓋章的書記＝Tracey 隔壁桌（C472、C494）。戰時偷抽過幾張傳票，Constance 發現了沒舉報。
+- **Leonard Ames**：謄卷宗、蓋章的文書＝Tracey 隔壁桌（C472、C494）。戰時偷抽過幾張傳票，Constance 發現了沒舉報。
 - **Joost van Elst**：低地國老家族的老先生。
 - **Judith Marsh**：麻瓜出身，Constance 放過的三十人之一。
 
