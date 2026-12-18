@@ -651,3 +651,7 @@
 - **#862**：★Ellery 知道 Daphne 從來沒有畫過 Idalie 的臉（「她知道有人在看，就會換一張」），答應不跟 Idalie 講；Idalie 11/27 翻過素描本，早就自己發現了，Daphne 跟 Ellery 都不知道
 - **#861**：室友、Idalie 都知道他在做禮物；Idalie 沒看到是什麼
 - **#859**：★Ellery 知道 Agnes 收到電台回信、要再寄三首，答應過不講｜全校看到 Ellery、Idalie 從樹裡面掉出來
+- **#867**：★密道裡的人是 Harry：Ellery、Idalie 知道，沒有跟 Harry 講破；不知道他聽到什麼｜★Idalie 獨奏留一手的另一半原因：Ellery 知道了（聽過不留的最後一頁）；Agnes 看得出她有藏｜Harry 知道 Ellery 把琴凳搬到四樓掃帚間（沒有問）、知道 Ellery 家也有一件沒有跟他講的事
+- **#866**：★Idalie 獨奏留一手：Agnes 看得出來；Daphne、Flitwick 隱約聽得出；Ellery 聽出慢了，以為只是保手
+- **#864**：★Mirabel 趕 Nora 的事：Idalie、Nora、Millicent、Gemma 知道；Mirabel 知道是 Millicent 說的；Astoria 還不知道
+- **#863**：★Idalie 知道 Mirabel Burke 不准 Nora 坐壁爐邊（十月到現在）；Ellery 知道有這件事，知道一年級的叫 Nora，不知道七年級的是誰；Astoria、Daphne、Gemma 還不知道｜★Idalie 把蠟燭拿去窗邊引大烏賊，只有 Daphne 看出來；第二隻烏賊她是真的不知道
