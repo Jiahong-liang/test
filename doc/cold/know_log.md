@@ -667,3 +667,7 @@
 - **#878**：Ellery 新知道：Idalie 不在意他跟 Hermione 坐（Pansy 說他被葛萊分多收養）｜Ellery、Idalie 知道 Snape 吃到西可｜Snape 不知道那是誰的願望
 - **#877**：Ellery 新知道：Harry 不是氣 Hermione 講，是氣她沒有先講｜巴嘴聽證 4/20 倫敦（Ellery、Hermione、海格、Harry、Ron 知道）｜全葛萊分多、Padma 那邊都知道 Ellery 跟 Hermione 坐｜Idalie 在史萊哲林長桌上，大廳那一幕應該看得到（Ellery 不知道她怎麼想）
 - **#876**：Ellery 新知道：真澄知道錶慢兩分鐘的人就是他、看過那一對牌，沒有生氣，「他沒有問她」｜Ellery 新知道：媽在寫一封給他的信｜Ellery 新知道：Harry 收到火閃電被沒收｜Tracey 不知道：那一對牌｜Daphne：猜到 Idalie 口袋裡是那一對（沒講）｜Harry 看到 Ellery 劃掉的那行（說沒有看完）
+- **#883**：Ellery 新知道：Malfoy 放話誰跟 Idalie 講話就是站十五分那一邊、二年級不去問她作業（Nott 講的）；Harry 下禮拜二起八點去 Lupin 那裡｜Idalie 不知道 Nott 跟 Ellery 講了
+- **#882**：Ellery 新知道：Idalie 七歲對衣帽架行禮那件事（Daphne 一直沒跟別人講）；Astoria 的爸爸在辦世界盃｜Ellery 不知道：Snape 跟 Idalie 講了什麼；Tracey 那篇稿子寫什麼
+- **#881**：Snape 知道：Idalie 當眾講是為了不讓 Marlowe 被叫「麻瓜的小孩」｜Ellery 不知道：Snape 辦公室講了什麼、Idalie 先開口是為了他｜史院知道：Snape 罰 Pansy 禮拜六下午洗瓶子（Pansy 哭著回來）
+- **#880**：Ellery 新知道：Idalie 1/3 晚上去廚房還問了「西可被別人吃到，願望算誰的」，問了兩次（答案＝算放進去的人的），願望內容還是不知道｜Michael 新知道：跟 Ellery 去廚房的「小姐」是 Idalie（沒講出來）｜史×雷三年級全班知道 Sprout 派他們兩個進廚房，不知道門怎麼開（面對牆壁）
