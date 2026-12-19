@@ -678,3 +678,4 @@
 - **#889**：室友（Michael、Terry、Anthony、Stephen）知道 Ellery 在做萬花筒給 Idalie 的生日｜Hermione 新知道：Ron 每晚把斑斑放枕頭旁、斑斑是 Percy 給的（Ellery 講的）；Ron 不知道 Ellery 跟 Hermione 講了
 - **#888**：Ellery 新知道：斑斑是 Percy 當級長時才給 Ron、在那以前就在 Weasley 家（Ron 講的）；Harry 練球騎學校的流星號；Idalie 四歲彈〈月光下〉
 - **#887**：Ellery 新知道：Agnes 唱到最後一頁會看門；Idalie 跟 Agnes 說沒快其實有一點點（她自己講的）；Idalie 做夢講什麼語言看是誰在夢裡｜Idalie 新知道：Filch 罰 Ellery 拖大廳的地、他陪 Ernie 找火蜥蜴（沒聽到玻璃的事）
+- **#891**：史院全長桌看到 Idalie、Daphne 手抓著吃雞腿（照 Malfoy 的話還是沒人跟她講話）｜Tracey 新知道：Idalie、Daphne 八歲在 Greengrass 家手抓著吃雞腿被 Hélène 撞見（她們講的）
