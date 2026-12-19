@@ -663,3 +663,7 @@
 - **#874**：Ellery 新知道：Idalie 十一月自己改手套、小指縫五次｜Ellery 不知道：真澄看過那一對牌｜真澄新知道：畫的人是「他」、她女兒在他面前會那樣笑（不問、也不講自己擔心）｜Aurélien 不知道有這副牌｜Aurélien 新知道：Pipeau 講了琴凳的事
 - **#873**：Ellery 新知道：考卷七十分、她爸那天跟她講十二句話（琴凳的事還不知道）｜媽半夜寫信給他、寫不出來（媽不知道他看到）｜爸知道黑車裡的女生是 Idalie｜Idalie 以為爸爸把 Parkinson 太太的話聽進去了、在等時間跟她講（其實不當一回事，不揭破）
 - **#872**：Ellery 新知道：媽跟 Lupin 以前跟不只一個人一起吃飯，媽知道他被叫來問、還沒有想好怎麼講（內容完全沒講）｜媽看到捲頭髮的薑餅跟毛衣皺的地方，猜得到有一個女生，沒有問，不知道是誰｜Idalie 新知道：Snape 沒有跟她爸告狀；媽媽會替她跟爸爸圓；琴凳是爸爸調的｜Idalie 以為「跟誰走要先看清楚」是在講小報跟 Ellery（誤會，不揭破，L588／L627）｜Aurélien 不知道車子晚的真正原因
+- **#879**：Lupin 新知道：Cordelia 跟 Ellery 講了湯（四次）、在寫一封信給他｜Ellery 新知道：湯是 Lupin 煮的蘿蔔湯；Lupin 說他是「煮湯的人」，沒說還有誰；Harry 禮拜四開始跟 Lupin 學
+- **#878**：Ellery 新知道：Idalie 不在意他跟 Hermione 坐（Pansy 說他被葛萊分多收養）｜Ellery、Idalie 知道 Snape 吃到西可｜Snape 不知道那是誰的願望
+- **#877**：Ellery 新知道：Harry 不是氣 Hermione 講，是氣她沒有先講｜巴嘴聽證 4/20 倫敦（Ellery、Hermione、海格、Harry、Ron 知道）｜全葛萊分多、Padma 那邊都知道 Ellery 跟 Hermione 坐｜Idalie 在史萊哲林長桌上，大廳那一幕應該看得到（Ellery 不知道她怎麼想）
+- **#876**：Ellery 新知道：真澄知道錶慢兩分鐘的人就是他、看過那一對牌，沒有生氣，「他沒有問她」｜Ellery 新知道：媽在寫一封給他的信｜Ellery 新知道：Harry 收到火閃電被沒收｜Tracey 不知道：那一對牌｜Daphne：猜到 Idalie 口袋裡是那一對（沒講）｜Harry 看到 Ellery 劃掉的那行（說沒有看完）
