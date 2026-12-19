@@ -403,7 +403,10 @@ def chat_gap():
         if last - n < CHAT_COOL:
             for k in ks:
                 recent.setdefault(k, []).append(n)
-    free = [k for k in kinds if k not in recent]
+    paused = chat_paused()
+    free = [k for k in kinds if k not in recent and k not in paused]
+    if paused:
+        out.append("· 瞎聊話題暫停中（07_pools 標【暫停】，玩家說太常用）：" + "、".join(paused))
     if recent:
         out.append("· 瞎聊話題先別用：" + "、".join(recent) + ("｜★沒用過的只剩 %d 種，補新的進 07_pools〈瞎聊〉" % len(free) if len(free) < 5 else "｜還有 %d 種沒用" % len(free)))
     dup = sorted({k for k, ns in recent.items() if len(set(ns)) > 1})
@@ -411,6 +414,7 @@ def chat_gap():
         out.append("· 瞎聊★話題重複：%s（%d 回內用過，換一種）" % ("、".join(dup), CHAT_COOL))
     if marks and marks[-1][0] == last:
         bad = [k for k in marks[-1][2] if kinds and k not in kinds and not k.startswith("新：")]
+        bad += ["%s（暫停中）" % k for k in marks[-1][2] if k in paused]
         if bad or not marks[-1][2]:
             out.append("· 瞎聊★標題沒寫話題或名稱跟 07_pools 不同：%s（格式〔瞎聊｜夢、翻舊帳〕，新話題寫「新：名稱」）" % ("、".join(bad) or "空白"))
     fu = chat_followups()
@@ -471,6 +475,19 @@ def chat_kinds():
     """07_pools〈瞎聊〉底下的話題名稱（縮排行冒號前面那段）。"""
     m = re.search(r"^- ★\*\*瞎聊（[^\n]*\n((?:  - [^\n]*\n)+)", gm.read("07_pools.md"), re.M)
     return [re.split("[：:]", l[4:], maxsplit=1)[0].strip() for l in m.group(1).splitlines()] if m else []
+
+
+def chat_paused():
+    """07_pools〈瞎聊〉裡冒號後面標【暫停】的話題（玩家 2026/12/19：夢、假設題、如果交換太常用）。"""
+    m = re.search(r"^- ★\*\*瞎聊（[^\n]*\n((?:  - [^\n]*\n)+)", gm.read("07_pools.md"), re.M)
+    if not m:
+        return []
+    out = []
+    for l in m.group(1).splitlines():
+        parts = re.split("[：:]", l[4:], maxsplit=1)
+        if len(parts) == 2 and parts[1].lstrip().startswith("【暫停"):
+            out.append(parts[0].strip())
+    return out
 
 
 def chat_followups():
