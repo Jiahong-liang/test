@@ -671,3 +671,6 @@
 - **#882**：Ellery 新知道：Idalie 七歲對衣帽架行禮那件事（Daphne 一直沒跟別人講）；Astoria 的爸爸在辦世界盃｜Ellery 不知道：Snape 跟 Idalie 講了什麼；Tracey 那篇稿子寫什麼
 - **#881**：Snape 知道：Idalie 當眾講是為了不讓 Marlowe 被叫「麻瓜的小孩」｜Ellery 不知道：Snape 辦公室講了什麼、Idalie 先開口是為了他｜史院知道：Snape 罰 Pansy 禮拜六下午洗瓶子（Pansy 哭著回來）
 - **#880**：Ellery 新知道：Idalie 1/3 晚上去廚房還問了「西可被別人吃到，願望算誰的」，問了兩次（答案＝算放進去的人的），願望內容還是不知道｜Michael 新知道：跟 Ellery 去廚房的「小姐」是 Idalie（沒講出來）｜史×雷三年級全班知道 Sprout 派他們兩個進廚房，不知道門怎麼開（面對牆壁）
+- **#886**：Ellery 新知道：城堡新玻璃去年就沒了、申請沒人理（Filch 講的）｜Filch 新知道：Ellery 的爸爸在麻瓜的大學教物理、會切玻璃
+- **#885**：Ellery 新知道：Hermione 課表一格擠兩堂課（她沒解釋）｜Smith 新知道：他九月簽的證詞會被 Malfoy 先生拿去委員會、海格不叫他去倫敦作證
+- **#884**：Ellery 新知道：世界盃的票魔法部七月才賣（Terry 轉述 Greengrass）；Harry 第一次練就昏倒；海格第七題不叫 Smith｜Harry 新知道：Ellery 現在最多撐十一秒、還變不出形體｜Hermione 知道 Harry 昏倒（Harry 自己講的）
