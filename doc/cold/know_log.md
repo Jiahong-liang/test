@@ -674,3 +674,7 @@
 - **#886**：Ellery 新知道：城堡新玻璃去年就沒了、申請沒人理（Filch 講的）｜Filch 新知道：Ellery 的爸爸在麻瓜的大學教物理、會切玻璃
 - **#885**：Ellery 新知道：Hermione 課表一格擠兩堂課（她沒解釋）｜Smith 新知道：他九月簽的證詞會被 Malfoy 先生拿去委員會、海格不叫他去倫敦作證
 - **#884**：Ellery 新知道：世界盃的票魔法部七月才賣（Terry 轉述 Greengrass）；Harry 第一次練就昏倒；海格第七題不叫 Smith｜Harry 新知道：Ellery 現在最多撐十一秒、還變不出形體｜Hermione 知道 Harry 昏倒（Harry 自己講的）
+- **#890**：Ellery 新知道：Idalie 吃雞腿拿刀叉、八歲在 Greengrass 家手抓著吃過一次；她數過他的毛衣破洞
+- **#889**：室友（Michael、Terry、Anthony、Stephen）知道 Ellery 在做萬花筒給 Idalie 的生日｜Hermione 新知道：Ron 每晚把斑斑放枕頭旁、斑斑是 Percy 給的（Ellery 講的）；Ron 不知道 Ellery 跟 Hermione 講了
+- **#888**：Ellery 新知道：斑斑是 Percy 當級長時才給 Ron、在那以前就在 Weasley 家（Ron 講的）；Harry 練球騎學校的流星號；Idalie 四歲彈〈月光下〉
+- **#887**：Ellery 新知道：Agnes 唱到最後一頁會看門；Idalie 跟 Agnes 說沒快其實有一點點（她自己講的）；Idalie 做夢講什麼語言看是誰在夢裡｜Idalie 新知道：Filch 罰 Ellery 拖大廳的地、他陪 Ernie 找火蜥蜴（沒聽到玻璃的事）
