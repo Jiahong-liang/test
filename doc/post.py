@@ -20,6 +20,25 @@ def run(args):
     return (r.stdout + r.stderr).rstrip()
 
 
+# L1616（玩家 2026/12/19「那你真的要認真盯喔」）：GM 最常犯＝話講一半就停住、太工整
+HALF_RE = re.compile(r"停了(?:一下|一拍|半拍|兩秒)|頓了一下|停住了|[講說]到一半|張(?:了張|開)嘴|沒有?[講說]完|又閉上|吞回去")
+
+
+def watch_lines(n, text):
+    """交稿盯稿：回傳要印的幾行。只數正文（▶待選、已查以後不算）。"""
+    body = re.split(r"\n(?:\*\*)?(?:▶待選|已查：)", text)[0]
+    hits = [body[max(0, m.start() - 12):m.end() + 4].replace("\n", " ") for m in HALF_RE.finditer(body)]
+    out = []
+    if len(hits) >= 4:
+        out.append("· 盯★停住、話講一半 %d 次（平常 0–3）→ 挑幾處讓人講完、吵起來、笑出來或做一件事：%s" % (len(hits), "／".join(hits)))
+    if HALF_RE.search(body.rstrip()[-120:]):
+        out.append("· 盯★結尾又停在沒講出口 → 換成有結果的收尾")
+    out.append("· 盯：這一回哪裡太剛好、太工整？（首尾呼應、金句、旁白替人解釋）有就改掉，交稿附一句改了哪裡；沒有就不寫")
+    if n % 10 == 0:
+        out.append("· 盯★每十回：#%d–#%d 裡 Idalie 有沒有做過一件讓人意外、但讓人信的事？寫回數＋動作＋照標籤會猜她怎麼做；說不出回數＝沒有，連續兩次沒有 → 下一回替她排一個" % (n - 9, n))
+    return out
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -36,6 +55,7 @@ def main():
     chk_cmd = [os.path.join(HERE, "check_draft.py"), draft] + (["--v1"] if "--v1" in flags else [])
     print(run(chk_cmd))
     print()
+    print("\n".join(watch_lines(n, open(draft, encoding="utf-8").read())) + "\n")
     import brief
     print(brief.chat_gap() + "\n" + brief.activity_line() + "\n（交稿時把上面幾行照抄給玩家；有★就先改；有瞎聊沒標就補進標題；聊天長出的約定開種子、開頭寫 [瞎聊後續]）\n")
     if not os.path.exists(delta):

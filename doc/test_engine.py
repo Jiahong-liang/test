@@ -1305,6 +1305,19 @@ def test_16_threads():
     check(len(thr.parse()) >= 5, "14_threads.md 至少 5 條線可解析")
 
 
+def test_32_watch():
+    """L1616：交稿盯稿（話講一半、結尾沒講出口、每十回意外檢查）。"""
+    import post
+    f = lambda n, t: "\n".join(post.watch_lines(n, t))
+    tail = "她把傘撐開，走進雨裡，一路罵到大門口，連 Filch 都讓開了。" * 6
+    check("話講一半" not in f(881, "她停了一下。" * 3 + tail), "停三次＝平常，不報")
+    check("話講一半 4 次" in f(881, "她停了一下。" * 4 + tail), "停四次 → 報")
+    check("話講一半" not in f(881, tail + "\n▶待選\n" + "她停了一下。" * 5), "待選以後不算")
+    check("結尾又停" in f(881, tail + "她講到一半，沒有講完。\n\n▶待選\n1. x"), "結尾沒講出口 → 報")
+    check("結尾又停" not in f(881, tail), "正常結尾不報")
+    check("每十回" in f(890, tail) and "每十回" not in f(891, tail), "只有整十回印意外檢查")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     # 2026/12/01：測試會跑真的 brief.py，brief 每跑一次就覆寫當回變局收據（_pending/.last_roll＋暫存檔）；
@@ -2020,6 +2033,7 @@ def _run_all():
     test_29_yicha_compact()
     test_30_recall()
     test_31_plot_not_scattered()
+    test_32_watch()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 
