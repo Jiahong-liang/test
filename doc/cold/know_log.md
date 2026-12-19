@@ -659,3 +659,7 @@
 - **#870**：Idalie 知道考卷在猜她今天做什麼、前三題是火車上的事（還沒打開）｜Tracey、Daphne 知道有這張考卷、看到 Idalie 睡在 Ellery 肩膀上｜Astoria 不知道 Ellery 在包廂裡
 - **#869**：Hilliard 知道 Ellery 昨晚快十點不在塔裡、四樓的聲音是他弄的；問過是什麼東西，Ellery 說不能講，他不再問｜Harry 知道青蛙巧克力是 Ellery 放的（不知道是 Idalie 給的）｜Anthony 知道 Hilliard 早就看穿他的謊
 - **#868**：Terry 喜歡 Greengrass：Ellery、Stephen 知道，Michael 今晚也看到書籤了｜★不要傳到 Daphne 那裡｜Michael 喜歡 Morag：全寢室都知道了；Morag 看過那封信｜Ellery 今晚不在寢室：Anthony 知道，沒有問
+- **#875**：Idalie 新知道：媽媽一年級就從信裡看過 Ellery 的名字；不知道「太緊的時候要講」是在擔心她｜真澄新知道：Idalie 自己承認畫牌的是他（沒有講在一起，也沒有問）｜Aurélien 不知道這件事，也沒有問｜Ellery 不知道：真澄知道了，只知道 Idalie 有一件事要當面講
+- **#874**：Ellery 新知道：Idalie 十一月自己改手套、小指縫五次｜Ellery 不知道：真澄看過那一對牌｜真澄新知道：畫的人是「他」、她女兒在他面前會那樣笑（不問、也不講自己擔心）｜Aurélien 不知道有這副牌｜Aurélien 新知道：Pipeau 講了琴凳的事
+- **#873**：Ellery 新知道：考卷七十分、她爸那天跟她講十二句話（琴凳的事還不知道）｜媽半夜寫信給他、寫不出來（媽不知道他看到）｜爸知道黑車裡的女生是 Idalie｜Idalie 以為爸爸把 Parkinson 太太的話聽進去了、在等時間跟她講（其實不當一回事，不揭破）
+- **#872**：Ellery 新知道：媽跟 Lupin 以前跟不只一個人一起吃飯，媽知道他被叫來問、還沒有想好怎麼講（內容完全沒講）｜媽看到捲頭髮的薑餅跟毛衣皺的地方，猜得到有一個女生，沒有問，不知道是誰｜Idalie 新知道：Snape 沒有跟她爸告狀；媽媽會替她跟爸爸圓；琴凳是爸爸調的｜Idalie 以為「跟誰走要先看清楚」是在講小報跟 Ellery（誤會，不揭破，L588／L627）｜Aurélien 不知道車子晚的真正原因
