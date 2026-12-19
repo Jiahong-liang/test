@@ -52,6 +52,7 @@
 - ★（L1496）1999/12 前讀 cold/pipeau.md 第三拍（C486）
 - ★（玩家 2026/12/17「陪他熬吧 有心理準備了」）**1998/5–1999/6 那一年不砍場次**：照 cold/ida_postwar_year.md 排好的演，不用快轉把她最難熬的部分帶過；Idalie 跟布列塔尼的 Ellery 兩邊輪著演，讓讀者換氣；玩家中途說太重，隨時可以改快轉
 - 停下提醒玩家（L926）
+- ★（L1636）設計檔逐場對排程：brief 的戰後當日定案只抓「月/日（星期）」的行；03_y6_postwar、ida_postwar_year、postwar_threads 裡寫「第幾週、月中、下旬、某季、區間」的戲，開演前逐場確認排程有一格（2026/12/20 已補 C706–C726，之後新加的照做）
 - ★（玩家 2026/12/14）**枕頭上那面鏡子要演得夠痛**（Idalie 段，03 L672、L886）：堤道口他只說「我留在妳枕頭上了」→ 她回屋要做港口鑰才看到是他那面鏡子＝他出門前就想好自己可能回不來、沒當面跟她說 → 她把自己那面放到旁邊才走｜只寫看到和放下的動作，不寫她氣、旁白不解釋＝後面那一年她氣他的根，讀者自己記得
 - 開演前整檔讀：cold/03_y6_postwar.md（七年級與戰後部分）、cold/postwar_agenda.md（頂端〈開演規則〉＋議程）、cold/postwar_threads.md、cold/postwar_letters.md、cold/postwar_a6_newyear.md、cold/music_postwar.md（婚後音樂線，L1286）、cold/adult_cast.md；cold/ida_y5_psych.md〈第五部〉、cold/ida_postwar_year.md（那一年的夜晚與婚前那晚，L1232）
 - 成年與婚後親密戲文風標竿（L1228）＝寫 1997/10 滿 18 歲起至婚後親密與壓力戲前讀 cold/adult_intimacy_samples.md；Ida 私下性觀與親密偏好（L1250 自 02 拆出）＝同時整檔讀 cold/ida_intimacy.md｜荒謬一年 Idalie 夜段（C294–C304）前讀 cold/ida_postwar_year_samples.md（L1391）
@@ -74,6 +75,7 @@
 - `birthdays.py --year 那年 --write`（00_rules 8之二）
 - `plan_audit.py --year 那年`：這學年有日期／提到這學年的定案、期限在這學年的種子，每條給「演前看得到的歸宿」（排程／14_threads／帳本落地欄標「設定免排」）（L1196）
 - 無日期日常橋段併入 07_pools（00_rules 最優先② 2）
+- ★（L1636）設計檔逐場對排程：03／cold 設計檔裡這學年的戲，凡是寫「第幾週、月初、月底、某季、7/15–16 這種區間」或沒寫日期的，每一場在排程要有自己一格（brief 只抓「月/日（星期）」；plan_audit 只查帳本列，抓不到設計檔裡的小場）
 - 種 867：至少一個「她的錯害到別人、救不回來」＋一次「大事她判斷錯、別人說中」（00_rules 最優先② 6）
 - 〈Yesterday〉換〈Michelle〉：暗號分離前至少再演一次（L766；C235 起點；種856；七年級島上是候選 L671）
 
