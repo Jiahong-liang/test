@@ -679,3 +679,6 @@
 - **#888**：Ellery 新知道：斑斑是 Percy 當級長時才給 Ron、在那以前就在 Weasley 家（Ron 講的）；Harry 練球騎學校的流星號；Idalie 四歲彈〈月光下〉
 - **#887**：Ellery 新知道：Agnes 唱到最後一頁會看門；Idalie 跟 Agnes 說沒快其實有一點點（她自己講的）；Idalie 做夢講什麼語言看是誰在夢裡｜Idalie 新知道：Filch 罰 Ellery 拖大廳的地、他陪 Ernie 找火蜥蜴（沒聽到玻璃的事）
 - **#891**：史院全長桌看到 Idalie、Daphne 手抓著吃雞腿（照 Malfoy 的話還是沒人跟她講話）｜Tracey 新知道：Idalie、Daphne 八歲在 Greengrass 家手抓著吃雞腿被 Hélène 撞見（她們講的）
+- **#895**：Ellery 新知道：想事情的時候自己站在旁邊看，護法咒就短；沒在挑的時候比較久（自己試出來的）
+- **#894**：Ellery 新知道：Idalie 替 Hermione 回答得比 Hermione 自己還快（他沒問）｜Daphne、Tracey 新知道：Idalie 私下叫他「Eli」（她自己叫溜嘴）｜海格新知道：Ellery 在做一個要送人的東西（沒說給誰）
+- **#892**：Ellery 新知道：Agnes 寄了三首歌、她媽媽要她魔法部申請表也寫；Ron 也拿刀叉試、跟 Harry 一起笑了（Hermione 講的）；Harry 上禮拜想第一次騎掃帚、碰到那個東西就想不到（Harry 講的）｜Idalie 新知道：Nora 幫 Mirabel 抄一頁換一頁筆記（Nora 自己講的）
