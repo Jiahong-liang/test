@@ -1147,6 +1147,9 @@ PERSON_ALIAS = {
     "Bryony Hartwell": "Bryony", "Glenys Pike": "Glenys", "Hector Pryce": "Hector",
     "Zacharias Smith": "Zacharias", "Roger Davies": "Roger",
     "Seamus Finnigan": "Seamus", "Dean Thomas": "Dean", "Parvati Patil": "Parvati",
+    # 2026/12/20（11_now 整理、agy 複查）：同一人兩列沒歸併的別名
+    "Smith": "Zacharias", "Peeves": "皮皮鬼", "Kevin Entwhistle": "Kevin", "Hooch 夫人": "Hooch",
+    "Ernie、Justin": "Justin、Ernie", "Colin Creevey": "Colin",
 }
 
 

@@ -794,7 +794,7 @@ def fact_probe(text):
     """自動歷史碰撞反查：抽草稿高風險斷言句，以雙詞共現掃 02_registry／11_now／各年級 08_recap，直接貼歷史原文對照。"""
     body = prose_only(text)
     ref_lines = []
-    for fname in ['02_registry.md', '11_now.md'] + gm.RECAPS:  # ★L877：recap 從檔名推，新年級自動加進來
+    for fname in ['02_registry.md', '11_now.md'] + gm.RECAPS + ['cold/now_log.md']:  # ★L877：recap 從檔名推；2026/12/20 加 now_log（11_now 擠出／休眠的近況，本學年還沒有 recap）
         if not gm.exists(fname):
             continue
         for ln, line in enumerate(gm.read(fname).split('\n'), 1):

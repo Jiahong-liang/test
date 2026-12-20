@@ -1280,6 +1280,7 @@ def _run_brief(a, summary_lines):
             for l in m.group(1).strip().split("\n"):
                 print(l)  # 11_now〈一〉整行（原截 240）
         cast_set = set(cast)
+        found_now = set()
         for line in section_of(now, "二、這陣子").split("\n"):
             hm = re.match(r"^- \*\*(.+?)\*\*", line)
             if not hm:
@@ -1292,6 +1293,26 @@ def _run_brief(a, summary_lines):
                 elif a.lean:
                     line = re.sub(r"｜（更早：.*$", "", line)
                 print(line)  # 11_now〈二〉整行（原截 200＝38 列被切；人物卡寫「這一場怎麼反應看這裡」）
+                found_now.add(rcanon)
+        # 2026/12/20：11_now 沒有列的人 → 去 cold/now_log〈休眠列〉撈（超過 45 天沒新近況的人搬過去了）
+        nl_txt = gm.read("cold/now_log.md") if gm.exists("cold/now_log.md") else ""
+        if "\n## 休眠列" in nl_txt:
+            dseg = nl_txt.split("\n## 休眠列", 1)[1].split("\n## 擠出紀錄", 1)[0]
+            for c in cast:
+                cc = gm.canon_name(c)
+                if cc in found_now:
+                    continue
+                for dl in dseg.split("\n"):
+                    dm = re.match(r"^- \*\*(.+?)\*\*（休眠｜最後 (\d{1,2}/\d{1,2})｜.*?搬）[：:](.*)$", dl)
+                    if dm and (dm.group(1).strip() == cc or gm.canon_name(dm.group(1).strip()) == cc):
+                        body = dm.group(3)
+                        if cc in side_set:
+                            body = gm.clip(re.sub(r"｜（更早：.*$", "", body), 150)
+                        elif a.lean:
+                            body = re.sub(r"｜（更早：.*$", "", body)
+                        print("- **%s**（休眠，最後 %s｜久沒出場，接著寫要交代這段時間）：%s" % (dm.group(1).strip(), dm.group(2), body))
+                        found_now.add(cc)
+                        break
         sec("在場的人：最近知情（最近 %d 回合）" % (2 if not a.v1 else 4))
         kn_lines = [l for l in section_of(now, "三、最近知情").split("\n") if l.startswith("- **#")][:(2 if not a.v1 else 4)]
         for line in kn_lines:

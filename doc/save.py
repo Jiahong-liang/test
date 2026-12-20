@@ -101,7 +101,15 @@ SUBJECTS = {"魔法史": r"魔法史", "變形學": r"變形學", "符咒學": r
             "魔藥學": r"魔藥學", "天文學": r"天文學|天文塔", "黑魔法防禦術": r"黑魔法防禦術",
             "奇獸飼育學": r"奇獸飼育學|奇獸課", "算命學": r"算命學", "占卜學": r"占卜學",
             "古代魔文": r"古代魔文", "麻瓜研究": r"麻瓜研究"}
-NOW_CAP = 650  # 11_now 一行的目標長度（check_consistency 超過 700 會 WARN）
+NOW_CAP = 420  # 11_now 一行的目標長度（2026/12/20 650→420：最新＋一兩段完整舊段；check_consistency 超過 700 會 WARN）
+DORMANT_DAYS = 45  # 2026/12/20：一列最新近況離遊戲日期超過 45 天 → 整列搬 cold/now_log〈休眠列〉，再出場自動接回
+NOW_KEEP = ("Ellery", "Idalie")  # 永遠不休眠
+NOW_PTR = "（更舊見 cold/now_log）"
+NOWLOG = "cold/now_log.md"
+NOWLOG_HEAD = "# now_log ｜ 11_now 被擠掉的舊近況（冷檔，q.py 查得到；2026/11/30 起，之前的只在 log）"
+DORM_H = "## 休眠列（11_now 超過 %d 天沒新近況的整列，原樣搬來；再出場時 save.py 自動接回 11_now，brief.py 撈得到）" % DORMANT_DAYS
+DROP_H = "## 擠出紀錄"
+DORM_RE = re.compile(r"^- \*\*(.+?)\*\*（休眠｜最後 \d{1,2}/\d{1,2}｜.*?搬）[：:](.*)$")  # 標籤一定以「搬）」收
 
 
 def lessons_of(d, where):
@@ -138,36 +146,120 @@ def lesson_date(title, subj, week_tt, default):
 NOW_DROPPED = []  # merge_now 擠掉的 (名字, 舊近況)；寫進 cold/now_log.md
 
 
+def _now_segs(text):
+    """11_now 一列（不含名字）→ 逐段清單：攤平所有「（更早：…）」、拿掉指路字、去空段。"""
+    k = text.count("（更早：")
+    flat = text.replace("…" + NOW_PTR, "").replace(NOW_PTR, "")
+    flat = flat.replace("｜（更早：", "｜").replace("（更早：", "｜")
+    for _ in range(k):
+        if flat.endswith("）"):
+            flat = flat[:-1]
+    return [x.strip() for x in flat.strip("｜").split("｜") if x.strip() and x.strip() != "見 cold/now_log"]
+
+
 def merge_now(name, old, new):
-    """11_now 一個人的行：新的在前，舊的接成「｜（更早：…）」；攤平舊的更早、逐段去重、限長。"""
+    """11_now 一個人的行：新的在前，舊的接成「｜（更早：…）」；攤平舊的更早、逐段去重、限長。
+    ★2026/12/20：整段整段留，放不下的整段搬 cold/now_log（不再攔腰切半句）。"""
     if "（更早：" in new:
         raise SystemExit("now「%s」：只寫這回合的事，「更早」由 save.py 自動接（不要自己寫「（更早：」）" % name)
     if name.endswith("想做的") or name.startswith("（") or not old:
         return new
-    k = old.count("（更早：")
-    flat = old.replace("｜（更早：", "｜").replace("（更早：", "｜")
-    for _ in range(k):
-        if flat.endswith("）"):
-            flat = flat[:-1]
-    seen = {s.strip() for s in new.split("｜") if s.strip()}
+    seen = {x.strip() for x in new.split("｜") if x.strip()}
     segs = []
-    for s in flat.strip("｜").split("｜"):
-        s = s.strip()
-        if s and s not in seen:
-            seen.add(s)
-            segs.append(s)
-    tail = "｜".join(segs)
-    if not tail:
+    for x in _now_segs(old):
+        if x not in seen:
+            seen.add(x)
+            segs.append(x)
+    if not segs:
         return new
-    budget = max(160, NOW_CAP - len(new) - 8)
-    if len(tail) > budget:
-        cut = tail[:budget]
-        j = cut.rfind("｜")
-        kept = cut[:j] if j > budget // 3 else cut
+    budget = max(0, NOW_CAP - len(new) - 8)
+    kept, used = [], 0
+    for x in segs:
+        add = len(x) + (1 if kept else 0)
+        if used + add > budget:
+            break
+        kept.append(x)
+        used += add
+    rest = segs[len(kept):]
+    if rest:
         # 2026/11/30：擠掉的舊近況不默默丟（玩家：刪減不能掉資訊）→ 存檔時搬進 cold/now_log.md
-        NOW_DROPPED.append((name, tail[len(kept):].lstrip("｜")))
-        tail = kept + "…（更舊見 cold/now_log）"
-    return "%s｜（更早：%s）" % (new, tail)
+        NOW_DROPPED.append((name, "｜".join(rest)))
+        if kept:
+            return "%s｜（更早：%s…%s）" % (new, "｜".join(kept), NOW_PTR)
+        return "%s｜（更早：見 cold/now_log）" % new
+    return "%s｜（更早：%s）" % (new, "｜".join(kept))
+
+
+def now_row_date(body, today):
+    """一列最新那段的日期（只看第一段開頭附近，跳過〔同時・別處〕／★；取不晚於遊戲日期的那一年）。沒有日期＝None（不休眠）。"""
+    first = body.split("｜", 1)[0]
+    first = re.sub(r"^(?:〔[^〕]*〕|★+|\s)+", "", first)
+    m = re.match(r"^(\d{1,2})/(\d{1,2})", first)
+    if not m or today is None:
+        return None
+    mo, da = int(m.group(1)), int(m.group(2))
+    for y in (today.year, today.year - 1):
+        try:
+            d = dt.date(y, mo, da)
+        except ValueError:
+            continue
+        if d <= today + dt.timedelta(days=3):
+            return d
+    return None
+
+
+def retire_dormant(now, i2, i3, today):
+    """〈二〉裡最新近況超過 DORMANT_DAYS 天的整列拿出來（回傳 [(名字, 日期, 內容)]；now 原地刪列）。"""
+    moved = []
+    for i in range(i3 - 1, i2, -1):
+        m = re.match(r"^- \*\*(.+?)\*\*[：:]\s*(.*)$", now[i])
+        if not m:
+            continue
+        nm, body = m.group(1).strip(), m.group(2)
+        if "想做的" in nm or nm.startswith("（") or gm.canon_name(nm) in NOW_KEEP:
+            continue
+        d = now_row_date(body, today)
+        if d and (today - d).days > DORMANT_DAYS:
+            moved.insert(0, (nm, d, body))
+            now.pop(i)
+    return moved
+
+
+def nowlog_sections(text):
+    """cold/now_log.md 確保有〈休眠列〉在上、〈擠出紀錄〉在下（擠出的照舊接檔尾＝擠出紀錄）。"""
+    text = (text or NOWLOG_HEAD + "\n").replace("\r\n", "\n")
+    if "\n## 休眠列" in text and "\n" + DROP_H + "\n" in text + "\n":
+        return text
+    lines = text.rstrip("\n").split("\n")
+    rest = [l for l in lines[1:] if l.strip()]
+    return lines[0] + "\n\n" + DORM_H + "\n\n" + DROP_H + "\n" + "\n".join(rest) + ("\n" if rest else "")
+
+
+def nowlog_put_dormant(text, rows, label):
+    text = nowlog_sections(text)
+    k = text.index("\n" + DROP_H)
+    add = "".join("- **%s**（休眠｜最後 %d/%d｜%s）：%s\n" % (nm, d.month, d.day, label, body) for nm, d, body in rows)
+    return text[:k].rstrip("\n") + "\n" + add + "\n" + text[k + 1:]
+
+
+def nowlog_dormant_rows(text):
+    """[(名字, 整行)]：now_log〈休眠列〉裡的列。"""
+    if not text or "\n## 休眠列" not in text:
+        return []
+    a = text.index("\n## 休眠列")
+    b = text.find("\n" + DROP_H, a)
+    seg = text[a:b if b > 0 else len(text)].split("\n")
+    return [(DORM_RE.match(l).group(1).strip(), l) for l in seg if DORM_RE.match(l)]
+
+
+def nowlog_take_dormant(text, canon):
+    """從〈休眠列〉拿出那個人（規範名比對）→ (新 text, (列名, 內容)) 或 (text, None)。"""
+    for nm, line in nowlog_dormant_rows(text):
+        if nm == canon or gm.canon_name(nm) == canon:
+            body = DORM_RE.match(line).group(2)
+            k = text.index(line + "\n") if line + "\n" in text else text.index(line)
+            return text[:k] + text[k + len(line) + 1:], (nm, body)
+    return text, None
 
 
 def options_of(text):
@@ -338,6 +430,96 @@ def clear(last):
     print("清掉 _pending 裡已存的 %d 回合；剩下：%s" % (n_del, "、".join("#%d" % n for n, _, _ in gm.pending_rounds()) or "無"))
 
 
+def tidy_now(dry):
+    """一次性／隨時可跑：11_now〈二〉照現在的規則重整（2026/12/20，Claude×agy）。
+    ①同一規範名的多列歸併 ②每列照 NOW_CAP 重新留段（放不下的整段進 now_log〈擠出紀錄〉）③超過 DORMANT_DAYS 天的列搬〈休眠列〉。
+    一個字都不丟：前後逐段比對（11_now＋now_log 新增的段＝原本的段）才寫檔。"""
+    fs = Files()
+    now = fs.get("11_now.md").split("\n")
+    today = gm.game_date(fs.get("04_state.md"))
+    label = "11_now 整理 %s" % ("%d/%d/%d" % (today.year, today.month, today.day) if today else "")
+    i2 = next(i for i, l in enumerate(now) if l.startswith("## 二、這陣子"))
+    i3 = next(i for i, l in enumerate(now) if l.startswith("## 三、最近知情"))
+    row_re = re.compile(r"^- \*\*(.+?)\*\*[：:]\s*(.*)$")
+    before = {}
+    for i in range(i2 + 1, i3):
+        m = row_re.match(now[i])
+        if m:
+            before.setdefault(m.group(1).strip(), []).extend(_now_segs(m.group(2)))
+    # ① 歸併
+    groups = {}
+    for i in range(i2 + 1, i3):
+        m = row_re.match(now[i])
+        if m and "想做的" not in m.group(1) and not m.group(1).startswith("（"):
+            groups.setdefault(gm.canon_name(m.group(1).strip()), []).append(i)
+    merged_msgs, drop_idx = [], set()
+    for cn, idx in groups.items():
+        if len(idx) < 2:
+            continue
+        far = dt.date(1900, 1, 1)
+        idx_sorted = sorted(idx, key=lambda i: now_row_date(row_re.match(now[i]).group(2), today) or far, reverse=True)
+        names = [row_re.match(now[i]).group(1).strip() for i in idx_sorted]
+        keep = cn if cn in names else names[0]
+        top = row_re.match(now[idx_sorted[0]]).group(2)
+        head_part = top.split("｜（更早：", 1)[0]
+        segs = []
+        for i in idx_sorted:
+            for x in _now_segs(row_re.match(now[i]).group(2)):
+                if x not in segs and x not in head_part.split("｜"):
+                    segs.append(x)
+        now[idx_sorted[0]] = "- **%s**：%s" % (keep, head_part + ("｜（更早：%s）" % "｜".join(segs) if segs else ""))
+        drop_idx.update(idx_sorted[1:])
+        merged_msgs.append("%s ← %s" % (keep, "、".join(names)))
+    now = [l for k, l in enumerate(now) if k not in drop_idx]
+    i3 = next(i for i, l in enumerate(now) if l.startswith("## 三、最近知情"))
+    # ② 重新留段
+    for i in range(i2 + 1, i3):
+        m = row_re.match(now[i])
+        if not m or "想做的" in m.group(1) or m.group(1).startswith("（"):
+            continue
+        nm, body = m.group(1).strip(), m.group(2)
+        if "｜（更早：" not in body:
+            continue
+        newpart = body.split("｜（更早：", 1)[0]
+        segs = [x for x in _now_segs(body) if x not in newpart.split("｜")]
+        now[i] = "- **%s**：%s" % (nm, merge_now(nm, "｜".join(segs), newpart))
+    # ③ 休眠
+    moved = retire_dormant(now, i2, i3, today)
+    nl = nowlog_sections(fs.get(NOWLOG))
+    if moved:
+        nl = nowlog_put_dormant(nl, moved, label + " 搬")
+    if NOW_DROPPED:
+        nl = nl.rstrip("\n") + "\n" + "\n".join("- **%s**（%s 擠出）：%s" % (n2, label, t) for n2, t in NOW_DROPPED if t.strip()) + "\n"
+    # 逐段比對：原本每一段，要嘛還在 11_now，要嘛在 now_log 這次新增的字裡
+    new_now = "\n".join(now)
+    added = nl[len(nowlog_sections(fs.get(NOWLOG))):] if nl.startswith(nowlog_sections(fs.get(NOWLOG))) else nl
+    lost = []
+    for nm, segs in before.items():
+        for x in segs:
+            if x not in new_now and x not in nl:
+                lost.append("%s：%s" % (nm, x[:40]))
+    old_size = len(fs.get("11_now.md").encode("utf-8"))
+    fs.put("11_now.md", new_now)
+    fs.put(NOWLOG, nl)
+    new_size = len(fs.cur["11_now.md"].encode("utf-8"))
+    print("11_now：%.1f KB → %.1f KB" % (old_size / 1024, new_size / 1024))
+    print("歸併 %d 組：%s" % (len(merged_msgs), "；".join(merged_msgs) or "無"))
+    print("擠出 %d 段 → now_log〈擠出紀錄〉" % len([1 for _, t in NOW_DROPPED if t.strip()]))
+    print("休眠 %d 列 → now_log〈休眠列〉：%s" % (len(moved), "、".join("%s(%d/%d)" % (n2, d.month, d.day) for n2, d, _ in moved)))
+    if lost:
+        print("★★有 %d 段找不到（沒寫檔）：\n  " % len(lost) + "\n  ".join(lost[:20]))
+        sys.exit(1)
+    print("逐段比對：原本 %d 段全部還在（11_now 或 now_log）" % sum(len(v) for v in before.values()))
+    NOW_DROPPED.clear()
+    if dry:
+        print("（--dry：沒有寫檔）")
+        return
+    for f in fs.changed():
+        gm.write(f, fs.cur[f])
+    r = subprocess.run([sys.executable, "-X", "utf8", "-I", gm.path("check_consistency.py")], capture_output=True, text=True, encoding="utf-8")
+    print((r.stdout.strip().split("\n") or [""])[-1])
+
+
 def main():
     args = [x for x in sys.argv[1:] if not x.startswith("--")]
     dry = "--dry" in sys.argv
@@ -345,6 +527,8 @@ def main():
     last = gm.last_saved(state0)
     if "--clear" in sys.argv:
         return clear(last)
+    if "--now-tidy" in sys.argv:
+        return tidy_now(dry)
     _, rs = gm.rounds()
     if last != rs[-1][0]:
         raise SystemExit("04 存檔點 #%d ≠ log 最大回合 #%d，先修好再存" % (last, rs[-1][0]))
@@ -584,11 +768,20 @@ def main():
             if raw_name != keep_name:
                 msgs.append("11_now 別名歸併：%s → %s" % (raw_name, keep_name))
         else:
-            line = "- **%s**：%s" % (name, merge_now(name, "", txt))
+            # 2026/12/20：休眠過的人再出場 → 從 cold/now_log〈休眠列〉接回來當「更早」
+            nl0 = fs.get(NOWLOG) or ""
+            nl1, got = nowlog_take_dormant(nl0, name) if "想做的" not in name else (nl0, None)
+            if got:
+                fs.put(NOWLOG, nl1)
+                name = got[0]
+                line = "- **%s**：%s" % (name, merge_now(name, got[1], txt))
+                msgs.append("11_now 喚醒休眠列：%s" % name)
+            else:
+                line = "- **%s**：%s" % (name, merge_now(name, "", txt))
+                msgs.append("11_now 新增列：%s" % name)
             now.insert(i3 - 1, line)
             i3 += 1
             i4 += 1
-            msgs.append("11_now 新增列：%s" % name)
     rel = D("rel")
     if rel:
         last_tag = rel[-1][0]
@@ -623,12 +816,20 @@ def main():
     kn = [i for i in range(i3, i4) if now[i].startswith("- **#")]
     for i in reversed(kn[8:]):
         overflow.insert(0, now.pop(i))
+    # 2026/12/20：超過 DORMANT_DAYS 天沒新近況的列 → 整列搬 now_log〈休眠列〉（再出場自動接回）
+    j2 = next(i for i, l in enumerate(now) if l.startswith("## 二、這陣子"))
+    j3 = next(i for i, l in enumerate(now) if l.startswith("## 三、最近知情"))
+    moved = retire_dormant(now, j2, j3, today_for_route)
+    if moved:
+        fs.put(NOWLOG, nowlog_put_dormant(fs.get(NOWLOG), moved, "%s 存檔時搬" % span))
+        msgs.append("11_now 休眠 %d 列（超過 %d 天沒新近況）→ cold/now_log〈休眠列〉：%s"
+                    % (len(moved), DORMANT_DAYS, "、".join(nm for nm, _, _ in moved)))
     fs.put("11_now.md", "\n".join(now))
     if overflow:
         old = fs.get("cold/know_log.md") or "# know_log ｜ 逐回合知情（冷檔）\n\n"
         fs.put("cold/know_log.md", old.rstrip("\n") + "\n" + "\n".join(overflow) + "\n")
     if NOW_DROPPED:
-        old = fs.get("cold/now_log.md") or "# now_log ｜ 11_now 被擠掉的舊近況（冷檔，q.py 查得到；2026/11/30 起，之前的只在 log）\n\n"
+        old = nowlog_sections(fs.get(NOWLOG))
         add = ["- **%s**（%s 存檔時擠出）：%s" % (nm, span, txt) for nm, txt in NOW_DROPPED if txt.strip()]
         fs.put("cold/now_log.md", old.rstrip("\n") + "\n" + "\n".join(add) + "\n")
         msgs.append("11_now 擠掉的舊近況 %d 段 → cold/now_log.md" % len(add))

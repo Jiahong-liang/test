@@ -273,8 +273,11 @@ def test_4_brief_contract():
                 "Solène", "Hélène", "Edmund", "Graham", "Linda", "Sam", "Pipeau", "Odile", "Hollis",
                 "Garnier", "Draco", "Pansy", "Millicent", "Harry", "Ron", "Hermione", "Ginny", "Percy",
                 "Fred、George", "Ernie", "Michael", "Terry", "Anthony", "Lupin", "麥教授", "Snape", "Flitwick", "Agnes"]
+    import save as _sv
+    _nl = gm.read("cold/now_log.md") if gm.exists("cold/now_log.md") else ""
+    now_keys |= {gm.canon_name(nm) for nm, _ in _sv.nowlog_dormant_rows(_nl)}  # 2026/12/20：休眠列也算撈得到
     miss_now = [c for c in must_now if c not in now_keys]
-    check(not miss_now, f"38 位主要角色在 11_now〈二〉100% 撈得到", str(miss_now))
+    check(not miss_now, f"38 位主要角色在 11_now〈二〉或 now_log〈休眠列〉100% 撈得到", str(miss_now))
 
     # 檢查原本漏撈的 Lupin / 麥教授 / Agnes
     cmd_spec = [sys.executable, "-X", "utf8", "-I", gm.path("brief.py"),
@@ -938,6 +941,34 @@ def test_11_card_full_and_read_cap():
           and all(("舊近況第%d段" % k) in merged or ("舊近況第%d段" % k) in dropped for k in range(1, 20)),
           "save.merge_now 擠掉的舊近況一段不少進 NOW_DROPPED（寫 cold/now_log）、11_now 留指路", merged[-60:])
     sv.NOW_DROPPED.clear()
+    # 2026/12/20：整段留、不切半句；跨年日期；休眠搬移與喚醒來回一段不少
+    old2 = "｜".join(["短段一號", "這是一段很長的舊近況" + "字" * 400, "短段三號"])
+    m2 = sv.merge_now("Tracey", old2, "新" * 60)
+    d2 = "".join(t for _, t in sv.NOW_DROPPED)
+    check("短段一號" in m2 and ("字" * 400) in d2 and "短段三號" in d2 and ("字" * 400) not in m2,
+          "merge_now 放不下的整段搬走，不攔腰切半句", m2[-80:])
+    sv.NOW_DROPPED.clear()
+    import datetime as _dt
+    T = _dt.date(1994, 1, 29)
+    check(sv.now_row_date("6/25 晚上去了｜（更早：…）", T) == _dt.date(1993, 6, 25)
+          and sv.now_row_date("1/18 魔法史講到 1/25 交", T) == _dt.date(1994, 1, 18)
+          and sv.now_row_date("〔同時・別處〕9/15 傍晚", T) == _dt.date(1993, 9, 15)
+          and sv.now_row_date("12/24 寄卡片，邀 1/2 來家裡", T) == _dt.date(1993, 12, 24)
+          and sv.now_row_date("拿一根很粗的針", T) is None,
+          "now_row_date：跨年取不晚於遊戲日的那年、只看第一段開頭、沒日期不休眠")
+    rows = ["## 二、這陣子（時間點：#1 後）", "- **Ellery**：9/1 很久以前", "- **Ellery｜想做的**：寫信",
+            "- **Cho**：11/27 抓到金探子｜（更早：10/1 選拔）", "- **Luna**：1/20 倒著看", "- **Hooch 夫人**：拿針",
+            "## 三、最近知情"]
+    mv = sv.retire_dormant(rows, 0, len(rows) - 1, T)
+    check([n for n, _, _ in mv] == ["Cho"] and any("Ellery**" in r for r in rows) and any("Hooch" in r for r in rows),
+          "retire_dormant：只搬超過 45 天的；Ellery、想做的、沒日期的不搬", str([n for n, _, _ in mv]))
+    nl = sv.nowlog_put_dormant(sv.NOWLOG_HEAD + "\n- **X**（#1 存檔時擠出）：舊的\n", mv, "測試 搬")
+    check(nl.index("## 休眠列") < nl.index("- **Cho**") < nl.index("## 擠出紀錄") < nl.index("- **X**"),
+          "now_log：休眠列在上、擠出紀錄在下，原本的擠出段落進擠出紀錄", nl[:300])
+    nl2, got = sv.nowlog_take_dormant(nl, gm.canon_name("Cho Chang"))
+    back = sv.merge_now(got[0], got[1], "1/30 又出場") if got else ""
+    check(got and "- **Cho**" not in nl2 and "抓到金探子" in back and "1/30 又出場" in back,
+          "喚醒：別名也找得到、從休眠列拿掉、舊近況接回成更早", back[:120])
     cp = gm.capped(list("abcde"), 3)
     check(cp[:3] == ["a", "b", "c"] and "另有 2 條" in cp[-1] and gm.capped(["a"], 3) == ["a"],
           "gm.capped 多的不默默丟：補「另有 N 條」", str(cp))
