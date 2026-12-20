@@ -991,7 +991,60 @@ def v2_check(draft, text):
         items.append(f'[那就X接話｜L1125] {m.group(0)}（換成直接接眼前話頭，不用冷面定案句型）')
     for line in guard(text) + world_check(text) + oil_check(text) + option_spoiler_check(text):
         items.append(line)
+    items += lesson_repeat_check(draft)
     return items
+
+
+def lesson_repeat_check(draft):
+    """★2026/12/20 玩家「變形學怎麼都重複的課程」（#915 茶壺變烏龜＝9–10 月已上過；#903 Hinkypunk 第二次）：
+    delta 的 lesson: 科目=內容，內容（括號前）切成 ≥4 字的片段，去本學年 log 找更早的回合；找到就報。"""
+    dp = re.sub(r'\.md$', '.delta.md', draft)
+    if not os.path.exists(dp):
+        return []
+    mnum = re.search(r'(\d+)\.md$', draft)
+    cur = int(mnum.group(1)) if mnum else 10**9
+    les = []
+    on = False
+    for l in open(dp, encoding='utf-8').read().splitlines():
+        if re.match(r'\s*lesson\s*:', l):
+            on = True; continue
+        if on:
+            m = re.match(r'\s*-\s*([^=]+)=(.+)', l)
+            if m:
+                les.append((m.group(1).strip(), m.group(2).strip()))
+                continue
+            if l.strip() and not l.startswith(' '):
+                on = False
+    if not les:
+        return []
+    base = os.path.dirname(os.path.dirname(os.path.abspath(dp)))
+    lp = os.path.join(base, '05_log_y3.md')
+    if not os.path.exists(lp):
+        return []
+    log = open(lp, encoding='utf-8').read()
+    heads = [(int(m.group(1)), m.start()) for m in re.finditer(r'^### #(\d+)', log, re.M)]
+    out = []
+    for subj, what in les:
+        if what in ('無', ''):
+            continue
+        core = re.split(r'[（(]', what)[0]
+        for frag in re.split(r'[，、；：:。／/＝=\s]+', core):
+            if len(frag) < 4:
+                continue
+            for m in re.finditer(re.escape(frag), log):
+                rn = None
+                for n, pos in heads:
+                    if pos <= m.start():
+                        rn = n
+                    else:
+                        break
+                if rn is not None and rn < cur:
+                    out.append(f'[課程重複] {subj}「{frag}」#{rn} 已經出現過（先查這科上到哪，換下一個單元；grep 最短的詞）')
+                    break
+            else:
+                continue
+            break
+    return out
 
 
 def main():
