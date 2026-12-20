@@ -809,7 +809,7 @@ def stops(text=None):
 RECALL_RE = re.compile(r"^@喚回 (\d{4}/\d{1,2}/\d{1,2}|before:C\d+|@每學年)\s+(.+?)[:：]\s*(.*)$", re.M)
 COLD_REF_RE = re.compile(r"cold/([\w\-]+\.md)(?:〈([^〉]+)〉)?")
 COLD_HISTORY_RE = re.compile(r"(_done|_log|_cold)\.md$|_y1|_y2")  # 歷史紀錄：不用喚回
-COLD_AUTO = {"calendar_future.md", "todo_resume.md"}  # 已有專屬自動機制（cal.py 依日期搬回；重開口令）
+COLD_AUTO = {"calendar_future.md", "todo_resume.md", "canon_timeline.md"}  # 已有專屬自動機制（cal.py 依日期搬回；重開口令；lag.py 每回對帳）
 
 
 def recalls(text=None):

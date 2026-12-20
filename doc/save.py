@@ -59,7 +59,7 @@ import gm  # noqa: E402
 
 KNOWN = {"state", "options", "done", "drop", "move", "cal", "now", "rel", "know", "seeds", "close", "ledger",
          "ledger_done", "count", "accident", "wildcard", "ida", "news", "topic", "pause+", "pause-", "limit-", "mail+", "mail-", "feedback",
-         "edit", "insert", "audit", "lesson", "tablecut", "facet", "facet+", "shape", "beat", "cal_note", "conflict"}
+         "edit", "insert", "audit", "lesson", "tablecut", "facet", "facet+", "shape", "beat", "cal_note", "conflict", "lag"}
 NO_EDIT = set(gm.LOGS)  # log 只能由回合全文接上去（★L877：所有年級的 log，從檔名推）
 MOVED_TO = {"10_calendar.md": "cold/calendar_done.md", "12_seeds.md": "cold/seeds_done.md", "09_ledger.md": "cold/09_ledger_done.md"}
 
@@ -536,6 +536,12 @@ def main():
     pending = "--pending" in sys.argv
     if pending:
         groups = load_pending(last)
+        import lag  # ★2026/12/20 玩家「你這樣以後還是會忘」：落後的線沒處理就不准存
+        _lag = lag.gate()
+        if _lag and not dry:
+            raise SystemExit("【落後】%d 條沒處理：%s\n→ cal.py note／add 定日子，或任一回 delta 寫 lag: 代號 | 為什麼、什麼時候再看（跑 lag.py 看詳細）" % (len(_lag), "、".join(_lag)))
+        if _lag:
+            print("（--dry 提醒）【落後】%d 條：%s → 正式存檔前要處理" % (len(_lag), "、".join(_lag)))
     elif len(args) == 2:
         draft = open(args[0], encoding="utf-8").read().replace("\r\n", "\n").strip("\n") + "\n"
         d = parse_delta(open(args[1], encoding="utf-8").read().replace("\r\n", "\n"), args[1])

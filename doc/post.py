@@ -57,6 +57,11 @@ def main():
     print()
     print("\n".join(watch_lines(n, open(draft, encoding="utf-8").read())) + "\n")
     import brief
+    try:
+        import lag  # ★玩家 2026/12/20「你這樣以後還是會忘」：落後清單每回印、交稿照抄，存檔擋
+        print("\n".join(lag.lines()))
+    except Exception as e:
+        print("【落後】lag.py 出錯：%s" % e)
     print(brief.chat_gap() + "\n" + brief.activity_line() + "\n（交稿時把上面幾行照抄給玩家；有★就先改；有瞎聊沒標就補進標題；聊天長出的約定開種子、開頭寫 [瞎聊後續]）\n")
     if not os.path.exists(delta):
         print("=== delta_stub（2.0 極簡骨架）===")
