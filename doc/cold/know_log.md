@@ -682,3 +682,7 @@
 - **#895**：Ellery 新知道：想事情的時候自己站在旁邊看，護法咒就短；沒在挑的時候比較久（自己試出來的）
 - **#894**：Ellery 新知道：Idalie 替 Hermione 回答得比 Hermione 自己還快（他沒問）｜Daphne、Tracey 新知道：Idalie 私下叫他「Eli」（她自己叫溜嘴）｜海格新知道：Ellery 在做一個要送人的東西（沒說給誰）
 - **#892**：Ellery 新知道：Agnes 寄了三首歌、她媽媽要她魔法部申請表也寫；Ron 也拿刀叉試、跟 Harry 一起笑了（Hermione 講的）；Harry 上禮拜想第一次騎掃帚、碰到那個東西就想不到（Harry 講的）｜Idalie 新知道：Nora 幫 Mirabel 抄一頁換一頁筆記（Nora 自己講的）
+- **#899**：Idalie 新知道：Burke 先生寒假求過 Edmund 被拒、祖母首飾押古靈閣六月底贖回、Daphne 上禮拜問過 Nora（Daphne 講的）；自己想到 Burke 家的貨不在 11/20 那張恢復單上｜Ellery 新知道：Harry 催狂魔靠近時聽到他媽媽在喊（Harry 講的）
+- **#898**：Idalie 新知道：Daphne 上禮拜就從 Astoria 那裡知道 Nora 的事、沒有動作（Daphne 自己說的）；Nora 抄的是同一章三份（自己看到）；Nora 抄的是 Mirabel 七年級魔藥學，三十一頁換四頁，自己的作業沒寫，Mirabel 要她禮拜三交（自己看到、Nora 講的）
+- **#897**：Ellery 新知道：Wood 說 Chang 十二月扭到手腕、Potter 騎流星號練到手抖；Roz 說媽問過她他護法咒的事｜Idalie 新知道：Nora 手上的墨水比禮拜二多、中指有繭（自己看到）
+- **#896**：Ellery 新知道：Idalie 的外婆已經不在了（她順口說「她要是還在」，他沒問）；她外婆說晚上吹口哨蛇會來；她最討厭別人幫她把話講完｜Idalie 新知道：Julian 說冰在唱歌是在變厚（他講的）；他最討厭濕毛線手套烤乾的味道
