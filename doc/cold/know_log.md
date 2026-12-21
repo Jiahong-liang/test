@@ -694,3 +694,6 @@
 - **#910**：Ellery 新知道：Cho 右手腕十二月扭到，Pomfrey 治好了，抓球飛行沒問題，可是不動扶久了會抖（Cho 自己講，叫他誰都不准講）｜Cho 知道他明天下午要帶人上來（她說她也不講）｜塔頂的腳印、蛋糕、心是 Cho 跟 Marietta、心是 Marietta 畫的（Cho 講的）｜Marietta 明天下午會坐掛毯旁沙發｜Idalie 去問了 Penelope 他幾點到（她自己講的）｜Idalie 新知道：他寫信給 Cordelia（看到信封，沒問內容）｜Tracey 拿麻瓜捲尺量她的頭（不知道要做什麼）｜Daphne 那封信只有五個字（Daphne 講的，沒問哪五個字）
 - **#909**：Ellery 新知道：塔頂那間有人上去看過（腳印、包裝紙、窗台上半顆心，不知道是誰）｜Colin 自己留了一張雪橇照片（Colin 講的）
 - **#908**：Ellery 新知道：Celia 是史萊哲林，Lupin 一年級時她五年級，會站在被堵的一年級旁邊，手永遠是冰的（Lupin 講的）｜1981 十月底他兩歲那年，Lupin、媽還有幾個朋友在打仗、跟 Celia 同一邊，「趕過去」某個地方時他的手是冰的；Celia 是那個月（十月底）死的（Lupin 說溜後承認）｜他那時候在哪裡，Lupin 說只有媽能決定（沒講）
+- **#914**：Ellery 知道 Marietta 氣的是 Cho 禮拜五知道了沒跟她講（Marietta 講的）｜Marietta 知道 Cho 禮拜五上去是畫星圖（Ellery 講的），猜 Cho 知道他要帶人上去（Cho 叫她別去坐掛毯旁）｜雷院交誼廳的人聽到 Marietta 說「上面的事只有他們兩個知道」｜Tracey、Daphne 知道她問老鷹的題目、老鷹沒答閉眼睛（她講的）
+- **#913**：Michael 知道塔頂小房間沒有爐子＝不是兩人真正的地方（Ellery 講的），Marietta 那群以為找到了｜雷院很多人知道 Idalie 昨天問倒老鷹（Padma 傳、Michael 加油添醋）｜雷院在門口的二十幾個人知道 Ellery 拿「昨天有人講過」的推論答對
+- **#912**：Idalie 知道窗台那半顆心是 Marietta 畫的、他擦掉了（他講的）｜Idalie 知道萬花筒的玻璃是北塔舊圓窗、他去跟 Filch 借過鑰匙（他講的）｜Tracey、Daphne、Astoria 看過萬花筒，知道是麻瓜的東西（她講的）
