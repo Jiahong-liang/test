@@ -12,7 +12,8 @@ DOC = os.path.dirname(os.path.abspath(__file__))
 SCENES = [
     ("堤道口訣別｜1998/5/2（L1738、L1739）", "cold/03_y6_postwar.md", "水漫過第一排石頭。", "她握緊鑰匙。"),
     ("重逢｜1999/6/25（L1736）", "cold/03_y6_postwar.md", "六點過後，辦公室的燈關了一半。", "她補的那一撇還很清楚。／Idalie Aliénor de"),
-    ("大坦承｜1999/12/7（L1735）", "cold/ida_postwar_year_samples.md", "書架裝到第二層", "我還是沒有去拿那疊信。"),
+    ("燒信｜1999/12/6，大坦承前一晚（L1741）", "cold/ida_postwar_year_samples.md", "他說禮拜二要裝書架", "第六本書還放在地毯上。"),
+    ("大坦承｜1999/12/7（L1740）", "cold/ida_postwar_year_samples.md", "書架裝到第二層", "我把剩下的吃完。很好吃。"),
 ]
 
 
