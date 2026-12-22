@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""經典場閱讀版：從正式檔抓定稿全文，排成好讀的 doc/_discuss/經典場閱讀版.md。
+
+用法：python3 -X utf8 -I doc/classics.py
+正式全文只在 SCENES 寫的檔案裡；閱讀版只給玩家看，不要直接改（重跑會蓋掉）。新定稿一場就在 SCENES 加一行。
+"""
+import os
+import re
+
+DOC = os.path.dirname(os.path.abspath(__file__))
+# (標題, 檔案, 全文開頭, 全文結尾)
+SCENES = [
+    ("堤道口訣別｜1998/5/2（L1734）", "cold/03_y6_postwar.md", "水漫過第一排石頭。", "她握緊鑰匙。"),
+    ("重逢｜1999/6/25（L1736）", "cold/03_y6_postwar.md", "六點過後，辦公室的燈關了一半。", "她補的那一撇還很清楚。／Idalie Aliénor de"),
+    ("大坦承｜1999/12/7（L1735）", "cold/ida_postwar_year_samples.md", "書架裝到第二層", "我還是沒有去拿那疊信。"),
+]
+
+
+def scene(path, head, tail):
+    with open(os.path.join(DOC, path), encoding="utf8") as f:
+        text = f.read()
+    if text.count(head) != 1:
+        raise SystemExit(f"{path}：開頭「{head}」找到 {text.count(head)} 次，要剛好 1 次")
+    i = text.index(head)
+    body = text[i:text.index(tail, i) + len(tail)]
+    body = body.replace("\n｜（全文續）", "／").replace("〔第二回〕", "（大空白）")
+    if "／" in body:
+        body = "\n\n".join(p.strip() for p in body.split("／"))
+    body = re.sub(r"（空一[大小]段[^）]*）|（[大小]空白）", "　", body)
+    return re.sub(r"\n{3,}", "\n\n", body)
+
+
+out = ["# 經典場閱讀版", "", "> 自動產生（`classics.py`），只給玩家讀；要改請改正式檔再重跑。", ""]
+for title, *src in SCENES:
+    out += ["## " + title, "", scene(*src), "", "---", ""]
+with open(os.path.join(DOC, "_discuss", "經典場閱讀版.md"), "w", encoding="utf8") as f:
+    f.write("\n".join(out))
+print("寫好", len(SCENES), "場")
