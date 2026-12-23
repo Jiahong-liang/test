@@ -52,6 +52,7 @@
 - ★（L1496）1999/12 前讀 cold/pipeau.md 第三拍（C486）
 - ★（玩家 2026/12/17「陪他熬吧 有心理準備了」）**1998/5–1999/6 那一年不砍場次**：照 cold/ida_postwar_year.md 排好的演，不用快轉把她最難熬的部分帶過；Idalie 跟布列塔尼的 Ellery 兩邊輪著演，讓讀者換氣；玩家中途說太重，隨時可以改快轉
 - 停下提醒玩家（L926）
+- ★（L1748）**吵架 C761 → 堤道口、石屋 C630 → 禁林之夜 C763 三場連著演**，全文都在 cold/03_y6_postwar，照全文演；戰後寫 Idalie 跟 Hermione、Cordelia 同場以前，先讀〈禁林之夜：寫法與不能動的地方〉
 - ★（L1636）設計檔逐場對排程：brief 的戰後當日定案只抓「月/日（星期）」的行；03_y6_postwar、ida_postwar_year、postwar_threads 裡寫「第幾週、月中、下旬、某季、區間」的戲，開演前逐場確認排程有一格（2026/12/20 已補 C706–C726，之後新加的照做）
 - ★（玩家 2026/12/14）**枕頭上那面鏡子要演得夠痛**（Idalie 段，03 L672、L886）：（L1747 改）他一出門她就看到枕頭上他那面鏡子＝他出門前就想好自己可能回不來、沒當面跟她說 → 堤道口他說「留在妳枕頭上了。」她馬上懂 → 回石屋鏡子還在枕頭上｜只寫看到和放下的動作，不寫她氣、旁白不解釋＝後面那一年她氣他的根，讀者自己記得
 - 開演前整檔讀：cold/03_y6_postwar.md（七年級與戰後部分）、cold/postwar_agenda.md（頂端〈開演規則〉＋議程）、cold/postwar_threads.md、cold/postwar_letters.md、cold/postwar_a6_newyear.md、cold/music_postwar.md（婚後音樂線，L1286）、cold/adult_cast.md；cold/ida_y5_psych.md〈第五部〉、cold/ida_postwar_year.md（那一年的夜晚與婚前那晚，L1232）
