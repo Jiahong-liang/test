@@ -19,6 +19,7 @@ SCENES = [
     ("燒信｜1999/12/6，大坦承前一晚（L1741）", "cold/ida_postwar_year_samples.md", "他說禮拜二要裝書架", "第六本書還放在地毯上。"),
     ("大坦承｜1999/12/7（L1773）", "cold/ida_postwar_year_samples.md", "我要先講書架，因為我刷了三個小時", "那個洞隔一層樓還看得到。"),
     ("大坦承隔天｜1999/12/8，Idalie（L1761）", "cold/ida_postwar_year_samples.md", "他唸得好小聲。", "兩隻腳貼到她小腿上。\n\n很冰。"),
+    ("剪頭髮｜1999/12/13，Idalie（L1774）", "cold/ida_postwar_year_samples.md", "禮拜天下午他從劍橋回來，大衣還沒有脫", "在後面補上「頭髮」，寫得好大。"),
     ("念信那晚｜2000/6/17（L1756）", "cold/ida_postwar_year_samples.md", "考完第二天我從劍橋搬去巴黎", "她那天晚上沒有提，到現在也沒有。"),
     ("拉開書架｜2000/6/19（L1762）", "cold/ida_postwar_year_samples.md", "Ida 三點多回來的時候，門是開著的", "「還沒有。」她說。\n\n「喔。」我說。"),
 ]
