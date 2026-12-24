@@ -38,9 +38,10 @@ def scene(path, head, tail):
     return re.sub(r"\n{3,}", "\n\n", body)
 
 
-out = ["# 經典場閱讀版", "", "> 自動產生（`classics.py`），只給玩家讀；要改請改正式檔再重跑。", ""]
+out = ["# 經典場閱讀版", ""]
 for title, *src in SCENES:
-    out += ["## " + title, "", scene(*src), "", "---", ""]
+    name = re.split(r"，|（L", title)[0]  # 閱讀版只留場名和日期，說明和 L 號留在 SCENES
+    out += ["## " + name, "", scene(*src), "", "---", ""]
 with open(os.path.join(DOC, "_discuss", "經典場閱讀版.md"), "w", encoding="utf8") as f:
     f.write("\n".join(out))
 print("寫好", len(SCENES), "場")
