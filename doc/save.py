@@ -691,6 +691,11 @@ def main():
                 nm, blk = _pop(cid)
                 if not blk:
                     raise SystemExit("排程沒有 %s（10_calendar、cold/calendar_future 都找不到）" % cid)
+                # ★L1841 done: 那行順手提到的後面場次也會被當成演完（#921 誤搬 C997、C377）→ 日期晚兩週以上就擋
+                if key == "done" and not re.search(cid + r"（提前", v):
+                    w = gm.parse_when(blk[0].split("] ", 1)[1].split("|")[0].strip())
+                    if w and (w[0] - today_for_route).days > 14:
+                        raise SystemExit("done: %s 排在 %s，離現在（%s）還有兩週以上，不能標演完；真的提前演了寫 %s（提前），只是提到就從 done: 那行拿掉" % (cid, w[0], today_for_route, cid))
                 mark = "☑" + tag if key == "done" else "不演（%s 存檔時定）" % tag
                 gone.append((cid, "\n".join([blk[0] + " ｜ " + mark] + blk[1:])))  # 標記接在標題行（子行原樣跟著）
     for tag, n, mv in D("move"):

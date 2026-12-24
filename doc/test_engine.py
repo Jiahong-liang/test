@@ -1515,7 +1515,7 @@ def test_18_calendar_split():
             % (n_new, d.month, d.day, gm.WEEK[d.weekday()], n_new))
         open(delta, "w", encoding="utf-8").write(
             "state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n- 地點：測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()]) +
-            "done: %s\nmove: %s -> %s\n" % (cid_done, cid_mv, near) +
+            "done: %s（提前）\nmove: %s -> %s\n" % (cid_done, cid_mv, near) +
             "cal:\n- %s | 軟 | 存檔新增遠期 | 測試\n" % far +
             "cal_note:\n- %s | 測試接尾\n" % cid_far +
             "audit:\n- 種子：測試，不記\n- 手改：無\nshape: 收尾=動作, 出場=路過\n")
