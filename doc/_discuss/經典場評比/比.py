@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 H = os.path.dirname(os.path.abspath(__file__))
 D7 = ['少見', '必然', '代價', '連結', '好看', '可吵', '表達']
 D = D7 + ['門檻', '自然', '聲音', '狼狽', '決定', '重讀', '推出去', '起伏', '動人']
-MODELS = {'o': 'claude-opus-5-5', 's': 'claude-sonnet-5-6'}
+MODELS = {'o': 'claude-opus-5-6', 's': 'claude-sonnet-5-6'}
 RIVALS = ['傷逝', '黛絲', '死者']
 STOP = '我就說是我未婚夫剪的，她說。'   # 參賽版停在這裡（玩家 2026/12/24）
 BG = ('背景：Ellery（Eli，敘述者「我」）和 Idalie（Ida）二十歲上下，是巫師，訂了婚。1998 年 5 月打仗那晚兩人分開，'
