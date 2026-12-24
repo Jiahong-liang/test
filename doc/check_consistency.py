@@ -367,7 +367,7 @@ def check_calendar(valid, seeds):
             if kind not in ("硬", "軟"):
                 err(f"{short}:{i} {cid} 第二欄要寫「硬」或「軟」")
             span = gm.parse_when(when)
-            if not span and not future and int(cid[1:]) < 900:
+            if not span and not when.startswith("待定") and (future or int(cid[1:]) < 900):  # ★L1842 未來檔讀不懂的日期會沉到檔尾、到期不提醒
                 err(f"{short}:{i} {cid} 日期看不懂：{when}")
             elif span and span[1] < LAST_PLAYED:
                 # ★2026/12/14（Claude×agy 第四輪共識：玩家不會隨時盯）硬節點過期＝ERROR；軟排程過期超過 7 天也＝ERROR（擋存檔），7 天內 WARN
