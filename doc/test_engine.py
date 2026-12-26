@@ -1349,6 +1349,36 @@ def test_32_watch():
     check("每十回" in f(890, tail) and "每十回" not in f(891, tail), "只有整十回印意外檢查")
 
 
+def test_33_split_due():
+    """L2069：待分場的提醒——快到了印、14 天內擋、跳過去也擋、日期看不懂也擋、lag: 認可沒有用；年份不能算錯。"""
+    import datetime as dt
+    import lag
+    import gm as g
+    def ent(cid, when, tag="註 待分場"):
+        return {"id": cid, "when": when, "span": g.parse_when(when), "text": "某場", "notes": [(tag, "待 2003/8/12（二）電話")]}
+    saved = g.calendar, lag.acked, lag.now_point
+    try:
+        rows = [ent("C1", "2003/8"), ent("C2", "2003/12/1（一）"), ent("C3", "待定"), ent("C4", "2003/8/12（二）", "註 規劃 2026/12/26")]
+        g.calendar = lambda include_future=False: rows if include_future else []
+        lag.acked = lambda: {"C1", "C2", "C3"}
+        due = lambda y, m, d: {x[0]: x[1] for x in lag.split_due(dt.date(y, m, d))}
+        check(due(2003, 5, 1) == {"C3": True}, "還早＝只有日期看不懂的在響")
+        check(due(2003, 6, 20) == {"C1": False, "C3": True}, "45 天內＝印、不擋（未來檔也讀得到）")
+        check(due(2003, 7, 20).get("C1") is True, "14 天內＝擋")
+        d = due(2004, 1, 5)
+        check(d.get("C1") is True and d.get("C2") is True, "一次跳過幾個月＝照樣擋")
+        check("C4" not in due(2003, 8, 12), "沒有待分場記號的不管")
+        lag.now_point = lambda: (dt.date(2003, 6, 20), 1)
+        check(not any("C1" in x for x in lag.split_gate()), "還有一個多月＝存檔不擋")
+        check(any("C1" in x for x in lag.split_gate("- 遊戲時間：2003/8/20（三）晚上")), "直接給 delta 存檔也擋；lag: 認可沒有用")
+    finally:
+        g.calendar, lag.acked, lag.now_point = saved
+    check(lag._forward(9, 3, dt.date(1994, 8, 20)) == dt.date(1994, 9, 3), "暑假演到九月＝同一年")
+    check(lag._forward(1, 5, dt.date(1994, 12, 28)) == dt.date(1995, 1, 5), "跨年")
+    check(lag._forward(4, 2, dt.date(2003, 6, 20)) == dt.date(2004, 4, 2), "一次跳十個月")
+    check(lag._date(8, 12, dt.date(2003, 6, 20)) == dt.date(2003, 8, 12), "成年篇年份不跟著 log 檔走")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     # 2026/12/01：測試會跑真的 brief.py，brief 每跑一次就覆寫當回變局收據（_pending/.last_roll＋暫存檔）；
@@ -2065,6 +2095,7 @@ def _run_all():
     test_30_recall()
     test_31_plot_not_scattered()
     test_32_watch()
+    test_33_split_due()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

@@ -4,7 +4,7 @@
 用法：python -X utf8 -I doc/lag.py          列出【落後】清單
       post.py 每回自動印（交稿照抄給玩家）；save.py --pending 有沒處理的就不准存。
 
-四種落後（都用現有檔案算，不另外記帳）：
+五種落後（都用現有檔案算，不另外記帳）：
   A 長區間停住：10_calendar 進行中、跨 7 天以上的排程，20 回沒有進度（[註 #N]、_pending delta 提到它），
     底下也沒有任何今天以後的日子（定了日子就算排了）
   B 快到了還沒定日子：21 天內開始、跨 3 天以上的排程，底下沒有任何一個落在區間裡的日子
@@ -12,7 +12,11 @@
   D 有人在等、很久沒動：11_now 的人，最後一件事是「在等／還沒／寄了」而且已經 21 天前，
     往後 21 天的排程也沒提到他
 
-處理（任一）：
+  E 該分場還沒分（L2069，玩家 2026/12/26「演到那一年之前我也會忘記要提醒阿」）：排程兩檔裡有子行 [註 待分場] 的條目，
+    45 天內開始就印；14 天內、已經開始、跳過去了、或日期看不懂＝擋存檔。
+    只有一種解除法：跟玩家定日子、照天分好、刪掉那行 [註 待分場]。delta 的 lag: 對 E 沒有用。
+
+處理 A–D（任一）：
   - cal.py note C### "…M/D（週）…" 或 cal.py add 排一個日子 → 下次自動消失
   - 真的決定先不管：任一回 delta 寫 `lag:` ＋ `- 代號 | 為什麼、什麼時候再看`（代號照清單，如 C239、原作:吼叫信、人:媽）
 """
@@ -30,27 +34,93 @@ STALE_ROUNDS = 20
 SOON = 21
 CANON_BACK, CANON_AHEAD = 3, 30
 WAIT_DAYS = 21
+SPLIT_TAG = "註 待分場"
+SPLIT_SHOW, SPLIT_BLOCK = 45, 14
 WAIT_RE = re.compile(r"等[^。｜]{0,10}(?:信|回|消息|結果)|還沒(?:回|來|寄|收到|消息)|寄了|寄出|兩封都寄")
 MD_RE = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})(?![\d/])")
 
 
-def _date(mo, da):
-    try:
-        return gm.mkdate(int(mo), int(da))
-    except ValueError:
-        return None
+FULL_RE = re.compile(r"(?<!\d)(\d{4})/(\d{1,2})/(\d{1,2})(?![\d/])")
 
 
-def _dates(text):
-    return [d for d in (_date(a, b) for a, b in MD_RE.findall(text)) if d]
+def _date(mo, da, ref=None):
+    """沒寫年份 → 離 ref 最近的那一年（L2069：舊寫法跟著 log 檔的學年走，跨九月、一次跳幾個月會算錯年）。"""
+    ref = ref or gm.game_date() or dt.date(gm.YEAR_START, 9, 1)
+    c = []
+    for y in (ref.year - 1, ref.year, ref.year + 1):
+        try:
+            c.append(dt.date(y, int(mo), int(da)))
+        except ValueError:
+            pass
+    return min(c, key=lambda d: abs((d - ref).days)) if c else None
+
+
+def _dates(text, ref=None):
+    out = [d for d in (_date(a, b, ref) for a, b in MD_RE.findall(text)) if d]
+    for y, mo, da in FULL_RE.findall(text):
+        try:
+            out.append(dt.date(int(y), int(mo), int(da)))
+        except ValueError:
+            pass
+    return out
+
+
+def _forward(mo, da, ref):
+    """回合標題的 M/D → 不早於 ref 前 45 天的第一個（時間只往前走，一次跳十個月也對）。"""
+    for y in (ref.year - 1, ref.year, ref.year + 1):
+        try:
+            d = dt.date(y, int(mo), int(da))
+        except ValueError:
+            continue
+        if d >= ref - dt.timedelta(days=45):
+            return d
+    return None
 
 
 def now_point():
-    """(今天, 最後回合號)：連 _pending 一起算。"""
+    """(今天, 最後回合號)：連 _pending 一起算。年份先看那一回 delta 的「遊戲時間：YYYY/M/D」，沒有才從標題往前推。"""
     _, rs = gm.rounds(pending=True)
-    n, head = rs[-1][0], rs[-1][1]
-    ds = _dates(head.split("｜")[1] if "｜" in head else head)
-    return (max(ds) if ds else max(gm.header_dates().values())), n
+    n, today = rs[-1][0], gm.game_date()
+    if today is None:
+        today = max(gm.header_dates().values())
+    saved = gm.last_saved()
+    for num, head in [(r[0], r[1]) for r in rs]:
+        if num <= saved:
+            continue
+        p = os.path.join(HERE, "_pending", "%d.delta.md" % num)
+        got = None
+        if os.path.exists(p):
+            m = re.search(r"遊戲時間：(\d{4})/(\d{1,2})/(\d{1,2})", open(p, encoding="utf-8").read())
+            if m:
+                got = dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        if got is None:
+            part = head.split("｜")[1] if "｜" in head else head
+            ds = [d for d in (_forward(a, b, today) for a, b in MD_RE.findall(part)) if d]
+            got = max(ds) if ds else None
+        if got:
+            today = max(today, got)
+    return today, n
+
+
+def split_due(today):
+    """E：[(編號, 擋不擋, 說明, 建議日)]。連未來檔一起讀（搬回活檔要等存檔）。"""
+    out = []
+    for c in gm.calendar(include_future=True):
+        note = [b for t, b in c["notes"] if t == SPLIT_TAG]
+        if not note:
+            continue
+        a = c["span"][0] if c["span"] else None
+        if a and (a - today).days > SPLIT_SHOW:
+            continue
+        if a is None:
+            why, block = "日期看不懂", True
+        elif a <= today:
+            why, block = "★%s 就開始了，還沒分場 → 先不要交稿，查這回有沒有跳過它" % c["when"], True
+        else:
+            left = (a - today).days
+            why, block = "還有 %d 天，要先跟玩家定日子、照天分場" % left, left <= SPLIT_BLOCK
+        out.append((c["id"], block, why, "%s｜建議：%s" % (gm.clip(re.sub(r"〔[^〕]*〕", "", c["text"]), 36), gm.clip(note[0], 150))))
+    return out
 
 
 def _pending_mentions():
@@ -97,7 +167,7 @@ def report():
             continue
         a, b = sp[0], sp[1]
         kids = "\n".join(c["children"])
-        kid_dates = _dates(kids)
+        kid_dates = _dates(kids, a)
         # A
         if a <= today <= b and (b - a).days >= 7:
             prog = [int(x) for t, _ in c["notes"] for x in re.findall(r"#(\d+)", t)]
@@ -137,7 +207,7 @@ def report():
         name, body = m.group(1), m.group(2).split("｜（更早")[0]
         if not WAIT_RE.search(body):
             continue
-        ds = [d for d in _dates(body) if d <= today]
+        ds = [d for d in _dates(body, today) if d <= today]
         if not ds or (today - max(ds)).days < WAIT_DAYS:
             continue
         if name in soon_text:
@@ -149,16 +219,30 @@ def report():
 
 def lines():
     items, today, last = report()
+    due = split_due(today)
+    tail = []
+    if due:
+        tail = ["【該分場】%d 條（跟玩家定日子、照天分好、刪掉 [註 待分場] 才會消失；標「擋」的不能存檔）" % len(due)]
+        tail += ["· %s%s｜%s｜%s" % (i, "〔擋〕" if b else "", w, t) for i, b, w, t in due]
     if not items:
-        return ["【落後】0 條（%s，#%d）" % (gm.fmt(today), last)]
+        return ["【落後】0 條（%s，#%d）" % (gm.fmt(today), last)] + tail
     out = ["【落後】%d 條（%s，#%d｜存檔前要處理：cal.py note／add 定日子，或 delta 寫 lag: 代號 | 為什麼）" % (len(items), gm.fmt(today), last)]
     out += ["· %s｜%s｜%s" % x for x in items]
-    return out
+    return out + tail
 
 
 def gate():
-    """save.py 用：回傳沒處理的代號清單"""
+    """save.py 用：回傳沒處理的代號清單（A–D）"""
     return [x[0] for x in report()[0]]
+
+
+def split_gate(delta_text=""):
+    """save.py 用：E 裡要擋的。delta_text＝不走 _pending 存檔時那份 delta（拿它的遊戲時間）。"""
+    today = now_point()[0]
+    m = re.search(r"遊戲時間：(\d{4})/(\d{1,2})/(\d{1,2})", delta_text)
+    if m:
+        today = max(today, dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
+    return ["%s（%s）" % (x[0], x[2]) for x in split_due(today) if x[1]]
 
 
 if __name__ == "__main__":

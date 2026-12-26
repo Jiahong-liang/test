@@ -534,6 +534,13 @@ def main():
         raise SystemExit("04 存檔點 #%d ≠ log 最大回合 #%d，先修好再存" % (last, rs[-1][0]))
 
     pending = "--pending" in sys.argv
+    if pending or len(args) == 2:  # ★L2069 玩家「我也會忘記要提醒」：該分場還沒分＝兩種存檔都擋，lag: 認可無效
+        import lag
+        _sp = lag.split_gate(open(args[1], encoding="utf-8").read() if len(args) == 2 and os.path.exists(args[1]) else "")
+        if _sp and not dry:
+            raise SystemExit("【該分場】%d 條擋住存檔：%s\n→ 跟玩家定日子、照天分好、刪掉那行 [註 待分場] 再存" % (len(_sp), "、".join(_sp)))
+        if _sp:
+            print("（--dry 提醒）【該分場】%d 條：%s → 正式存檔前要處理" % (len(_sp), "、".join(_sp)))
     if pending:
         groups = load_pending(last)
         import lag  # ★2026/12/20 玩家「你這樣以後還是會忘」：落後的線沒處理就不准存

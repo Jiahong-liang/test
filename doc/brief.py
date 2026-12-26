@@ -1004,7 +1004,8 @@ def _run_brief(a, summary_lines):
         print("— 這個月哪天都可以 —")
         for c in month_wide:
             if not a.v1:
-                print("- [%s] %s | %s" % (c["id"], c["when"], gm.clip(c["text"], 75)))
+                print("- [%s] %s | %s%s" % (c["id"], c["when"], gm.clip(c["text"], 75),
+                                            (" → 下拍：" + gm.clip(c["beats"][0][1], 60)) if c["beats"] else ""))
             else:
                 print("- [%s] %s | %s | %s | %s" % (c["id"], c["when"], c["kind"], c["text"], c["refs"]))
                 if c["children"] or c["notes"] or c["done_b"]:
@@ -1015,6 +1016,8 @@ def _run_brief(a, summary_lines):
             print("- [%s] %s | %s | %s" % (c["id"], c["when"], c["kind"], gm.clip(c["text"], 90)))
             if a.v1 and (c["children"] or c["notes"] or c["done_b"]):
                 print("\n".join(block(c)))
+            elif c["beats"]:  # L2069：過了日期還有沒演的拍＝印出來（以前只剩標題，第二天的戲會不見）
+                print("\n".join("    [%s] %s" % (b, gm.clip(t, 160)) for b, t in c["beats"]))
     if hard:
         print("— 之後 45 天內的硬節點 —")
         for c in sorted(hard, key=lambda c: c["span"][0]):

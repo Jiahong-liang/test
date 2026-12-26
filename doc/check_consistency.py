@@ -421,6 +421,15 @@ def check_calendar(valid, seeds):
                 if tag in done_beats.get(cur, set()):
                     err(f"{short}:{i} {cur} 的 [{tag}] 跟 cold/calendar_done 已演的 [{cur}.{tag}] 撞號（新拍子用 cal.py beat-add 自動編號）")
                 seen.add(tag)
+                # ★L2069：拍的開頭寫了日期、卻不在標題的日期裡＝到那天簡報印不出來 → 拆開或把標題改成範圍
+                dm = re.match(r"^(?:（[^）]*）|〔[^〕]*〕|★|\s)*【?(\d{1,2})/(\d{1,2})(?!\d)", c.group(2))
+                if dm and span:
+                    try:
+                        d0 = dt.date(gm.cal_guess_year(int(dm.group(1)), int(dm.group(2)), span), int(dm.group(1)), int(dm.group(2)))
+                    except (ValueError, TypeError):
+                        d0 = None
+                    if d0 and not span[0] <= d0 <= span[1]:
+                        warn(f"{short}:{i} {cur} 的 [{tag}] 是 {d0.month}/{d0.day}，標題日期沒有包到（L2069：照天拆開，或把標題改成範圍）")
             for mm in re.finditer(r"(?:(\d{4})/)?(\d{1,2})/(\d{1,2})（([一二三四五六日])）", c.group(2)):
                 yr = int(mm.group(1)) if mm.group(1) else (gm.cal_guess_year(int(mm.group(2)), int(mm.group(3)), span) if span else None)
                 if yr is None:
