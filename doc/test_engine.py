@@ -1502,11 +1502,11 @@ def test_18_calendar_split():
         r = run("check_consistency.py")
         check("ERROR 0" in r.stdout.strip().split("\n")[-1], "cal.py 改完 check_consistency ERROR 0", r.stdout[-400:])
         # 手動把範圍內的條目塞進未來檔 → check 要抓
-        open(os.path.join(root, fut), "a", encoding="utf-8").write("- [C1777] %s | 軟 | 放錯檔 | 測試\n" % near)
+        open(os.path.join(root, fut), "a", encoding="utf-8").write("- [C9777] %s | 軟 | 放錯檔 | 測試\n" % near)
         r = run("check_consistency.py")
-        check("C1777" in r.stdout and "已進活檔範圍" in r.stdout, "check：範圍內的條目放在未來檔 → ERROR", r.stdout[-300:])
+        check("C9777" in r.stdout and "已進活檔範圍" in r.stdout, "check：範圍內的條目放在未來檔 → ERROR", r.stdout[-300:])
         r = run("cal.py", "promote")
-        check("C1777" in r.stdout and "[C1777]" in rd(act), "cal.py promote 搬回")
+        check("C9777" in r.stdout and "[C9777]" in rd(act), "cal.py promote 搬回")
         # 撞號：未來檔跟 done 同號 → check 抓
         dn = re.findall(r"\[(C\d+)\]", rd(done))
         if dn:
@@ -1528,8 +1528,8 @@ def test_18_calendar_split():
         check(("[%s]" % cid_tbd) in A and A.index("｜附註段") > A.index("[%s]" % cid_tbd) and "｜附註段" not in rd(fut), "cal.py move：附註行跟著搬", r.stdout + r.stderr[-200:])
         r = run("cal.py", "drop", cid_tbd, "測試")
         check("｜附註段" in rd(done) and "｜附註段" not in rd(act), "cal.py drop：附註行一起進 done")
-        r = run("cal.py", "drop", "C1777", "測試")
-        check("[C1777]" in rd(done) and "[C1777]" not in rd(act), "cal.py drop → 搬 done")
+        r = run("cal.py", "drop", "C9777", "測試")
+        check("[C9777]" in rd(done) and "[C9777]" not in rd(act), "cal.py drop → 搬 done")
         # save.py：done 未來檔的條目、edit 未來檔的條目、cal: 遠期、move 遠期→近期
         hd = gm.header_dates()
         n_new = max(hd) + 1
@@ -1563,7 +1563,7 @@ def test_18_calendar_split():
         r = run("check_consistency.py")
         check("ERROR 0" in r.stdout.strip().split("\n")[-1], "存完 check_consistency ERROR 0", r.stdout[-400:])
         # 自動搬回：未來檔裡有已進範圍的條目（例如手動放錯、或日期到了）→ 下一次存檔自動搬回活檔
-        open(os.path.join(root, fut), "a", encoding="utf-8").write("- [C1888] %s | 軟 | 該搬回 | 測試\n" % near)
+        open(os.path.join(root, fut), "a", encoding="utf-8").write("- [C9888] %s | 軟 | 該搬回 | 測試\n" % near)
         open(draft, "w", encoding="utf-8").write(
             "### #%d ｜ %d/%d（%s）深夜・測試（自動搬回）\n▶玩家選：1\n\n測試。\n\n▶待選（#%d 結尾）：\n1. 測試\n"
             % (n_new + 1, d.month, d.day, gm.WEEK[d.weekday()], n_new + 1))
@@ -1571,7 +1571,7 @@ def test_18_calendar_split():
             "state:\n- 遊戲時間：%d/%d/%d（%s）深夜・測試\n- 地點：測試\n" % (d.year, d.month, d.day, gm.WEEK[d.weekday()]) +
             "audit:\n- 種子：測試，不記\n- 手改：無\nshape: 收尾=景, 出場=路過\n")
         r = run("save.py", draft, delta)
-        check(r.returncode == 0 and "搬回 10_calendar" in r.stdout and "[C1888]" in rd(act) and "[C1888]" not in rd(fut),
+        check(r.returncode == 0 and "搬回 10_calendar" in r.stdout and "[C9888]" in rd(act) and "[C9888]" not in rd(fut),
               "save：未來檔裡進範圍的條目自動搬回活檔", (r.stdout + r.stderr)[-600:])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
