@@ -50,6 +50,7 @@
 - （L1514）2000/10 前整檔讀 cold/missing_children.md（成年長支線「沒有回來的小孩」，C507–C512）
 - （L1515）1999/1 前先讀 cold/ridley_case.md〈三〉（C513 放行那場），2005/3 前整檔讀（成年篇主線，C513–C524）
 - （L1516、L1525）2004/8 前整檔讀 cold/ida_ventures.md（C525–C538）、cold/world_agency.md、cold/agency_rounds.md（C543–C572）｜1998/11 前先讀 world_agency〈六〉〈十二〉（C541）｜2000/4 前讀〈十四〉〈十五〉（C403、C577–C580）
+- （L2066）2018/11 前整檔讀 cold/nina_family.md（親子場全文，C1726 起）
 - ★（L1496）1999/12 前讀 cold/pipeau.md 第三拍（C486）
 - ★（玩家 2026/12/17「陪他熬吧 有心理準備了」）**1998/5–1999/6 那一年不砍場次**：照 cold/ida_postwar_year.md 排好的演，不用快轉把她最難熬的部分帶過；Idalie 跟布列塔尼的 Ellery 兩邊輪著演，讓讀者換氣；玩家中途說太重，隨時可以改快轉
 - 停下提醒玩家（L926）
