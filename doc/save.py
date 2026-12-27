@@ -521,19 +521,24 @@ def tidy_now(dry):
 
 
 def main():
-    args = [x for x in sys.argv[1:] if not x.startswith("--")]
-    dry = "--dry" in sys.argv
+    import agy as _agy_lock
+    raw_argv, as_agent = _agy_lock.pop_as_arg(sys.argv[1:])
+    args = [x for x in raw_argv if not x.startswith("--")]
+    dry = "--dry" in raw_argv
     state0 = gm.read("04_state.md")
     last = gm.last_saved(state0)
-    if "--clear" in sys.argv:
+    if "--clear" in raw_argv:
+        _agy_lock.check_owner_gate("save.py --clear", explicit=as_agent)
         return clear(last)
-    if "--now-tidy" in sys.argv:
+    if "--now-tidy" in raw_argv:
         return tidy_now(dry)
     _, rs = gm.rounds()
     if last != rs[-1][0]:
         raise SystemExit("04 存檔點 #%d ≠ log 最大回合 #%d，先修好再存" % (last, rs[-1][0]))
 
-    pending = "--pending" in sys.argv
+    pending = "--pending" in raw_argv
+    if pending or len(args) == 2:
+        _agy_lock.check_owner_gate("save.py --pending" if pending else "save.py", explicit=as_agent)
     if pending or len(args) == 2:  # ★L2069 玩家「我也會忘記要提醒」：該分場還沒分＝兩種存檔都擋，lag: 認可無效
         import lag
         _sp = lag.split_gate(open(args[1], encoding="utf-8").read() if len(args) == 2 and os.path.exists(args[1]) else "")
@@ -1182,6 +1187,8 @@ def main():
             health.main(write=True)
         except Exception as ex:  # 健康報告壞掉不能讓存檔失敗
             print("（健康報告沒跑成：%s）" % ex)
+    if not dry:
+        _agy_lock.update_owner_round(N)
     print("\n驗收通過。在 repo 根目錄：git add doc && git commit -m \"存檔 %s（…）\" && git push" % span)
     if pending:
         print("push 成功後：python -X utf8 -I doc/save.py --clear（清掉 _pending 已存的回合）")

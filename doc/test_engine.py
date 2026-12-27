@@ -35,6 +35,7 @@ import brief  # noqa: E402
 import check_draft  # noqa: E402
 import check_facts  # noqa: E402
 os.environ["HOGWARTS_NO_RESERVE"] = "1"  # newid.py：測試不推 git
+os.environ["HOGWARTS_SKIP_OWNER_LOCK"] = "1"  # 既有測試不因本機 OWNER 鎖誤擋；test_34 會明確清掉實測鎖
 import gm  # noqa: E402
 import rhythm_check  # noqa: E402
 
@@ -2063,6 +2064,190 @@ def test_31_plot_not_scattered():
           "開學前盤點：沒歸宿的定案、提到該學年的無日期定案、該學年期限的種子都列；有排的、免排的不列", str(au))
 
 
+def test_34_collab_owner_lock():
+    print("\n=== 34. 雙 AI 合作防撞鎖與補查契約（Claude×agy 定案）===")
+    import agy as AGY
+
+    # 1. detect_caller：單變數／雙變數／無變數／--as
+    check(AGY.detect_caller({"ANTIGRAVITY_AGENT": "1"}) == ("agy", None), "單變數 ANTIGRAVITY_AGENT → agy")
+    check(AGY.detect_caller({"CLAUDECODE": "1"}) == ("claude", None), "單變數 CLAUDECODE → claude")
+    c_both, e_both = AGY.detect_caller({"ANTIGRAVITY_AGENT": "1", "CLAUDECODE": "1"})
+    check(c_both is None and e_both and "--as" in e_both, "雙變數同時存在 → 要求 --as", str((c_both, e_both)))
+    check(AGY.detect_caller({}) == (None, None), "無 agent 環境變數（人類終端）→ 不擋")
+    check(AGY.detect_caller({"ANTIGRAVITY_AGENT": "1", "CLAUDECODE": "1"}, explicit="claude") == ("claude", None),
+          "雙變數加 --as claude → 明確通過")
+
+    # 2. child_env：呼叫對方時清掉己方環境變數
+    e_to_c = AGY.child_env("claude", {"ANTIGRAVITY_AGENT": "1", "ANTIGRAVITY_CSRF_TOKEN": "x", "PATH": "p"})
+    check("ANTIGRAVITY_AGENT" not in e_to_c and "ANTIGRAVITY_CSRF_TOKEN" not in e_to_c and e_to_c.get("PATH") == "p",
+          "child_env('claude') 清光 ANTIGRAVITY_*", str(e_to_c))
+    e_to_a = AGY.child_env("agy", {"CLAUDECODE": "1", "CLAUDE_CODE_ENTRYPOINT": "cli", "PATH": "p"})
+    check("CLAUDECODE" not in e_to_a and "CLAUDE_CODE_ENTRYPOINT" not in e_to_a and e_to_a.get("PATH") == "p",
+          "child_env('agy') 清光 CLAUDECODE／CLAUDE_CODE_*", str(e_to_a))
+
+    # 3. build_cmd：claude -p 含 --safe-mode --no-session-persistence --tools Read,Grep,Glob 且無 Bash
+    ccmd = AGY.build_cmd("claude", "test")
+    check("--safe-mode" in ccmd and "--no-session-persistence" in ccmd and "--tools" in ccmd
+          and "Read,Grep,Glob" in ccmd and not any("Bash" in x for x in ccmd),
+          "claude -p 強制 --safe-mode／--tools Read,Grep,Glob、不開 Bash", str(ccmd))
+
+    # 4. OWNER 鎖擋下／放行／失敗紀錄／已審自動清除（全在暫存資料夾，不動真實 _pending）
+    td = tempfile.mkdtemp(prefix="gm_owner_")
+    try:
+        AGY.write_owner({"owner": "claude", "since": "2026-12-27 17:00", "last_round": "924", "note": "線往哪走／未揭露／玩家嫌過"}, td)
+        # 同主筆通過
+        AGY.check_owner_gate("post.py", env={"CLAUDECODE": "1"}, pend_dir=td)
+        check(True, "OWNER=claude 時 CLAUDECODE 通過")
+        # 人類終端通過
+        AGY.check_owner_gate("post.py", env={}, pend_dir=td)
+        check(True, "OWNER=claude 時人類終端（無變數）通過")
+        # 另一邊被擋
+        blocked_other = False
+        try:
+            AGY.check_owner_gate("brief.py --cast", env={"ANTIGRAVITY_AGENT": "1"}, pend_dir=td)
+        except SystemExit as ex:
+            blocked_other = "主筆鎖擋下" in str(ex) and "brief.py --cast" in str(ex)
+        check(blocked_other, "OWNER=claude 時 ANTIGRAVITY_AGENT 跑 brief --cast 被擋")
+        # 雙變數被擋
+        blocked_both = False
+        try:
+            AGY.check_owner_gate("save.py --clear", env={"ANTIGRAVITY_AGENT": "1", "CLAUDECODE": "1"}, pend_dir=td)
+        except SystemExit as ex:
+            blocked_both = "--as" in str(ex)
+        check(blocked_both, "雙變數沒傳 --as 時被擋並提示 --as")
+        # 額度失敗記 failed_review → 自動顯示於 banner → 審稿檔出現後自動清除（且只認對應審稿方）
+        AGY.record_review_result(924, False, td, by="agy")
+        check(AGY.unreviewed_info(td) == (924, "agy") and "待補查 #924" in AGY.owner_banner(td),
+              "review 失敗自動記待補查並顯示在紅線卡", AGY.owner_banner(td))
+        # 審錯邊（claude 審自己寫的）不能消掉標記
+        with open(os.path.join(td, "claude_review_924.md"), "w", encoding="utf-8") as fh:
+            fh.write("【錯】\n無\n")
+        AGY.record_review_result(924, True, td, by="claude")
+        check(AGY.unreviewed_info(td) == (924, "agy"),
+              "審錯邊（claude 審自己）不能消掉待補查標記", str(AGY.unreviewed_info(td)))
+        with open(os.path.join(td, "agy_review_924.md"), "w", encoding="utf-8") as fh:
+            fh.write("【錯】\n無\n")
+        check(AGY.unreviewed_round(td) is None and "待補查" not in AGY.owner_banner(td),
+              "對應審稿方產出審稿檔後自動消掉待補查（不需手動 mark）", AGY.owner_banner(td))
+        AGY.record_review_result(924, True, td, by="agy")
+        check(not AGY.read_owner(td).get("failed_review"), "review 成功清掉 failed_review 欄位")
+        # release 釋放後兩邊皆不擋
+        AGY.write_owner({"owner": "free", "prev_owner": "agy", "since": "2026-12-27 18:00", "last_round": "924"}, td)
+        AGY.check_owner_gate("post.py", env={"CLAUDECODE": "1"}, pend_dir=td)
+        AGY.check_owner_gate("post.py", env={"ANTIGRAVITY_AGENT": "1"}, pend_dir=td)
+        check("待接手" in AGY.owner_banner(td), "OWNER=free 時兩邊皆不擋且紅線卡標待接手")
+    finally:
+        shutil.rmtree(td, ignore_errors=True)
+
+    # 5. claim 拒絕未存回合／未提交 doc/，加 --force 才放行（用暫存目錄＋monkeypatch 測，不動真實 repo）
+    td2 = tempfile.mkdtemp(prefix="gm_claim_")
+    orig_pend, orig_dirty = gm.pending_rounds, AGY._dirty_doc_files
+    try:
+        gm.pending_rounds = lambda: [(925, "_pending/925.md", "_pending/925.delta.md")]
+        AGY._dirty_doc_files = lambda root=None: ["M doc/04_state.md"]
+        refused = False
+        try:
+            AGY.owner_claim("agy", force=False, pend_dir=td2)
+        except SystemExit as ex:
+            refused = "未存回合" in str(ex) and "未提交" in str(ex)
+        check(refused, "claim 有未存回合或未提交 doc/ 時拒絕接手")
+        AGY.owner_claim("agy", force=True, note="測試強接", pend_dir=td2)
+        check(AGY.read_owner(td2).get("owner") == "agy", "claim 加 --force 允許中斷接手")
+        # 沒 release 直接跨邊強接 → 自動標記 handoff_round＋handoff_author，且中間沒寫新回再換回也不翻轉方向
+        AGY.write_owner({"owner": "claude", "since": "2026-12-27 17:00", "last_round": "925"}, td2)
+        AGY.owner_claim("agy", force=True, pend_dir=td2)
+        check(AGY.unreviewed_info(td2) == (925, "agy") and "--by agy" in AGY.owner_banner(td2),
+              "未 release 跨邊強接（claude→agy）自動標待補查且紅線卡與提醒一致指 --by agy",
+              str((AGY.unreviewed_info(td2), AGY.owner_banner(td2))))
+        # 雙次換手（claude 寫 #925 → agy 接沒寫 → claude 接回）：作者仍是 claude，仍指 --by agy
+        AGY.owner_claim("claude", force=True, pend_dir=td2)
+        check(AGY.unreviewed_info(td2) == (925, "agy") and "--by agy" in AGY.owner_banner(td2),
+              "雙次換手且中間沒寫新回（claude→agy→claude）仍守原寫手、不叫 claude 審自己",
+              str((AGY.unreviewed_info(td2), AGY.owner_banner(td2))))
+        # 反方向（agy 寫 #925 → claude 強接）一致指 --by claude
+        AGY.write_owner({"owner": "agy", "since": "2026-12-27 17:00", "last_round": "925"}, td2)
+        AGY.owner_claim("claude", force=True, pend_dir=td2)
+        check(AGY.unreviewed_info(td2) == (925, "claude") and "--by claude" in AGY.owner_banner(td2),
+              "未 release 跨邊強接（agy→claude）一致指 --by claude",
+              str((AGY.unreviewed_info(td2), AGY.owner_banner(td2))))
+        # 審稿失敗→換手（雙向）：failed_author 保留原寫手，換手後補查方向絕不反轉
+        AGY.write_owner({"owner": "agy", "since": "2026-12-27 17:00", "last_round": "925"}, td2)
+        AGY.record_review_result(925, False, td2, by="claude")
+        AGY.owner_release(pend_dir=td2)
+        AGY.owner_claim("claude", force=True, pend_dir=td2)
+        check(AGY.unreviewed_info(td2) == (925, "claude") and "--by claude" in AGY.owner_banner(td2),
+              "agy 寫→claude 審失敗→換手 claude：補查仍指 --by claude",
+              str((AGY.unreviewed_info(td2), AGY.owner_banner(td2))))
+        AGY.write_owner({"owner": "claude", "since": "2026-12-27 17:00", "last_round": "925"}, td2)
+        AGY.record_review_result(925, False, td2, by="agy")
+        AGY.owner_release(pend_dir=td2)
+        AGY.owner_claim("agy", force=True, pend_dir=td2)
+        check(AGY.unreviewed_info(td2) == (925, "agy") and "--by agy" in AGY.owner_banner(td2),
+              "claude 寫→agy 審失敗→換手 agy：補查仍指 --by agy",
+              str((AGY.unreviewed_info(td2), AGY.owner_banner(td2))))
+    finally:
+        gm.pending_rounds, AGY._dirty_doc_files = orig_pend, orig_dirty
+        shutil.rmtree(td2, ignore_errors=True)
+
+    # 6. 已存回合定址與提示詞契約（不讀 brief.md、只引起始行以前、已存未 clear 仍走 REVIEW_SAVED、極簡 plan 無三演法）
+    last_n = gm.last_saved()
+    loc = AGY.find_saved_round(last_n)
+    check(loc is not None and loc[0].startswith("05_log_") and loc[1] < loc[2],
+          "find_saved_round 正確定址最後已存回合行段", str(loc))
+    check("不要讀 doc/_pending/brief.md" in AGY.REVIEW_SAVED and "只准引第 {start_line} 行以前" in AGY.REVIEW_SAVED,
+          "已存回合補查提示詞禁用 brief.md 並鎖定只引起始行以前")
+    check("最多 1 條" in AGY.REVIEW and "整場瞎聊" in AGY.REVIEW and "三演法" not in AGY.PLAN.split("不寫三演法")[0],
+          "REVIEW【讀不下去】限 1 條且豁免瞎聊；PLAN 為極簡版")
+    # 模擬已存回但尚未 --clear（_pending/{last_n}.md 仍在）→ review --dry 仍必走 REVIEW_SAVED（不讀 brief.md）
+    stale_p = os.path.join(AGY.PEND, f"{last_n}.md")
+    had_stale = os.path.exists(stale_p)
+    try:
+        if not had_stale:
+            with open(stale_p, "w", encoding="utf-8") as fh:
+                fh.write("### #%d ｜ 殘留檔測試\n" % last_n)
+        r_sv = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(HERE, "agy.py"), "review", str(last_n), "--by", "claude", "--dry"],
+                              cwd=os.path.dirname(HERE), capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(r_sv.returncode == 0 and "不要讀 doc/_pending/brief.md" in r_sv.stdout and "已存回合補查" in r_sv.stdout,
+              "已存回合在 --clear 前仍有 _pending/N.md 時，review 仍優先走已存回補查不讀 brief", r_sv.stdout[:200])
+    finally:
+        if not had_stale and os.path.exists(stale_p):
+            os.remove(stale_p)
+
+    # 7. CLI 真實子進程整合測試：brief --last 放行 vs brief --cast／post.py／save.py --pending／save.py --clear 跨邊被擋
+    own_p = AGY.owner_path()
+    backup_own = open(own_p, encoding="utf-8").read() if os.path.exists(own_p) else None
+    try:
+        AGY.write_owner({"owner": "claude", "since": "2026-12-27 17:00", "last_round": str(last_n)})
+        env_agy = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "HOGWARTS_SKIP_OWNER_LOCK") and not k.startswith("CLAUDE_CODE_")}
+        env_agy["ANTIGRAVITY_AGENT"] = "1"
+        r_last = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(HERE, "brief.py"), "--last"],
+                                cwd=os.path.dirname(HERE), env=env_agy, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(r_last.returncode == 0 and "★主筆：claude" in r_last.stdout, "OWNER=claude 時 agy 跑 brief --last 放行且印主筆鎖", r_last.stderr[-200:])
+        r_cast = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(HERE, "brief.py"), "--cast", "Idalie"],
+                                cwd=os.path.dirname(HERE), env=env_agy, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(r_cast.returncode != 0 and "主筆鎖擋下" in (r_cast.stdout + r_cast.stderr),
+              "OWNER=claude 時 agy 跑 brief --cast 被擋", (r_cast.stdout + r_cast.stderr)[-200:])
+        r_post = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(HERE, "post.py"), str(last_n + 1)],
+                                cwd=os.path.dirname(HERE), env=env_agy, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(r_post.returncode != 0 and "主筆鎖擋下" in (r_post.stdout + r_post.stderr),
+              "OWNER=claude 時 agy 跑 post.py 被擋", (r_post.stdout + r_post.stderr)[-200:])
+        r_pend = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(HERE, "save.py"), "--pending", "--dry"],
+                                cwd=os.path.dirname(HERE), env=env_agy, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(r_pend.returncode != 0 and "主筆鎖擋下" in (r_pend.stdout + r_pend.stderr),
+              "OWNER=claude 時 agy 跑 save.py --pending 被擋", (r_pend.stdout + r_pend.stderr)[-200:])
+        r_clr = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(HERE, "save.py"), "--clear"],
+                               cwd=os.path.dirname(HERE), env=env_agy, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(r_clr.returncode != 0 and "主筆鎖擋下" in (r_clr.stdout + r_clr.stderr),
+              "OWNER=claude 時 agy 跑 save.py --clear 被擋", (r_clr.stdout + r_clr.stderr)[-200:])
+    finally:
+        if backup_own is None:
+            if os.path.exists(own_p):
+                os.remove(own_p)
+        else:
+            with open(own_p, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(backup_own)
+
+
 def _run_all():
     test_1_scenes_and_guards()
     test_2_fact_probe()
@@ -2096,6 +2281,7 @@ def _run_all():
     test_31_plot_not_scattered()
     test_32_watch()
     test_33_split_due()
+    test_34_collab_owner_lock()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0
 

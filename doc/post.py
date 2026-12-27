@@ -41,11 +41,14 @@ def watch_lines(n, text):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    flags = [a for a in sys.argv[1:] if a.startswith("--")]
+    import agy as _agy_lock
+    raw_argv, as_agent = _agy_lock.pop_as_arg(sys.argv[1:])
+    args = [a for a in raw_argv if not a.startswith("--")]
+    flags = [a for a in raw_argv if a.startswith("--")]
     if not args or not args[0].isdigit():
         print(__doc__)
         sys.exit(2)
+    _agy_lock.check_owner_gate("post.py", explicit=as_agent)
     n = int(args[0])
     draft = os.path.join(HERE, "_pending", "%d.md" % n)
     delta = os.path.join(HERE, "_pending", "%d.delta.md" % n)
@@ -72,7 +75,8 @@ def main():
         print("（%d.delta.md 還有 TODO → 補完再跑 post.py %d，會自動試存）" % (n, n))
         return
     print("=== save.py --pending --dry ===")
-    res = run([os.path.join(HERE, "save.py"), "--pending", "--dry"])
+    save_cmd = [os.path.join(HERE, "save.py"), "--pending", "--dry"] + (["--as", as_agent] if as_agent else [])
+    res = run(save_cmd)
     lines = res.splitlines()
     print("\n".join(lines[-30:]) if len(lines) > 30 else res)
     # ★2026/12/14 玩家定減法：防漏雷達不在動筆前印，寫完設計待選時才看（不硬塞）

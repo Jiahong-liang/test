@@ -294,9 +294,13 @@ def main():
     ap.add_argument("--full", action="store_true", help="★2026/12/13：忽略「本對話已印過人物卡」紀錄，瘦身簡報照樣整份印人物卡／語氣")
     ap.add_argument("--stdout", action="store_true", help="強制全部印出到終端（關閉自動防截斷寫檔）")
     ap.add_argument("--v1", action="store_true", help="切回 1.0 完整舊版簡報（含 roll_round／反應標記／面向輪替／話題池／節奏提醒）")
+    ap.add_argument("--as", dest="as_agent", default="", choices=["", "claude", "agy"], help="巢狀呼叫或測試時明確指定呼叫者（claude／agy）")
     ap.add_argument("--sample", default="auto", choices=["auto", "letter", "family", "greengrass", "london_home", "school", "none"],
                     help="印一段舊 log 原文對齊語感（2.0 預設 none，v1 預設 auto）")
     a = ap.parse_args()
+    if a.cast.strip() or a.side.strip():
+        import agy as _agy_lock
+        _agy_lock.check_owner_gate("brief.py --cast", explicit=a.as_agent or None)
     if not a.v1:
         a.lean = True
         if "--days" not in sys.argv:
@@ -593,6 +597,13 @@ def red_card(a, full_text, summary_lines):
     state = gm.read("04_state.md")
     today = gm.game_date(state)
     out = ["======== 本回紅線卡（這回一定要顧；全文在下面）========"]
+    try:
+        import agy as _agy_lock
+        ob = _agy_lock.owner_banner()
+        if ob:
+            out.append(ob)
+    except Exception:
+        pass
     if summary_lines:
         out.append("· " + summary_lines[0])
     out.append(chat_gap())
@@ -681,7 +692,7 @@ def red_card(a, full_text, summary_lines):
             break
         out = [l for l in out if not l.startswith(pre)]
         text = "\n".join(out) + "\n（紅線卡滿了，部分見全文）\n"
-    keep = ("· ★瞎聊", "· 瞎聊", "· ★活動", "· 活動", "· ★停", "· ★喚回", "· ★討論草稿", "· 狀態", "========")
+    keep = ("· ★主筆", "· ★瞎聊", "· 瞎聊", "· ★活動", "· 活動", "· ★停", "· ★喚回", "· ★討論草稿", "· 狀態", "========")
     while len(text.encode("utf-8")) > RED_CARD_MAX and any(not l.startswith(keep) for l in out):
         k = max(i for i, l in enumerate(out) if not l.startswith(keep))  # 停／喚回永遠不砍
         out.pop(k)
