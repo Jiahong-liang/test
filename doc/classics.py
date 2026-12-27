@@ -18,10 +18,11 @@ SCENES = [
     ("重逢｜1999/6/25（L1736）", "cold/03_y6_postwar.md", "六點過後，辦公室的燈關了一半。", "她補的那一撇還很清楚。／Idalie Aliénor de"),
     ("燒信｜1999/12/6，大坦承前一晚（L1741）", "cold/ida_postwar_year_samples.md", "他說禮拜二要裝書架", "第六本書還放在地毯上。"),
     ("大坦承｜1999/12/7（L1773）", "cold/ida_postwar_year_samples.md", "我要先講書架，因為我刷了三個小時", "那個洞隔一層樓還看得到。"),
-    ("大坦承隔天｜1999/12/8，Idalie（L1761）", "cold/ida_postwar_year_samples.md", "他唸得好小聲。", "兩隻腳貼到她小腿上。\n\n很冰。"),
-    ("剪頭髮｜1999/12/13，Idalie（L1774）", "cold/ida_postwar_year_samples.md", "禮拜天下午他從劍橋回來，大衣還沒有脫", "在後面補上「頭髮」，寫得好大。"),
+    ("大坦承隔天｜1999/12/8，Idalie（L1761）", "cold/ida_postwar_year_samples.md", "他唸得很小聲，她要看他的嘴巴", "後來他翻過來，兩隻腳貼到她小腿上。"),
+    ("剪頭髮｜1999/12/13，Idalie（L1774）", "cold/ida_postwar_year_samples.md", "禮拜天下午他從劍橋回來，大衣還沒脫就說", "在後面補上「頭髮」，寫得很大。"),
     ("念信那晚｜2000/6/17（L1756）", "cold/ida_postwar_year_samples.md", "考完第二天我從劍橋搬去巴黎", "她那天晚上沒有提，到現在也沒有。"),
     ("拉開書架｜2000/6/19（L1762）", "cold/ida_postwar_year_samples.md", "Ida 三點多回來的時候，門是開著的", "「還沒有。」她說。\n\n「喔。」我說。"),
+    ("有。｜2000/6/22（L1868）", "cold/ida_postwar_year_samples.md", "昨天是音樂節，樓下有人打鼓", "我昨天寫了五張，桌上是四張。"),
 ]
 
 
