@@ -7,6 +7,9 @@
 !/CLAUDE.md
 !/GEMINI.md
 !/doc/
+# 2026/12/30 玩家要排程總覽也放上 git（每次改排程重新產生後一起推）
+!/排程總覽.html
+!/排程總覽_產生.py
 # 2026/11/17：只放行 SessionStart / PreInvocation hook 設定（換電腦也要有）；settings.local.json 不進 git
 !/.claude/
 /.claude/*
