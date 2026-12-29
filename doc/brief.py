@@ -1428,7 +1428,7 @@ def _run_brief(a, summary_lines):
             label = hm.group(1).strip()
             if label in NON_PERSON or label in ("人", "叫 →", "欄"):
                 continue
-            shown = (gm.clip(line, 240) if (not a.v1 and not a.lore) else line) if line in core_rows else gm.clip(line, 220 if not a.v1 else 300)
+            shown = line if line in core_rows else gm.clip(line, 220 if not a.v1 else 300)  # 2026/12/29：2.0 曾截 240＝Idalie 的事實、聲音欄看不到（玩家 11/30 定整列印）
             if label == "大人":
                 if want_adult_row:
                     print(shown)
