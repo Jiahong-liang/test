@@ -697,3 +697,7 @@
 - **#914**：Ellery 知道 Marietta 氣的是 Cho 禮拜五知道了沒跟她講（Marietta 講的）｜Marietta 知道 Cho 禮拜五上去是畫星圖（Ellery 講的），猜 Cho 知道他要帶人上去（Cho 叫她別去坐掛毯旁）｜雷院交誼廳的人聽到 Marietta 說「上面的事只有他們兩個知道」｜Tracey、Daphne 知道她問老鷹的題目、老鷹沒答閉眼睛（她講的）
 - **#913**：Michael 知道塔頂小房間沒有爐子＝不是兩人真正的地方（Ellery 講的），Marietta 那群以為找到了｜雷院很多人知道 Idalie 昨天問倒老鷹（Padma 傳、Michael 加油添醋）｜雷院在門口的二十幾個人知道 Ellery 拿「昨天有人講過」的推論答對
 - **#912**：Idalie 知道窗台那半顆心是 Marietta 畫的、他擦掉了（他講的）｜Idalie 知道萬花筒的玻璃是北塔舊圓窗、他去跟 Filch 借過鑰匙（他講的）｜Tracey、Daphne、Astoria 看過萬花筒，知道是麻瓜的東西（她講的）
+- **#919**：Idalie 新知道：Ellery 十一月中起跟 Lupin 學的是護法咒、練了兩個多月、護法是老鷹、想的是 11/15 她笑倒那一次、失敗手會冰；寢室的人都知道他放出老鷹｜Idalie 不知道：他學這個有一半是為了她的手、Harry 也在學也看過｜Ellery 不知道：她有沒有猜到
+- **#918**：Lupin 新知道：Ellery 那件「不方便」的事跟一個人有關（沒問是誰）、Harry 聽到媽媽所以有時不想趕走催狂魔（聽到了，沒有說）｜Harry 新知道：Ellery 的護法是老鷹、想的是有人在笑｜Michael、Terry、Anthony、Stephen、Kevin 新知道：Ellery 的護法是老鷹（還沒看到）｜Ellery 新知道：Lupin 1/25 也寫信給媽｜Idalie 只知道他禮拜二跟 Lupin 補課、學會了要教她（11/6、11/10）；不知道：是護法咒、他放出來了
+- **#917**：Daphne 知道 Astoria 求過 Idalie 去找 Snape、被拒絕（Astoria 講的，推得出來）；Idalie 不知道 Daphne 已經知道｜Ellery 不知道 Idalie 為什麼晚睡（她說月經痛到睡不著、Tracey 說夢話）、不知道第五個是什麼
+- **#915**：Idalie 知道 Mirabel 把 Nora 抄的〈活死人水〉三份賣給同屆（Imogen 付錢，她自己看到推出）｜Mirabel 知道 Idalie 知道她賣抄本、知道祖母首飾押古靈閣（Idalie 講的）｜Ellery 知道她揮杖前會憋氣（自己看的）、她知道他念咒前咬下嘴唇（她看的）
