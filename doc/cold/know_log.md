@@ -709,3 +709,4 @@
 - **#927**：Ellery 新知道：媽 2/7 回了 Lupin 的信（內容不知道）；火閃電還給 Harry 了｜Ellery、Michael 新知道：Idalie 在廚房說過十一種甜點都是第一名（她自己不知道）｜Michael 新知道：2/9 晚上 Ellery 跟 Idalie 要去有爐子的地方（還是不知道在哪、只懷疑在交往、不問）｜Idalie 不知道：明天那一籃是什麼
 - **#926**：Idalie 新知道：魔法部要 Agnes、2/12 前要回（Agnes 自己講的，沒講電台）｜Cedric 新知道：今天是大烏賊生日、Tracey 把他寫進名單沒先問｜Ellery 不知道：Idalie 晚上在三樓聽到什麼、Tracey 跟 Daphne 半夜和好、Cedric 球衣穿反
 - **#925**：Idalie 新知道：該買黑色手搖那台、錄完隔天再聽；Agnes 知道要錄的人是她｜Idalie 不知道：Agnes 收到魔法部的信（Ellery 沒講，叫她自己問）｜船屋門口二十幾個人知道：Tracey 把 Cedric 寫進名單｜Cedric 誤會：以為 2/7 是 Tracey 生日
+- **#929**：Ellery、Michael、Terry、Anthony、Stephen 新知道：Ron 釘起來的床單是小精靈洗乾淨的（Ron、Harry、Hermione 不知道）｜Michael 新知道：Idalie 私下跟 Ellery 講話是另外一種聲音（沒有問在不在交往，Ellery 知道他聽到了）｜Idalie 不知道：Michael 那時候是裝睡的｜Idalie 新知道：Ellery 跟廚房講了三明治第一名
