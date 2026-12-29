@@ -701,3 +701,7 @@
 - **#918**：Lupin 新知道：Ellery 那件「不方便」的事跟一個人有關（沒問是誰）、Harry 聽到媽媽所以有時不想趕走催狂魔（聽到了，沒有說）｜Harry 新知道：Ellery 的護法是老鷹、想的是有人在笑｜Michael、Terry、Anthony、Stephen、Kevin 新知道：Ellery 的護法是老鷹（還沒看到）｜Ellery 新知道：Lupin 1/25 也寫信給媽｜Idalie 只知道他禮拜二跟 Lupin 補課、學會了要教她（11/6、11/10）；不知道：是護法咒、他放出來了
 - **#917**：Daphne 知道 Astoria 求過 Idalie 去找 Snape、被拒絕（Astoria 講的，推得出來）；Idalie 不知道 Daphne 已經知道｜Ellery 不知道 Idalie 為什麼晚睡（她說月經痛到睡不著、Tracey 說夢話）、不知道第五個是什麼
 - **#915**：Idalie 知道 Mirabel 把 Nora 抄的〈活死人水〉三份賣給同屆（Imogen 付錢，她自己看到推出）｜Mirabel 知道 Idalie 知道她賣抄本、知道祖母首飾押古靈閣（Idalie 講的）｜Ellery 知道她揮杖前會憋氣（自己看的）、她知道他念咒前咬下嘴唇（她看的）
+- **#924**：Ellery 新知道：Agnes 的魔法部錄取要 2/12 前回覆、電台沒消息；Bramwell 有兩台留聲機，該買黑色手搖那台｜Agnes 似乎猜到 Ellery 的「朋友」是女生（她說「叫她」），沒問｜全校約五十人知道：黑湖冰面裂了，海格禁止上冰
+- **#922**：Ellery、Idalie、Tracey、Daphne、Astoria、海格新知道：大烏賊會把東西還回來、身體一圈大約十九呎｜Tracey 新知道：大家以為的頭是身體（Idalie 講的）
+- **#921**：Michael、Terry、Anthony、Stephen、Kevin 新知道：親眼看過 Ellery 的老鷹、護法咒怎麼練、失敗手會冰｜Ellery 新知道：Stephen 有白煙、Michael 練不出來的原因｜Marietta、Cho 新知道：塔頂很亮，不是月亮（不知道是什麼）｜Astoria 新知道（不完整）：是 Idalie 去跟 Mirabel 講的，沒有嚇她｜Daphne 新知道：Idalie 給 Astoria 的說法跟給她的不一樣｜Mirabel 新知道：Idalie 沒有把那五分鐘講出去｜Nora 不知道：是 Idalie 去講的（Astoria、Bea 不跟她說；1996/1 來找 Idalie 時也還不知道，C626）｜Ellery 不知道：Idalie 段全部
+- **#920**：Lupin 新知道：Ellery 借襪子給 Idalie、兩個人很要好（自己看出來，沒有問）｜史×雷三年級全部新知道：Idalie 穿過 Ellery 的襪子（她自己講：濕了跟他借）｜Michael 新知道：Idalie 已經看過老鷹｜Ellery 新知道：食屍鬼怕魔杖、不吃人；她隔天下午還穿著他的襪子（沒有問她）
