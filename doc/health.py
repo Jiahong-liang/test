@@ -10,6 +10,7 @@
 紅燈：①規則檔超預算、13_facets 壞行 ②04_state 過期狀態（外顯日期 >14 天、@暫停寫了期限又過很久、一次性 @上次 >30 回）
      ③資料檔該清（04_state >10 KB、11_now >120 KB）
 黃燈：④逃生口偏高（近 20 回「反應略過」>15%）⑤沉睡池（Idalie 暗池 ≥15 回沒用）⑥上一份 brief >60 KB
+     ⑦反應標籤（L2171：近 20 回 Idalie 偏食某一類＋旁白反覆短句 ≥6 回；接 reaction_lint.health_report，不加 @梗）
 門檻改這裡的常數就好；新指標先問「它能不能被修掉」，修不掉的不要加（只會變成新的雜訊）。
 """
 import os
@@ -22,6 +23,7 @@ import gm  # noqa: E402
 BUDGET = {"00_rules.md": 25 * 1024, "style.md": 26 * 1024}  # UTF-8 bytes，跟 check_consistency.RULE_BUDGETS 同一把尺
 STATE_MAX, NOW_MAX, BRIEF_MAX = 10 * 1024, 120 * 1024, 60 * 1024
 SKIP_RATE, DARK_IDLE, ONE_OFF_AGE, STAGE_STALE_DAYS = 0.15, 15, 30, 14
+TAG_ROUNDS = 6  # ⑦ 反覆短句：近 20 回有幾回出現才亮
 DUE_KEYS = {"時事", "同時別處", "配角整場", "Idalie段", "不談兩人", "琴房整場", "法文", "熄燈收尾", "意外", "Ida出手",
             "寢室"}
 
@@ -75,6 +77,16 @@ def report():
             k = sum(1 for t in texts if re.search(r"反應略過[：:]\s*(?!無)", t))
             if k / len(texts) > SKIP_RATE:
                 yellow.append("近 %d 回有 %d 回用「反應略過」（>%d%%）→ 先查是不是 reaction_lint 誤報" % (len(texts), k, SKIP_RATE * 100))
+        try:  # ⑦ L2171：玩家不要再一條一條加 @梗；亮了看例句判斷，是標籤就從她手上在做的事改寫
+            import reaction_lint
+            hot, new = reaction_lint.health_report([(n, "\n".join(lines[i + 1:j])) for n, _, i, j in recent],
+                                                   new_min=TAG_ROUNDS, new_top=3)
+            hot = [h for h in hot if h.startswith("Idalie")]
+            if hot or new:
+                yellow.append("近 %d 回反應標籤：%s → 到 05_log 搜這幾句看例句，判斷是不是標籤；是就從當下在做的事改寫，不加 @梗"
+                              % (len(recent), "；".join(hot + (["反覆短句 " + "、".join(new)] if new else []))))
+        except Exception as ex:
+            yellow.append("反應標籤讀不了：%s" % ex)
     try:
         import facets
         p = facets.Pool(gm.read(facets.FILE)).get("Idalie")

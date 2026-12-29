@@ -527,7 +527,7 @@ def recent_by_cast(round_texts, cast, back=2):
     return lines
 
 
-def health_report(round_texts, min_n=4, share=0.3):
+def health_report(round_texts, min_n=4, share=0.3, new_min=4, new_top=5):
     """brief 體檢（乙）：最近 N 回合每人最常用的那一類占他全部標記 ≥share 且 ≥min_n 次 → 標出；
     再找正文裡反覆出現、MARKERS 沒收的短句（≥4 回合都有）＝可能的新套版，給 GM 判斷要不要加進 MARKERS。"""
     per = {}
@@ -550,7 +550,7 @@ def health_report(round_texts, min_n=4, share=0.3):
             if 3 <= len(cl) <= 8 and re.fullmatch(r"[一-鿿]+", cl) and not _MARK_RE.search(cl):
                 cls.add(cl)
         seen.update(cls)
-    new = [f"「{c}」×{n}回" for c, n in seen.most_common(5) if n >= 4]
+    new = [f"「{c}」×{n}回" for c, n in seen.most_common(new_top) if n >= new_min]
     return out, new
 
 
