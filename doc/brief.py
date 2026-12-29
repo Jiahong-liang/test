@@ -1494,6 +1494,18 @@ def _run_brief(a, summary_lines):
                 sec("在場的人：語氣與對象切換（02_registry 〇之四｜按人設×年紀×對象切，不混為一談）")
                 for r in v_rows:
                     print(r)
+        # L2140：〈〇之五、動作舉止〉每回輪兩個（整列印會每回都用、也會被瘦身截掉）
+        mv = []
+        for line in section_of(reg, "〇之五、動作舉止").split("\n"):
+            hm = re.match(r"^\| \*\*(.+?)\*\* \| (.+) \|\s*$", line)
+            if not hm or hm.group(1) not in cast or hm.group(1) in side_set:
+                continue
+            items = [x.strip() for x in hm.group(2).split("｜") if x.strip()]
+            k = 2 * (last + len(gm.pending_rounds()))
+            mv += ["- %s：%s" % (hm.group(1), items[(k + i) % len(items)]) for i in range(min(2, len(items)))]
+        if mv:
+            sec("在場的人：動作舉止（02_registry 〇之五｜輪到這兩個；大約五回用一個，不合就不用）")
+            print("\n".join(mv))
         # L619：依在場人自動附帶 1–3 行「出身與場域常識提醒」（單一來源見 01_world 七之二），不膨脹規則、不排擠他項
         c_all = set(card_keys)
         bg_hints = []
