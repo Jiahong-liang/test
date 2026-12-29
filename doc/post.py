@@ -59,6 +59,8 @@ def main():
     print(run(chk_cmd))
     print()
     print("\n".join(watch_lines(n, open(draft, encoding="utf-8").read())) + "\n")
+    import num_check  # ★L2143 玩家 2026/12/29「都太會數數了」：超過上限要改完才交稿，存檔也擋
+    print("\n".join(num_check.report(open(draft, encoding="utf-8").read())[1]) + "\n")
     import brief
     try:
         import lag  # ★玩家 2026/12/20「你這樣以後還是會忘」：落後清單每回印、交稿照抄，存檔擋

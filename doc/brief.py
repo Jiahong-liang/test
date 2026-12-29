@@ -1506,6 +1506,15 @@ def _run_brief(a, summary_lines):
         if mv:
             sec("在場的人：動作舉止（02_registry 〇之五｜輪到這兩個；大約五回用一個，不合就不用）")
             print("\n".join(mv))
+        # L2143：〈〇之六、各人記得什麼〉只印在場的人
+        mem = []
+        for line in section_of(reg, "〇之六、各人記得什麼").split("\n"):
+            hm = re.match(r"^\| \*\*(.+?)\*\* \| (.+?) \| (.+?) \|\s*$", line)
+            if hm and hm.group(1) in cast and hm.group(1) not in side_set:
+                mem.append("- %s：一定記得＝%s｜只有大概＝%s" % hm.groups())
+        if mem:
+            sec("在場的人：記得什麼（02_registry 〇之六；看這件事對他重不重要，是傾向不是規定，不故意演記錯）")
+            print("\n".join(mem))
         # L619：依在場人自動附帶 1–3 行「出身與場域常識提醒」（單一來源見 01_world 七之二），不膨脹規則、不排擠他項
         c_all = set(card_keys)
         bg_hints = []

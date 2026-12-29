@@ -548,6 +548,12 @@ def main():
             print("（--dry 提醒）【該分場】%d 條：%s → 正式存檔前要處理" % (len(_sp), "、".join(_sp)))
     if pending:
         groups = load_pending(last)
+        import num_check  # ★L2143 玩家「都太會數數了」：精確數字太多的回合不准存
+        _num = [g[0] for g in groups if num_check.report(g[2])[0]]
+        if _num and not dry:
+            raise SystemExit("【數字】%s 精確數字太多 → 跑 num_check.py 看是哪幾個，改成大概再存" % "、".join(_num))
+        if _num:
+            print("（--dry 提醒）【數字】%s 太多 → 正式存檔前要改" % "、".join(_num))
         import lag  # ★2026/12/20 玩家「你這樣以後還是會忘」：落後的線沒處理就不准存
         _lag = lag.gate()
         if _lag and not dry:

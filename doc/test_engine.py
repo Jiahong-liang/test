@@ -1350,6 +1350,16 @@ def test_32_watch():
     check("每十回" in f(890, tail) and "每十回" not in f(891, tail), "只有整十回印意外檢查")
 
 
+def test_35_num_check():
+    """L2143：正文精確數字太多就擋；信、年份、虛數不算；人記得什麼要印得出來。"""
+    import num_check as nc
+    pad = "她把傘撐開，走進雨裡，一路罵到大門口，連 Filch 都讓開了。" * 40
+    check(nc.report(pad + "他等了四十分鐘，數了五支筆，走了三次，過了九天。")[0], "四個精確數字擠在千字內 → 擋")
+    check(not nc.report(pad + "他等了好久，走了好幾次，拿了兩塊餅乾，等了二十多分鐘。")[0], "大概的講法不擋")
+    check(not nc.hits("〈四十分鐘，五支，九天〉一六九二年，三年級，禮拜三次日"), "信、年份、年級不算")
+    check(not nc.hits("她笑了。\n▶待選\n1. 等四十分鐘"), "待選不算")
+
+
 def test_33_split_due():
     """L2069：待分場的提醒——快到了印、14 天內擋、跳過去也擋、日期看不懂也擋、lag: 認可沒有用；年份不能算錯。"""
     import datetime as dt
@@ -2281,6 +2291,7 @@ def _run_all():
     test_31_plot_not_scattered()
     test_32_watch()
     test_33_split_due()
+    test_35_num_check()
     test_34_collab_owner_lock()
     print(f"\n========== TEST SUMMARY: PASS {PASS} / FAIL {FAIL} ==========")
     return 1 if FAIL else 0

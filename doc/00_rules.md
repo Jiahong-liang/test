@@ -69,7 +69,7 @@
 | 未存緩衝 | `doc/_pending/N.md`＋`N.delta.md`（git 不追蹤） | 以 `_pending` 為最新真相 |
 
 - **核心工具**（執行 `python3 -X utf8 -I doc/<工具>`，Windows 若 pyenv shim 失效改用已裝 Python 路徑）：
-  `brief.py`（精簡簡報）、`q.py`（跨檔查證）、`post.py`（草稿硬紅線守門＋骨架／試存）、`save.py`（落檔與自動驗收）、`check_consistency.py`（健康檢查）、`cal.py`／`newid.py`／`birthdays.py`／`usage.py`（規劃與用量工具）。
+  `brief.py`（精簡簡報）、`q.py`（跨檔查證）、`post.py`（草稿硬紅線守門＋骨架／試存）、`num_check.py`（數字太多就擋，`post.py`／`save.py` 自動跑）、`save.py`（落檔與自動驗收）、`check_consistency.py`（健康檢查）、`cal.py`／`newid.py`／`birthdays.py`／`usage.py`（規劃與用量工具）。
 
 ---
 
