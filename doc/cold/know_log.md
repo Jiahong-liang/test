@@ -705,3 +705,7 @@
 - **#922**：Ellery、Idalie、Tracey、Daphne、Astoria、海格新知道：大烏賊會把東西還回來、身體一圈大約十九呎｜Tracey 新知道：大家以為的頭是身體（Idalie 講的）
 - **#921**：Michael、Terry、Anthony、Stephen、Kevin 新知道：親眼看過 Ellery 的老鷹、護法咒怎麼練、失敗手會冰｜Ellery 新知道：Stephen 有白煙、Michael 練不出來的原因｜Marietta、Cho 新知道：塔頂很亮，不是月亮（不知道是什麼）｜Astoria 新知道（不完整）：是 Idalie 去跟 Mirabel 講的，沒有嚇她｜Daphne 新知道：Idalie 給 Astoria 的說法跟給她的不一樣｜Mirabel 新知道：Idalie 沒有把那五分鐘講出去｜Nora 不知道：是 Idalie 去講的（Astoria、Bea 不跟她說；1996/1 來找 Idalie 時也還不知道，C626）｜Ellery 不知道：Idalie 段全部
 - **#920**：Lupin 新知道：Ellery 借襪子給 Idalie、兩個人很要好（自己看出來，沒有問）｜史×雷三年級全部新知道：Idalie 穿過 Ellery 的襪子（她自己講：濕了跟他借）｜Michael 新知道：Idalie 已經看過老鷹｜Ellery 新知道：食屍鬼怕魔杖、不吃人；她隔天下午還穿著他的襪子（沒有問她）
+- **#928**：Ellery 新知道：斑斑不見了、床單有血跟橘色貓毛；Hermione 有關歪腿、門有一條縫（不跟 Ron 講）｜Idalie 新知道：Ellery 1/28 寄給媽的信還沒回（不知道內容，也不知道 Lupin 那邊有寄、有回）｜Idalie 不知道：廚房老小精靈說她有十一個第一名（Ellery、Michael 知道）
+- **#927**：Ellery 新知道：媽 2/7 回了 Lupin 的信（內容不知道）；火閃電還給 Harry 了｜Ellery、Michael 新知道：Idalie 在廚房說過十一種甜點都是第一名（她自己不知道）｜Michael 新知道：2/9 晚上 Ellery 跟 Idalie 要去有爐子的地方（還是不知道在哪、只懷疑在交往、不問）｜Idalie 不知道：明天那一籃是什麼
+- **#926**：Idalie 新知道：魔法部要 Agnes、2/12 前要回（Agnes 自己講的，沒講電台）｜Cedric 新知道：今天是大烏賊生日、Tracey 把他寫進名單沒先問｜Ellery 不知道：Idalie 晚上在三樓聽到什麼、Tracey 跟 Daphne 半夜和好、Cedric 球衣穿反
+- **#925**：Idalie 新知道：該買黑色手搖那台、錄完隔天再聽；Agnes 知道要錄的人是她｜Idalie 不知道：Agnes 收到魔法部的信（Ellery 沒講，叫她自己問）｜船屋門口二十幾個人知道：Tracey 把 Cedric 寫進名單｜Cedric 誤會：以為 2/7 是 Tracey 生日
