@@ -25,7 +25,7 @@ SCENES = [
     ("襪子｜2000/6/18（L2122）", "cold/ida_postwar_year_samples.md", "吃完飯，我在拆最後一箱", "我看過，右邊是空的。"),
     ("拉開書架｜2000/6/19（L1762）", "cold/ida_postwar_year_samples.md", "Ida 三點多回來的時候，門是開著的", "「還沒有。」她說。\n\n「喔。」我說。"),
     ("有。｜2000/6/22（L1868）", "cold/ida_postwar_year_samples.md", "昨天是音樂節，樓下有人打鼓", "我昨天寫了五張，琴蓋上是四張。"),
-    ("我討厭你問。｜2000/6/25（L2119、L2122）", "cold/ida_postwar_year_samples.md", "很熱，窗戶開著。燈關了一陣子", "後來喇叭都停了，我們還沒有停。"),
+    ("我討厭你問。｜2000/6/25（L2119、L2122）", "cold/ida_postwar_year_samples.md", "很熱，窗戶開著。燈關了一陣子", "「妳水還沒喝欸。」"),
     ("二比一｜2000/6/26（L2122）", "cold/ida_postwar_year_samples.md", "我下去買麵包，樓下的老先生", "「……恭喜。」我說。"),
 ]
 
