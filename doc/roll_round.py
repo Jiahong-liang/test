@@ -168,7 +168,7 @@ def ida_flaws(pools):
 
 
 def busted_moves(moves, history):
-    """被當面講破（紀錄裡有〔戳破〕）的招，以後不再抽（07〈九〉規矩）。"""
+    """被當面講破（紀錄裡有〔戳破〕）的招，自動抽籤以後不再抽（07〈九〉規矩；L2176：對戳破的人不再用，GM 可自己挑給不知情的人）。"""
     hit = [t for _, t in history if "〔戳破" in t]
     return [m for m in moves if any(m[:6] in t for t in hit)]
 

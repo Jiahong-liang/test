@@ -408,9 +408,12 @@ def chat_gap():
             for k in ks:
                 recent.setdefault(k, []).append(n)
     paused = chat_paused()
-    free = [k for k in kinds if k not in recent and k not in paused]
+    rare = chat_paused("【少用")
+    free = [k for k in kinds if k not in recent and k not in paused and k not in rare]
     if paused:
-        out.append("· 瞎聊話題暫停中（07_pools 標【暫停】，玩家說太常用）：" + "、".join(paused))
+        out.append("· 瞎聊話題暫停中（07_pools 標【暫停】）：" + "、".join(paused))
+    if rare:
+        out.append("· 瞎聊話題少用（07_pools 標【少用】，L2176）：有具體事情觸發才用，不寫成一問一答：" + "、".join(rare))
     if recent:
         out.append("· 瞎聊話題先別用：" + "、".join(recent) + ("｜★沒用過的只剩 %d 種，補新的進 07_pools〈瞎聊〉" % len(free) if len(free) < 5 else "｜還有 %d 種沒用" % len(free)))
     dup = sorted({k for k, ns in recent.items() if len(set(ns)) > 1})
@@ -481,15 +484,15 @@ def chat_kinds():
     return [re.split("[：:]", l[4:], maxsplit=1)[0].strip() for l in m.group(1).splitlines()] if m else []
 
 
-def chat_paused():
-    """07_pools〈瞎聊〉裡冒號後面標【暫停】的話題（玩家 2026/12/19：夢、假設題、如果交換太常用）。"""
+def chat_paused(tag="【暫停"):
+    """07_pools〈瞎聊〉裡冒號後面標 tag 的話題。【暫停】＝不用；【少用】＝有觸發才用（L2176：夢、假設題、如果交換由暫停改少用）。"""
     m = re.search(r"^- ★\*\*瞎聊（[^\n]*\n((?:  - [^\n]*\n)+)", gm.read("07_pools.md"), re.M)
     if not m:
         return []
     out = []
     for l in m.group(1).splitlines():
         parts = re.split("[：:]", l[4:], maxsplit=1)
-        if len(parts) == 2 and parts[1].lstrip().startswith("【暫停"):
+        if len(parts) == 2 and parts[1].lstrip().startswith(tag):
             out.append(parts[0].strip())
     return out
 
