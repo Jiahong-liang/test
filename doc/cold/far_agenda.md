@@ -58,7 +58,7 @@
 - ★（L1748）**吵架 C761 → 堤道口、石屋 C630 → 禁林之夜 C763 → 天亮的空地、密室 C412 五場連著演**（★L1767；空地、密室演到以前不貼內文），全文都在 cold/03_y6_postwar，照全文演；戰後寫 Idalie 跟 Hermione、Cordelia 同場以前，先讀〈禁林之夜：寫法與不能動的地方〉
 - ★（L1636）設計檔逐場對排程：brief 的戰後當日定案只抓「月/日（星期）」的行；03_y6_postwar、ida_postwar_year、postwar_threads 裡寫「第幾週、月中、下旬、某季、區間」的戲，開演前逐場確認排程有一格（2026/12/20 已補 C706–C726，之後新加的照做）
 - ★（玩家 2026/12/14）**枕頭上那面鏡子要演得夠痛**（Idalie 段，03 L672、L886）：（L1747 改）他一出門她就看到枕頭上他那面鏡子＝他出門前就想好自己可能回不來、沒當面跟她說 → 堤道口他說「留在妳枕頭上了。」她馬上懂 → 回石屋鏡子還在枕頭上｜只寫看到和放下的動作，不寫她氣、旁白不解釋＝後面那一年她氣他的根，讀者自己記得
-- 開演前整檔讀：cold/03_y6_postwar.md（七年級與戰後部分）、cold/postwar_agenda.md（頂端〈開演規則〉＋議程）、cold/postwar_threads.md、cold/postwar_letters.md、cold/postwar_a6_newyear.md、cold/music_postwar.md（婚後音樂線，L1286）、cold/adult_cast.md；cold/ida_y5_psych.md〈第五部〉、cold/ida_postwar_year.md（那一年的夜晚與婚前那晚，L1232）
+- 開演前整檔讀：cold/03_y6_postwar.md（七年級與戰後部分）、cold/postwar_agenda.md（頂端〈開演規則〉＋議程）、cold/postwar_threads.md、cold/postwar_letters.md、cold/postwar_a6_newyear.md、cold/music_postwar.md（婚後音樂線，L1286；〈二十〉接案與麻瓜摩擦的可用池，L2181）、cold/adult_cast.md；cold/ida_y5_psych.md〈第五部〉、cold/ida_postwar_year.md（那一年的夜晚與婚前那晚，L1232）｜★（L2182）02_registry Idalie〈巴黎人的習慣〉（可用池五條，演巴黎日常時帶）
 - 成年與婚後親密戲文風標竿（L1228）＝寫 1997/10 滿 18 歲起至婚後親密與壓力戲前讀 cold/adult_intimacy_samples.md；Ida 私下性觀與親密偏好（L1250 自 02 拆出）＝同時整檔讀 cold/ida_intimacy.md｜荒謬一年 Idalie 夜段（C294–C304）前讀 cold/ida_postwar_year_samples.md（L1391）
 - 報紙、廣播、出版與緋聞輿論（L1227）＝寫報紙電台唱片演出、麻瓜流行文化、別人怎麼講兩人緋聞前讀 cold/world_media.md
 - 長壽社會（L1231）＝寫人口城市規模、魔法部編制財政、退休返聘、誰幾歲結婚生小孩、麻瓜家屬看病、啞炮、2003–13 外界講兩人沒小孩前讀 cold/world_longevity.md；寫霍格華茲班級人數、別間學校、外國學校出身、入學信轉學、11 歲前、畢業出路、麻瓜學歷前讀 cold/world_education.md（L1282）
