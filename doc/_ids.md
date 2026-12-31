@@ -3077,3 +3077,4 @@
 - C2489｜2027-01-01 01:31｜〔Idalie 段〕【連 Greengrass 家小的也在上面】Lucius 罵
 - C2490｜2027-01-01 01:31｜〔Ellery 段〕【Tracey 哭了】他撞見 Tracey 被找麻煩、東西被
 - C2491｜2027-01-01 01:31｜〔Idalie 段・短〕【不是她】Draco 書包裡多一張紙條；Daphne 對
+- C2492｜2027-01-01 01:31｜〔Idalie 段〕【Davis 的名字去哪裡了】Hermione 來問：上訴書
