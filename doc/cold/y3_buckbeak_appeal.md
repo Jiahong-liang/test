@@ -97,5 +97,5 @@
 - `10_calendar`：C1766（刪「上訴照輸」、加改主意那句）、C1767（Draco 笑行刑人已訂）、C221（b1、b5、[守] L1841）、C987（Hermione×Daphne 人情）；新開：老師停在半路、請願書、寢室密謀、Flint、匿名信、6/6 上訴、Draco 找 Tracey、Hermione 來問。
 - `12_seeds`：955、967、1036、1044 收法改寫。
 - `02_registry`：Daphne、Tracey、Hermione、Draco、Smith 相關條。
-- `_discuss/四年級_幫忙與Moody.md`〈七〉Hermione、Daphne 條加前情。
+- 四年級稿〈七〉Hermione、Daphne 條加前情（2027/1/1 已併入 `cold/y4_design.md` §6，L2189）。
 - `_discuss/記恨Idalie的人.md` Draco 線加 1994 那一層。
