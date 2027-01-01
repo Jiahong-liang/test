@@ -98,4 +98,4 @@
 - `12_seeds`：955、967、1036、1044 收法改寫。
 - `02_registry`：Daphne、Tracey、Hermione、Draco、Smith 相關條。
 - 四年級稿〈七〉Hermione、Daphne 條加前情（2027/1/1 已併入 `cold/y4_design.md` §6，L2189）。
-- `_discuss/記恨Idalie的人.md` Draco 線加 1994 那一層。
+- ✔（L2213）Draco 線加 1994 那一層＝已寫進 cold/y6_draco〈1998 以後〉。
