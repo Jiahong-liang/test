@@ -54,6 +54,7 @@
 - （L1516、L1525）2004/8 前整檔讀 cold/ida_ventures.md（C525–C538）；2005/9 前整檔讀 cold/ida_mba.md（L2173，C2183–C2237）、cold/world_agency.md、cold/agency_rounds.md（C543–C572）｜1998/11 前先讀 world_agency〈六〉〈十二〉（C541）｜2000/4 前讀〈十四〉〈十五〉（C403、C577–C580）
 - （L2184）2012/5 前整檔讀 cold/agency_2013_2036.md（代理行 2013–2036；場次見檔尾〈十二〉）＋cold/world_ministries.md〈六〉〈七〉〈八〉＋cold/world_comms〈五〉
 - （L2187）2005/9 前整檔讀 cold/muggle_politics.md（Idalie 跟麻瓜政界：2000–2012 伏筆、2019 起牽線；場次見檔尾〈十〉）
+- （2027/1/2）婚後每件事的家在哪＝cold/adult_index.md（總目錄；2000/6 前先讀一次，照它的〈一〉逐年讀）
 - （2027/1/2 搬家）2000/6 前整檔讀 cold/married_life.md（婚後巴黎生活：Ellery 事業、家計、〈家裡什麼用魔法〉、孩子與繼承、親密分期；原在 03_y6_postwar）
 - （L2066）2018/11 前整檔讀 cold/nina_family.md（親子場全文，C1726 起）
 - ★（L1496）1999/12 前讀 cold/pipeau.md 第三拍（C486）
