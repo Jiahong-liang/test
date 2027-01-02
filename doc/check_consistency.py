@@ -750,7 +750,7 @@ def check_plot_links():
     cal_all = set(re.findall(r"\[(C\d+)[\].]", "\n".join(cal_texts.values())))
     live = set(re.findall(r"\[(C\d+)[\].]", cal_texts.get("10_calendar.md", "") + cal_texts.get(gm.CAL_FUTURE, "")))
     done_only = cal_all - live
-    names = ["14_threads.md", "12_seeds.md", "11_now.md", "04_state.md", "03_design.md", "cold/03_y6_postwar.md", "cold/far_agenda.md",
+    names = ["14_threads.md", "12_seeds.md", "11_now.md", "04_state.md", "03_design.md", "cold/03_y6_postwar.md", "cold/married_life.md", "cold/far_agenda.md",
              "10_calendar.md", gm.CAL_FUTURE, "13_facets.md"]
     texts = {n: "\n".join(read(n)) for n in names if os.path.exists(os.path.join(DOC, n))}
     for level, msg in plot_link_issues(texts, cal_all, done_only, read("09_ledger.md")):
